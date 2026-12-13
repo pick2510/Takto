@@ -1,0 +1,215 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../models.dart';
+import 'trip_screen.dart';
+import 'widgets.dart';
+
+/// Departure board of one stop. Live data refreshes every 30 s.
+class DeparturesScreen extends StatefulWidget {
+  const DeparturesScreen({super.key, required this.stop, this.now});
+
+  final Stop stop;
+
+  /// Fixed clock for tests and screenshots.
+  final DateTime? now;
+
+  @override
+  State<DeparturesScreen> createState() => _DeparturesScreenState();
+}
+
+/// Look-ahead windows: 2 h, then the original app's extended 10 h and 24 h.
+const _windows = [Duration(hours: 2), Duration(hours: 10), Duration(hours: 24)];
+
+class _DeparturesScreenState extends State<DeparturesScreen> {
+  DepartureBoard? _board;
+  Object? _error;
+  bool _loading = false;
+  int _window = 0;
+  String? _lineFilter;
+  Timer? _refresh;
+  Timer? _tick;
+
+  DateTime get _now => widget.now ?? DateTime.now();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_board == null && !_loading) {
+      AppScope.of(context).settings.addRecent(widget.stop);
+      _load();
+      if (widget.now == null) {
+        // Repaint relative times every 15 s; refetch live data every 30 s.
+        _tick = Timer.periodic(const Duration(seconds: 15), (_) {
+          if (_visible) setState(() {});
+        });
+        _refresh = Timer.periodic(const Duration(seconds: 30), (_) {
+          // No API calls while the app is in the background or another screen is on top.
+          if (_visible && _board?.source == DataSource.live) _load(quiet: true);
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _refresh?.cancel();
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  bool get _visible =>
+      mounted &&
+      (ModalRoute.of(context)?.isCurrent ?? true) &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+  Future<void> _load({bool quiet = false, bool refresh = false}) async {
+    if (!quiet) setState(() => _loading = true);
+    try {
+      final b = await AppScope.of(context).repository.departures(
+        widget.stop,
+        from: widget.now?.subtract(const Duration(minutes: 1)),
+        window: _windows[_window],
+        refresh: refresh,
+      );
+      if (mounted) {
+        setState(() {
+          _board = b;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _toggleLine(String line) => setState(() => _lineFilter = _lineFilter == line ? null : line);
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    final settings = scope.settings;
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) {
+        final fav = settings.isFavorite(widget.stop);
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(widget.stop.name),
+            actions: [
+              IconButton(
+                tooltip: settings.relativeTime ? 'Show clock times' : 'Show minutes',
+                icon: Icon(settings.relativeTime ? Icons.schedule : Icons.timer_outlined),
+                onPressed: () => settings.relativeTime = !settings.relativeTime,
+              ),
+              IconButton(
+                tooltip: fav ? 'Remove from favorites' : 'Add to favorites',
+                icon: Icon(fav ? Icons.star : Icons.star_outline),
+                onPressed: () => settings.toggleFavorite(widget.stop),
+              ),
+            ],
+          ),
+          body: RefreshIndicator(onRefresh: () => _load(refresh: true), child: _body(context, settings.relativeTime)),
+        );
+      },
+    );
+  }
+
+  Widget _body(BuildContext context, bool relative) {
+    final b = _board;
+    if (b == null) {
+      if (_error != null) return EmptyState(icon: Icons.error_outline, text: '$_error');
+      return const Center(child: CircularProgressIndicator());
+    }
+    final lines = <String, TransportMode>{for (final d in b.departures) d.line: d.mode};
+    final deps = _lineFilter == null ? b.departures : b.departures.where((d) => d.line == _lineFilter).toList();
+    final now = _now;
+    final hours = _windows[_window].inHours;
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SourceBanner(source: b.source, reason: b.onlineError),
+        for (final s in b.situations) SituationCard(situation: s),
+        if (lines.length > 1)
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              children: [
+                for (final e in lines.entries)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Opacity(
+                      opacity: _lineFilter == null || _lineFilter == e.key ? 1 : 0.35,
+                      child: InkWell(
+                        onTap: () => _toggleLine(e.key),
+                        child: LineBadge(line: e.key, mode: e.value, compact: true),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
+        if (deps.isEmpty && b.source != DataSource.none)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text('No departures in the next $hours hours', textAlign: TextAlign.center),
+          ),
+        for (final (i, d) in deps.indexed) ...[
+          if (i > 0 && !_sameDay(deps[i - 1].planned, d.planned)) _DayDivider(day: d.planned),
+          DepartureTile(
+            d: d,
+            relative: relative,
+            now: now,
+            onLineTap: () => _toggleLine(d.line),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => TripScreen(departure: d, from: widget.stop),
+              ),
+            ),
+          ),
+        ],
+        if (_window < _windows.length - 1 && b.source != DataSource.none)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.expand_more),
+              label: Text('Show the next ${_windows[_window + 1].inHours} hours'),
+              onPressed: () {
+                setState(() => _window++);
+                _load();
+              },
+            ),
+          ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+class _DayDivider extends StatelessWidget {
+  const _DayDivider({required this.day});
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(
+        '${names[day.weekday - 1]}, ${day.day}.${day.month}.',
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
+      ),
+    );
+  }
+}

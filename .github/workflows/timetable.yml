@@ -1,0 +1,53 @@
+# Builds the offline timetable pack from the Swiss GTFS and publishes it as a
+# GitHub release. The app reads releases/latest/download/manifest.json.
+name: Timetable pack
+
+on:
+  schedule:
+    - cron: "30 4 * * 1,4" # Mon + Thu; the feed is updated about twice a week
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test pipeline
+        run: python -m unittest pipeline/test_build_packs.py
+
+      - name: Download GTFS
+        # From mid-December the next timetable year is current; fall back to this year.
+        run: |
+          y=$(date +%Y); m=$(date +%m); d=$(date +%d)
+          if [ "$m" = "12" ] && [ "$d" -ge 10 ]; then years="$((y+1)) $y"; else years="$y $((y-1))"; fi
+          for yr in $years; do
+            url="https://data.opentransportdata.swiss/dataset/timetable-${yr}-gtfs2020/permalink"
+            if curl -fsSL --retry 3 -o gtfs.zip "$url"; then echo "using $url"; break; fi
+          done
+          test -s gtfs.zip
+          unzip -p gtfs.zip feed_info.txt
+
+      - name: Build pack
+        run: python pipeline/build_packs.py gtfs.zip --out dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="timetable-$(date +%Y%m%d-%H%M)"
+          gh release create "$tag" dist/switzerland.sqlite.gz dist/manifest.json \
+            --title "Timetable $(date +%Y-%m-%d)" \
+            --notes "Built from $(unzip -p gtfs.zip feed_info.txt | tail -1)" \
+            --latest
+          # keep the 4 newest timetable releases
+          gh release list --limit 100 --json tagName -q '.[].tagName' | grep '^timetable-' | sort -r | tail -n +5 |
+            xargs -r -n1 gh release delete --yes --cleanup-tag

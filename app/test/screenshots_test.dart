@@ -1,0 +1,262 @@
+// Renders the main screens to PNG with sample data, at phone resolution.
+//
+//   flutter test --update-goldens --tags screenshots
+//
+// Output: test/screenshots/*.png. Uses Roboto and Material Icons from the
+// Flutter SDK so text and icons render (tests draw boxes by default).
+@Tags(['screenshots'])
+library;
+
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wemlin/app.dart';
+import 'package:wemlin/data/pack_manager.dart';
+import 'package:wemlin/data/repository.dart';
+import 'package:wemlin/data/settings_store.dart';
+import 'package:wemlin/models.dart';
+import 'package:wemlin/ui/departures_screen.dart';
+import 'package:wemlin/ui/favorites_screen.dart';
+import 'package:wemlin/ui/nearby_screen.dart';
+import 'package:wemlin/ui/search_screen.dart';
+import 'package:wemlin/ui/trip_screen.dart';
+
+final now = DateTime(2026, 12, 14, 8, 0, 20);
+DateTime at(int h, int m) => DateTime(2026, 12, 14, h, m);
+
+const stauffacher = Stop(ref: 'ch:1:sloid:91381', name: 'Zürich, Stauffacher', lat: 47.3734, lon: 8.5293);
+const hb = Stop(ref: 'ch:1:sloid:3000', name: 'Zürich HB', lat: 47.3779, lon: 8.5403);
+const bellevue = Stop(ref: 'ch:1:sloid:91377', name: 'Zürich, Bellevue', lat: 47.3667, lon: 8.5450);
+
+const diversion = Situation(
+  id: 's1',
+  summary: 'Line 2: diversion between Paradeplatz and Bellevue',
+  detail: 'Construction work at Bürkliplatz until 20 December. Expect delays of up to 5 minutes.',
+);
+
+Departure dep(
+  String line,
+  TransportMode mode,
+  String to,
+  DateTime planned, {
+  int delay = 0,
+  String? quay,
+  String? newQuay,
+  bool cancelled = false,
+  List<Situation> sits = const [],
+}) => Departure(
+  line: line,
+  mode: mode,
+  destination: to,
+  planned: planned,
+  estimated: planned.add(Duration(minutes: delay, seconds: delay > 0 ? 20 : 0)),
+  plannedQuay: quay,
+  estimatedQuay: newQuay,
+  cancelled: cancelled,
+  realtime: true,
+  situations: sits,
+);
+
+final stauffacherDeps = <Departure>[
+  dep('8', TransportMode.tram, 'Zürich, Klusplatz', at(8, 1), quay: 'B'),
+  dep('2', TransportMode.tram, 'Zürich, Tiefenbrunnen', at(8, 2), delay: 4, quay: 'C', sits: [diversion]),
+  dep('14', TransportMode.tram, 'Zürich, Seebach', at(8, 3), quay: 'A'),
+  dep('9', TransportMode.tram, 'Zürich, Triemli', at(8, 4), delay: 1, quay: 'D'),
+  dep('31', TransportMode.bus, 'Zürich, Hegibachplatz', at(8, 5), quay: 'E'),
+  dep('3', TransportMode.tram, 'Zürich, Albisriederplatz', at(8, 6), quay: 'D', newQuay: 'B'),
+  dep('17', TransportMode.tram, 'Zürich Wiedikon, Bahnhof', at(8, 7), cancelled: true, quay: 'A'),
+  dep('8', TransportMode.tram, 'Zürich, Hardturm', at(8, 9), quay: 'A'),
+  dep('2', TransportMode.tram, 'Schlieren, Geissweid', at(8, 10), quay: 'D', sits: [diversion]),
+  dep('14', TransportMode.tram, 'Zürich, Triemli', at(8, 11), quay: 'D'),
+  dep('9', TransportMode.tram, 'Zürich, Hirzenbach', at(8, 12), delay: 2, quay: 'B'),
+  dep('31', TransportMode.bus, 'Schlieren, Zentrum', at(8, 14), quay: 'F'),
+  dep('3', TransportMode.tram, 'Zürich, Klusplatz', at(8, 15), quay: 'C'),
+]..sort((a, b) => a.effective.compareTo(b.effective)); // as the API delivers them
+
+final hbDeps = [
+  dep('S6', TransportMode.suburban, 'Uetikon', at(8, 3), quay: '41'),
+  dep('IC5', TransportMode.train, 'Rorschach', at(8, 4), delay: 3, quay: '14'),
+  dep('IC8', TransportMode.train, 'Brig', at(8, 6), quay: '18'),
+  dep('S11', TransportMode.suburban, 'Seuzach', at(8, 8), quay: '33'),
+];
+
+final bellevueDeps = [
+  dep('4', TransportMode.tram, 'Zürich, Tiefenbrunnen', at(8, 2)),
+  dep('11', TransportMode.tram, 'Zürich, Rehalp', at(8, 4), delay: 1),
+  dep('15', TransportMode.tram, 'Zürich, Bucheggplatz', at(8, 6)),
+];
+
+class FakeRepository implements TransitRepository {
+  @override
+  bool get hasOfflineData => true;
+
+  @override
+  Future<DepartureBoard> departures(
+    Stop stop, {
+    DateTime? from,
+    Duration window = const Duration(hours: 2),
+    bool refresh = false,
+  }) async {
+    final deps = switch (stop.ref) {
+      'ch:1:sloid:3000' => hbDeps,
+      'ch:1:sloid:91377' => bellevueDeps,
+      _ => stauffacherDeps,
+    };
+    return DepartureBoard(
+      stop: stop,
+      departures: deps,
+      source: DataSource.live,
+      situations: stop == stauffacher
+          ? const [Situation(id: 's2', summary: 'Stop C: ticket machine out of order')]
+          : const [],
+    );
+  }
+
+  @override
+  Future<TripDetails> trip(Departure d) async {
+    const names = [
+      ('Zürich, Farbhof', 0),
+      ('Zürich, Letzigrund', 3),
+      ('Zürich, Lochergut', 6),
+      ('Zürich, Stauffacher', 8),
+      ('Zürich, Sihlstrasse', 10),
+      ('Zürich, Paradeplatz', 12),
+      ('Zürich, Bürkliplatz', 14),
+      ('Zürich, Bellevue', 16),
+      ('Zürich, Kreuzstrasse', 19),
+      ('Zürich, Feldeggstrasse', 20),
+      ('Zürich, Tiefenbrunnen', 23),
+    ];
+    final base = at(7, 54);
+    return TripDetails(
+      source: DataSource.live,
+      situations: [diversion],
+      calls: [
+        for (final (i, (n, m)) in names.indexed)
+          TripCall(
+            stop: Stop(ref: 'x$i', name: n),
+            plannedDeparture: i == names.length - 1 ? null : base.add(Duration(minutes: m)),
+            plannedArrival: i == 0 ? null : base.add(Duration(minutes: m)),
+            estimatedDeparture: i >= 3 && i < names.length - 1 ? base.add(Duration(minutes: m + 4)) : null,
+            estimatedArrival: i >= 3 ? base.add(Duration(minutes: m + 4)) : null,
+            quay: i == 3 ? 'C' : null,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<List<Stop>> search(String query) async => const [
+    Stop(ref: '1', name: 'Zürich, Stauffacher'),
+    Stop(ref: '2', name: 'Zürich, Stadelhofen'),
+    Stop(ref: '3', name: 'Zürich Stadelhofen, Bahnhof'),
+    Stop(ref: '4', name: 'Zürich, Stadtgrenze'),
+    Stop(ref: '5', name: 'Zürich, Sternen Oerlikon'),
+    Stop(ref: '6', name: 'Zürich, Stockerstrasse'),
+  ];
+
+  @override
+  Future<List<Stop>> nearby(double lat, double lon, {double radius = 500}) async => const [
+    Stop(ref: 'ch:1:sloid:91381', name: 'Zürich, Stauffacher', distance: 64),
+    Stop(ref: 'a', name: 'Zürich, Sihlstrasse', distance: 287),
+    Stop(ref: 'b', name: 'Zürich, Bezirksgebäude', distance: 312),
+    Stop(ref: 'c', name: 'Zürich, Kaserne', distance: 356),
+    Stop(ref: 'd', name: 'Zürich, Helvetiaplatz', distance: 404),
+    Stop(ref: 'e', name: 'Zürich, Selnau', distance: 471),
+  ];
+}
+
+Future<void> loadFonts() async {
+  final root = Platform.environment['FLUTTER_ROOT']!;
+  final dir = '$root/bin/cache/artifacts/material_fonts';
+  Future<ByteData> f(String name) async => ByteData.sublistView(await File('$dir/$name').readAsBytes());
+  await (FontLoader('Roboto')
+        ..addFont(f('Roboto-Regular.ttf'))
+        ..addFont(f('Roboto-Medium.ttf'))
+        ..addFont(f('Roboto-Bold.ttf'))
+        ..addFont(f('Roboto-Black.ttf')))
+      .load();
+  await (FontLoader('MaterialIcons')..addFont(f('MaterialIcons-Regular.otf'))).load();
+}
+
+Future<Widget> app(Widget home, {Brightness brightness = Brightness.light}) async {
+  SharedPreferences.setMockInitialValues({});
+  final settings = await SettingsStore.load();
+  for (final s in [stauffacher, hb, bellevue]) {
+    settings.toggleFavorite(s);
+  }
+  for (final s in [
+    stauffacher,
+    bellevue,
+    hb,
+    const Stop(ref: 'r', name: 'Winterthur'),
+    const Stop(ref: 'q', name: 'Bern'),
+  ]) {
+    settings.addRecent(s);
+  }
+  return AppScope(
+    repository: FakeRepository(),
+    settings: settings,
+    packs: PackManager(dir: () async => Directory.systemTemp),
+    locator: () async => (47.3734, 8.5293),
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+      home: home,
+    ),
+  );
+}
+
+void main() {
+  setUpAll(loadFonts);
+
+  Future<void> shot(WidgetTester tester, String name, Widget home, {Brightness b = Brightness.light}) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(await app(home, brightness: b));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/$name.png'));
+  }
+
+  Widget withNav(Widget body, int tab) => Scaffold(
+    body: body,
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: tab,
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.star_outline), selectedIcon: Icon(Icons.star), label: 'Favorites'),
+        NavigationDestination(icon: Icon(Icons.near_me_outlined), selectedIcon: Icon(Icons.near_me), label: 'Nearby'),
+        NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+        NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: 'Settings'),
+      ],
+    ),
+  );
+
+  testWidgets('departures', (t) => shot(t, '01_departures', DeparturesScreen(stop: stauffacher, now: now)));
+  testWidgets('favorites', (t) => shot(t, '02_favorites', withNav(FavoritesScreen(now: now), 0)));
+  testWidgets(
+    'trip',
+    (t) =>
+        shot(t, '03_trip', TripScreen(departure: stauffacherDeps.firstWhere((d) => d.line == '2'), from: stauffacher)),
+  );
+  testWidgets('nearby', (t) => shot(t, '04_nearby', withNav(const NearbyScreen(), 1)));
+  testWidgets('search', (t) => shot(t, '05_search', withNav(const SearchScreen(initialQuery: 'zürich st'), 2)));
+  testWidgets('settings', (t) => shot(t, '06_settings', const HomeShell(initialTab: 3)));
+  testWidgets(
+    'departures dark',
+    (t) => shot(
+      t,
+      '07_departures_dark',
+      DeparturesScreen(stop: stauffacher, now: now),
+      b: Brightness.dark,
+    ),
+  );
+}

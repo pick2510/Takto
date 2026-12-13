@@ -1,0 +1,200 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app.dart';
+import '../models.dart';
+import 'departures_screen.dart';
+import 'widgets.dart';
+
+/// All stops of one journey, drawn as a "pearl chain" like the original app.
+class TripScreen extends StatefulWidget {
+  const TripScreen({super.key, required this.departure, required this.from});
+
+  final Departure departure;
+  final Stop from;
+
+  @override
+  State<TripScreen> createState() => _TripScreenState();
+}
+
+class _TripScreenState extends State<TripScreen> {
+  Future<TripDetails>? _trip;
+  final _currentKey = GlobalKey();
+  bool _scrolled = false;
+
+  /// Brings the stop the user departs from into view once the list is laid out.
+  void _scrollToCurrent() {
+    if (_scrolled) return;
+    _scrolled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _currentKey.currentContext;
+      if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0.25);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _trip ??= AppScope.of(context).repository.trip(widget.departure);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.departure;
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            LineBadge(line: d.line, mode: d.mode, compact: true),
+            const SizedBox(width: 10),
+            Expanded(child: Text(d.destination, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
+      ),
+      body: FutureBuilder<TripDetails>(
+        future: _trip,
+        builder: (context, snap) {
+          if (snap.hasError) return EmptyState(icon: Icons.error_outline, text: '${snap.error}');
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          final t = snap.data!;
+          if (t.calls.isEmpty) {
+            return const EmptyState(icon: Icons.route, text: 'The stops of this journey are not available.');
+          }
+          final here = t.calls.indexWhere((c) => c.stop.ref == widget.from.ref || c.stop.name == widget.from.name);
+          if (here > 0) _scrollToCurrent();
+          // A journey has at most a few dozen stops: build them all, so the
+          // current one can be scrolled to.
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SourceBanner(source: t.source),
+                for (final s in t.situations) SituationCard(situation: s),
+                for (final (i, c) in t.calls.indexed)
+                  _PearlRow(
+                    key: i == here ? _currentKey : null,
+                    call: c,
+                    first: i == 0,
+                    last: i == t.calls.length - 1,
+                    passed: here >= 0 && i < here,
+                    current: i == here,
+                    onTap: () =>
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: c.stop))),
+                  ),
+                const SizedBox(height: 24),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PearlRow extends StatelessWidget {
+  const _PearlRow({
+    super.key,
+    required this.call,
+    required this.first,
+    required this.last,
+    required this.passed,
+    required this.current,
+    this.onTap,
+  });
+
+  final TripCall call;
+  final bool first, last, passed, current;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final lineColor = passed ? cs.outlineVariant : cs.primary;
+    final planned = call.planned;
+    final est = call.estimated;
+    final delay = planned != null && est != null ? est.difference(planned).inMinutes : 0;
+    final muted = passed ? cs.outline : null;
+
+    return InkWell(
+      onTap: onTap,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 64,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12, right: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (planned != null)
+                      Text(
+                        formatClock(planned),
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: muted,
+                          fontWeight: current ? FontWeight.w700 : null,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    if (delay > 0)
+                      Text(
+                        '+$delay',
+                        style: theme.textTheme.labelSmall?.copyWith(color: delay >= 3 ? cs.error : cs.primary),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 28,
+              child: Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  Positioned(
+                    top: first ? 18 : 0,
+                    bottom: last ? null : 0,
+                    height: last ? 18 : null,
+                    child: Container(width: 4, color: lineColor),
+                  ),
+                  Positioned(
+                    top: 11,
+                    child: Container(
+                      width: current ? 18 : 14,
+                      height: current ? 18 : 14,
+                      decoration: BoxDecoration(
+                        color: current || first || last ? lineColor : cs.surface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: lineColor, width: 3),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      call.stop.name,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: muted,
+                        fontWeight: current || first || last ? FontWeight.w700 : null,
+                        decoration: call.cancelled ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                    if (call.quay != null)
+                      Text('Pl. ${call.quay}', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

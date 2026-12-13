@@ -1,0 +1,95 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models.dart';
+
+/// Token compiled in with `--dart-define=OJP_TOKEN=...`; a token entered in
+/// the settings screen takes precedence.
+const _buildToken = String.fromEnvironment('OJP_TOKEN');
+
+/// Favorites, recently viewed stops and preferences, persisted locally.
+class SettingsStore extends ChangeNotifier {
+  SettingsStore(this._prefs) {
+    _favorites = _readStops('favorites');
+    _recents = _readStops('recents');
+  }
+
+  static Future<SettingsStore> load() async => SettingsStore(await SharedPreferences.getInstance());
+
+  final SharedPreferences _prefs;
+  late List<Stop> _favorites;
+  late List<Stop> _recents;
+
+  static const maxRecents = 15;
+
+  List<Stop> get favorites => List.unmodifiable(_favorites);
+  List<Stop> get recents => List.unmodifiable(_recents);
+
+  bool get relativeTime => _prefs.getBool('relativeTime') ?? true;
+  set relativeTime(bool v) {
+    _prefs.setBool('relativeTime', v);
+    notifyListeners();
+  }
+
+  String get ojpToken {
+    final t = _prefs.getString('ojpToken') ?? '';
+    return t.isNotEmpty ? t : _buildToken;
+  }
+
+  set ojpToken(String v) {
+    _prefs.setString('ojpToken', v.trim());
+    notifyListeners();
+  }
+
+  bool get hasOwnToken => (_prefs.getString('ojpToken') ?? '').isNotEmpty;
+
+  bool get onboarded => _prefs.getBool('onboarded') ?? false;
+  set onboarded(bool v) {
+    _prefs.setBool('onboarded', v);
+    notifyListeners();
+  }
+
+  bool isFavorite(Stop s) => _favorites.contains(s);
+
+  void toggleFavorite(Stop s) {
+    _favorites.contains(s) ? _favorites.remove(s) : _favorites.add(s);
+    _writeStops('favorites', _favorites);
+  }
+
+  /// [to] is the index after removing the item (as ReorderableListView.onReorderItem gives it).
+  void reorderFavorite(int from, int to) {
+    final s = _favorites.removeAt(from);
+    _favorites.insert(to, s);
+    _writeStops('favorites', _favorites);
+  }
+
+  void addRecent(Stop s) {
+    _recents
+      ..remove(s)
+      ..insert(0, Stop(ref: s.ref, name: s.name, lat: s.lat, lon: s.lon));
+    if (_recents.length > maxRecents) _recents.removeLast();
+    _writeStops('recents', _recents);
+  }
+
+  void clearRecents() {
+    _recents.clear();
+    _writeStops('recents', _recents);
+  }
+
+  List<Stop> _readStops(String key) {
+    final raw = _prefs.getString(key);
+    if (raw == null) return [];
+    try {
+      return [for (final j in jsonDecode(raw) as List) Stop.fromJson(j as Map<String, dynamic>)];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  void _writeStops(String key, List<Stop> stops) {
+    _prefs.setString(key, jsonEncode([for (final s in stops) s.toJson()]));
+    notifyListeners();
+  }
+}

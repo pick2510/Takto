@@ -1,0 +1,95 @@
+# Wemlin Reloaded
+
+A modern Android/iOS successor to the abandoned **Wemlin** departures app (2.9.15, Netcetera).
+It shows departures for any stop in Switzerland:
+
+* **Live** whenever there is a connection: delays, platform changes, cancellations and
+  service alerts from the [OJP 2.0 API](https://opentransportdata.swiss/en/cookbook/open-journey-planner-ojp-landing-page/)
+  of opentransportdata.swiss.
+* **Offline** otherwise: the complete Swiss timetable (about 30 MB download, 94 MB on the
+  device) is downloaded once and updated automatically.
+
+![Departures](docs/screenshots/01_departures.png)
+
+What the original app could do and how it maps to this one: [docs/FEATURES.md](docs/FEATURES.md).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `app/` | Flutter app (Android + iOS) |
+| `pipeline/` | Python (stdlib only): national GTFS → compact SQLite pack + `manifest.json` |
+| `.github/workflows/timetable.yml` | Rebuilds and publishes the pack twice a week as a GitHub release |
+| `docs/` | Feature inventory of the original app, screenshots |
+
+## How it works
+
+```
+GTFS (opentransportdata.swiss, ~130 MB zip, 2 GB unzipped)
+  └─ pipeline/build_packs.py ──► switzerland.sqlite.gz + manifest.json  (GitHub release)
+                                         │ download once, update when newer
+App ── online ──► OJP 2.0 (StopEvent, TripInfo, LocationInformation)  ── live data
+    └─ offline ─► switzerland.sqlite (departures, journeys, search, nearby)
+```
+
+The pack stores each distinct trip shape ("pattern": stops + relative times) once, plus a
+start time and a calendar bitset per trip. 1.5 M trips compress into 62 k patterns, and a
+departure query takes 1–2 ms. Stop ids are SLOIDs (`ch:1:sloid:3000`), the same ids OJP uses,
+so a stop found offline can be queried live and vice versa.
+
+### Keeping API usage low
+
+The free plan allows 50 requests a minute and 20 000 a day per key (`lib/data/repository.dart`):
+
+* Live departures of a stop are reused for 30 s, and simultaneous requests share one call.
+  So the favorites preview and opening the board cost one request.
+* "Show the next 10 / 24 hours" makes no extra request: the live answer covers the next
+  ~40 departures, and later ones come from the offline timetable.
+* Journeys are cached for 60 s; online search and nearby (only used without the offline pack) for 10 min.
+* Search and nearby use the offline pack, which costs nothing.
+* The board refreshes every 30 s only while it is on screen and the app is in the foreground.
+
+For a published app with many users, a shared caching proxy (e.g. a Cloudflare Worker keyed
+by stop, 30 s TTL) would let everyone looking at the same stop share one request.
+
+## Getting started
+
+**API key (for live data):** create a free key for "OJP 2.0" (not OJP 1.0) at
+<https://api-manager.opentransportdata.swiss/> (50 requests/min, 20 000/day). Paste it in the
+app under Settings, or build it in from a git-ignored file:
+
+```sh
+echo '{"OJP_TOKEN": "<your key>"}' > app/secrets.json
+cd app && flutter run --dart-define-from-file=secrets.json
+```
+
+An APK built this way contains the key: don't share it.
+
+**Offline timetable:** push this repo to GitHub, run the *Timetable pack* workflow once
+(Actions tab), and set the manifest URL when building the app:
+
+```sh
+cd app
+flutter run --dart-define-from-file=secrets.json \
+            --dart-define=PACK_MANIFEST_URL=https://github.com/<you>/<repo>/releases/latest/download/manifest.json
+```
+
+Or build the pack locally:
+
+```sh
+curl -L -o gtfs.zip https://data.opentransportdata.swiss/dataset/timetable-2027-gtfs2020/permalink
+python3 pipeline/build_packs.py gtfs.zip --out dist      # ~1 min, ~1.2 GB RAM
+```
+
+## Tests
+
+```sh
+python3 -m unittest pipeline/test_build_packs.py   # pipeline
+cd app && flutter test                              # offline queries, OJP parser, screenshots
+flutter test --update-goldens --tags screenshots    # re-render docs screenshots (then copy to docs/)
+python3 pipeline/make_test_fixture.py               # rebuild the mini pack the Dart tests use
+```
+
+## Roadmap
+
+Open work, the plan for a shared real-time server, and API costs: [ROADMAP.md](ROADMAP.md).

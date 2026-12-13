@@ -1,0 +1,218 @@
+/// Single entry point for the UI: live data when online, offline timetable otherwise.
+///
+/// API calls are limited (free plan: 50 per minute, 20 000 per day per key),
+/// so live answers are cached briefly and shared between screens, and long
+/// look-ahead windows are filled from the offline timetable.
+library;
+
+import 'dart:async';
+
+import '../models.dart';
+import 'cache.dart';
+import 'ojp_client.dart';
+import 'pack_manager.dart';
+import 'settings_store.dart';
+
+abstract class TransitRepository {
+  /// [refresh] skips the cache (pull to refresh).
+  Future<DepartureBoard> departures(Stop stop, {DateTime? from, Duration window, bool refresh});
+  Future<TripDetails> trip(Departure d);
+  Future<List<Stop>> search(String query);
+  Future<List<Stop>> nearby(double lat, double lon, {double radius});
+  bool get hasOfflineData;
+}
+
+class DefaultRepository implements TransitRepository {
+  DefaultRepository(
+    this.packs,
+    this.settings, {
+    OjpClient Function(String token)? clientFactory,
+    DateTime Function()? clock,
+  }) : _clientFactory = clientFactory ?? ((t) => OjpClient(token: t)),
+       _clock = clock ?? DateTime.now {
+    _boards = TtlCache(ttl: liveTtl, maxEntries: 30, clock: _clock);
+    _trips = TtlCache(ttl: const Duration(seconds: 60), maxEntries: 20, clock: _clock);
+    _searches = TtlCache(ttl: const Duration(minutes: 10), maxEntries: 50, clock: _clock);
+    _nearby = TtlCache(ttl: const Duration(minutes: 10), maxEntries: 20, clock: _clock);
+  }
+
+  /// How long a live answer is reused. Real-time predictions change slowly
+  /// enough that 30 s is not noticeable; it matches the board's refresh period.
+  static const liveTtl = Duration(seconds: 30);
+
+  /// Departures fetched per live request. Real-time matters for the next
+  /// hour or so; later departures come from the offline timetable when installed.
+  static const liveCount = 40;
+
+  final PackManager packs;
+  final SettingsStore settings;
+  final OjpClient Function(String token) _clientFactory;
+  final DateTime Function() _clock;
+  late final TtlCache<String, StopEventResult> _boards;
+  late final TtlCache<String, TripDetails> _trips;
+  late final TtlCache<String, List<Stop>> _searches;
+  late final TtlCache<String, List<Stop>> _nearby;
+  OjpClient? _client;
+  String? _clientToken;
+
+  /// Number of API requests made; shown in debug builds and used by tests.
+  int apiCalls = 0;
+
+  OjpClient? get _ojp {
+    final token = settings.ojpToken;
+    if (token.isEmpty) return null;
+    if (_clientToken != token) {
+      _client?.close();
+      _client = _clientFactory(token);
+      _clientToken = token;
+      for (final c in [_boards, _trips, _searches, _nearby]) {
+        c.clear();
+      }
+    }
+    return _client;
+  }
+
+  @override
+  bool get hasOfflineData => packs.db != null;
+
+  /// Live departures if possible; otherwise the offline timetable.
+  ///
+  /// [window] is how far ahead to look (the original app used 2 h, then
+  /// offered 10 h and 24 h when nothing was found).
+  @override
+  Future<DepartureBoard> departures(
+    Stop stop, {
+    DateTime? from,
+    Duration window = const Duration(hours: 2),
+    bool refresh = false,
+  }) async {
+    final start = from ?? _clock().subtract(const Duration(minutes: 1));
+    final end = start.add(window);
+    final db = packs.db;
+    String? onlineError;
+    final ojp = _ojp;
+    if (ojp != null) {
+      // Without an offline timetable, a long window needs more live results.
+      final count = db == null && window.inHours >= 10 ? 120 : liveCount;
+      // "Now" requests share one entry per stop, whatever the exact second.
+      final key = '${stop.ref}|$count|${from?.toIso8601String() ?? 'now'}';
+      if (refresh) _boards.invalidate(key);
+      try {
+        final r = await _boards.get(key, () {
+          apiCalls++;
+          return ojp.departures(stop.ref, from: start, limit: count);
+        });
+        var deps = r.departures.where((d) => !d.effective.isBefore(start) && !d.planned.isAfter(end)).toList();
+        // Fill the rest of the window from the timetable, without another request.
+        if (db != null && r.departures.length >= count) {
+          final lastLive = r.departures.map((d) => d.planned).reduce((a, b) => a.isAfter(b) ? a : b);
+          if (lastLive.isBefore(end)) {
+            final later = await db.departures(stop.ref, lastLive.add(const Duration(seconds: 1)), end);
+            deps = [...deps, ...later];
+          }
+        }
+        return boardWithSituations(stop, deps, r.situations.values);
+      } on OjpException catch (e) {
+        onlineError = e.unauthorized ? 'API key rejected, check it in Settings' : e.message;
+      }
+    } else {
+      onlineError = 'No API key set: showing the timetable';
+    }
+    if (db == null) {
+      return DepartureBoard(stop: stop, departures: const [], source: DataSource.none, onlineError: onlineError);
+    }
+    return DepartureBoard(
+      stop: stop,
+      departures: await db.departures(stop.ref, start, end),
+      source: DataSource.offline,
+      onlineError: onlineError,
+    );
+  }
+
+  @override
+  Future<TripDetails> trip(Departure d) async {
+    final ojp = _ojp;
+    if (ojp != null && d.journeyRef != null && d.operatingDay != null) {
+      try {
+        final t = await _trips.get('${d.journeyRef}|${d.operatingDay}', () {
+          apiCalls++;
+          return ojp.tripInfo(d.journeyRef!, d.operatingDay!);
+        });
+        if (t.calls.isNotEmpty) return t;
+      } on OjpException {
+        // fall through to offline
+      }
+    }
+    final db = packs.db;
+    if (d.offlineTrip != null && db != null) return db.trip(d.offlineTrip!);
+    return const TripDetails(calls: [], source: DataSource.none);
+  }
+
+  /// Offline search is instant and free; OJP is only the fallback.
+  @override
+  Future<List<Stop>> search(String query) async {
+    final db = packs.db;
+    if (db != null) {
+      final r = await db.search(query);
+      if (r.isNotEmpty) return r;
+    }
+    final ojp = _ojp;
+    if (ojp == null) return const [];
+    try {
+      return await _searches.get(query.trim().toLowerCase(), () {
+        apiCalls++;
+        return ojp.searchStops(query);
+      });
+    } on OjpException {
+      return const [];
+    }
+  }
+
+  @override
+  Future<List<Stop>> nearby(double lat, double lon, {double radius = 500}) async {
+    final db = packs.db;
+    if (db != null) return db.nearby(lat, lon, radius: radius);
+    final ojp = _ojp;
+    if (ojp == null) return const [];
+    // Positions rounded to about 100 m share a cache entry.
+    final key = '${lat.toStringAsFixed(3)},${lon.toStringAsFixed(3)},${radius.round()}';
+    try {
+      return await _nearby.get(key, () {
+        apiCalls++;
+        return ojp.nearbyStops(lat, lon, radius: radius.round());
+      });
+    } on OjpException {
+      return const [];
+    }
+  }
+}
+
+/// Builds a live board and decides where each alert is shown.
+///
+/// The server attaches some alerts to every departure of a stop (seen at
+/// Zürich HB). An alert on at least half of the departures, or on none of
+/// them, concerns the stop: it is shown once at the top instead of on each row.
+DepartureBoard boardWithSituations(Stop stop, List<Departure> deps, Iterable<Situation> all) {
+  final counts = <String, int>{};
+  // Only live departures carry alerts; timetable ones appended later must not dilute the share.
+  final live = deps.where((d) => d.realtime).length;
+  for (final d in deps) {
+    for (final s in d.situations) {
+      counts[s.id] = (counts[s.id] ?? 0) + 1;
+    }
+  }
+  bool stopWide(Situation s) => (counts[s.id] ?? 0) == 0 || (live > 2 && counts[s.id]! * 2 >= live);
+  final top = all.where(stopWide).toList();
+  final topIds = {for (final s in top) s.id};
+  return DepartureBoard(
+    stop: stop,
+    departures: [
+      for (final d in deps)
+        d.situations.any((s) => topIds.contains(s.id))
+            ? d.withSituations(d.situations.where((s) => !topIds.contains(s.id)).toList())
+            : d,
+    ],
+    source: DataSource.live,
+    situations: top,
+  );
+}

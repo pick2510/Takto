@@ -1,0 +1,105 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'data/pack_manager.dart';
+import 'data/repository.dart';
+import 'data/settings_store.dart';
+import 'ui/favorites_screen.dart';
+import 'ui/nearby_screen.dart';
+import 'ui/search_screen.dart';
+import 'ui/settings_screen.dart';
+
+/// Makes the app's services available to every screen.
+class AppScope extends InheritedWidget {
+  const AppScope({
+    super.key,
+    required this.repository,
+    required this.settings,
+    required this.packs,
+    this.locator,
+    required super.child,
+  });
+
+  final TransitRepository repository;
+  final SettingsStore settings;
+  final PackManager packs;
+
+  /// Replaces GPS in tests and screenshots.
+  final Future<(double, double)> Function()? locator;
+
+  static AppScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!;
+
+  @override
+  bool updateShouldNotify(AppScope old) =>
+      repository != old.repository || settings != old.settings || packs != old.packs;
+}
+
+const _seed = Color(0xFF0B6E99);
+
+ThemeData buildTheme(Brightness b) {
+  final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b);
+  return ThemeData(
+    colorScheme: scheme,
+    useMaterial3: true,
+    listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
+    appBarTheme: AppBarTheme(backgroundColor: scheme.surface, scrolledUnderElevation: 2),
+  );
+}
+
+class WemlinApp extends StatelessWidget {
+  const WemlinApp({super.key, this.initialTab = 0});
+
+  final int initialTab;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Wemlin',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      home: HomeShell(initialTab: initialTab),
+    );
+  }
+}
+
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key, this.initialTab = 0});
+
+  final int initialTab;
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  late int _tab = widget.initialTab;
+
+  /// Tabs are built when first opened, so e.g. location is only requested
+  /// once the user opens Nearby; afterwards they keep their state.
+  late final Set<int> _opened = {widget.initialTab};
+
+  static const _pages = [FavoritesScreen(), NearbyScreen(), SearchScreen(), SettingsScreen()];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _tab,
+        children: [for (final (i, p) in _pages.indexed) _opened.contains(i) ? p : const SizedBox.shrink()],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() {
+          _tab = i;
+          _opened.add(i);
+        }),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.star_outline), selectedIcon: Icon(Icons.star), label: 'Favorites'),
+          NavigationDestination(icon: Icon(Icons.near_me_outlined), selectedIcon: Icon(Icons.near_me), label: 'Nearby'),
+          NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+          NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: 'Settings'),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,210 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../app.dart';
+import '../data/timetable_db.dart' show distanceMetres;
+import '../models.dart';
+import 'departures_screen.dart';
+import 'widgets.dart';
+
+/// Stops around the user, as a list or on a map. Widens the search from
+/// 500 m to 3 km when nothing is close, like the original app.
+class NearbyScreen extends StatefulWidget {
+  const NearbyScreen({super.key, this.showMap = false});
+
+  final bool showMap;
+
+  @override
+  State<NearbyScreen> createState() => _NearbyScreenState();
+}
+
+const _radii = [500.0, 3000.0];
+
+class _NearbyScreenState extends State<NearbyScreen> {
+  (double, double)? _position;
+  List<Stop>? _stops;
+  String? _error;
+  int _radius = 0;
+  late bool _map = widget.showMap;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      _locate();
+    }
+  }
+
+  Future<(double, double)> _gps() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw 'Location services are turned off.';
+    }
+    var perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+    if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+      throw 'Wemlin may not use your location. Allow it in the system settings.';
+    }
+    final p = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
+    );
+    return (p.latitude, p.longitude);
+  }
+
+  Future<void> _locate() async {
+    setState(() {
+      _error = null;
+      _stops = null;
+      _radius = 0;
+    });
+    try {
+      final scope = AppScope.of(context);
+      final pos = await (scope.locator ?? _gps)();
+      _position = pos;
+      await _find(scope);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  Future<void> _find(AppScope scope) async {
+    final (lat, lon) = _position!;
+    var stops = await scope.repository.nearby(lat, lon, radius: _radii[_radius]);
+    stops = [
+      for (final s in stops)
+        s.distance != null || s.lat == null ? s : s.withDistance(distanceMetres(lat, lon, s.lat!, s.lon!)),
+    ]..sort((a, b) => (a.distance ?? 0).compareTo(b.distance ?? 0));
+    if (stops.isEmpty && _radius < _radii.length - 1) {
+      _radius++;
+      return _find(scope);
+    }
+    if (mounted) setState(() => _stops = stops);
+  }
+
+  void _open(Stop s) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: s)));
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Nearby'),
+        actions: [
+          IconButton(
+            tooltip: _map ? 'List' : 'Map',
+            icon: Icon(_map ? Icons.list : Icons.map_outlined),
+            onPressed: () => setState(() => _map = !_map),
+          ),
+          IconButton(tooltip: 'Locate me', icon: const Icon(Icons.my_location), onPressed: _locate),
+        ],
+      ),
+      body: _body(),
+    );
+  }
+
+  Widget _body() {
+    if (_error != null) {
+      return EmptyState(
+        icon: Icons.location_disabled,
+        text: _error!,
+        action: FilledButton.tonal(onPressed: _locate, child: const Text('Try again')),
+      );
+    }
+    final stops = _stops;
+    if (stops == null) return const Center(child: CircularProgressIndicator());
+    if (stops.isEmpty) {
+      return EmptyState(
+        icon: Icons.wrong_location_outlined,
+        text:
+            'No stops within ${formatDistance(_radii.last)}.'
+            '${AppScope.of(context).repository.hasOfflineData ? '' : '\nDownload the timetable or set an API key in Settings.'}',
+      );
+    }
+    if (_map) return _NearbyMap(position: _position!, stops: stops, onOpen: _open);
+    return ListView(
+      children: [
+        if (_radius > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              'Nothing within ${formatDistance(_radii.first)}; showing stops within ${formatDistance(_radii[_radius])}.',
+            ),
+          ),
+        for (final s in stops) StopTile(stop: s, leading: const Icon(Icons.place), onTap: () => _open(s)),
+      ],
+    );
+  }
+}
+
+class _NearbyMap extends StatelessWidget {
+  const _NearbyMap({required this.position, required this.stops, required this.onOpen});
+
+  final (double, double) position;
+  final List<Stop> stops;
+  final void Function(Stop) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final me = LatLng(position.$1, position.$2);
+    return FlutterMap(
+      options: MapOptions(initialCenter: me, initialZoom: 16, minZoom: 6, maxZoom: 19),
+      children: [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'ch.wemlinreloaded.wemlin',
+        ),
+        MarkerLayer(
+          markers: [
+            for (final s in stops.where((s) => s.lat != null))
+              Marker(
+                point: LatLng(s.lat!, s.lon!),
+                width: 160,
+                height: 56,
+                alignment: Alignment.topCenter,
+                child: GestureDetector(
+                  onTap: () => onOpen(s),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: cs.surface,
+                          borderRadius: BorderRadius.circular(6),
+                          boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black26)],
+                        ),
+                        child: Text(
+                          s.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ),
+                      Icon(Icons.location_on, color: cs.primary, size: 30),
+                    ],
+                  ),
+                ),
+              ),
+            Marker(
+              point: me,
+              width: 22,
+              height: 22,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.blue,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black38)],
+                ),
+              ),
+            ),
+          ],
+        ),
+        SimpleAttributionLayer.singleLink(text: '© OpenStreetMap contributors'),
+      ],
+    );
+  }
+}

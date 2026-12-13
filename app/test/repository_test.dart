@@ -1,0 +1,162 @@
+// Checks that the repository keeps API usage low: caching, de-duplication,
+// and filling long windows from the offline timetable.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:wemlin/data/ojp_client.dart';
+import 'package:wemlin/data/pack_manager.dart';
+import 'package:wemlin/data/repository.dart';
+import 'package:wemlin/data/settings_store.dart';
+import 'package:wemlin/data/timetable_db.dart';
+import 'package:wemlin/models.dart';
+
+const central = Stop(ref: 'ch:1:sloid:91001', name: 'Zürich Central');
+
+class FakePacks extends PackManager {
+  FakePacks(this._fakeDb) : super(dir: () async => Directory.systemTemp);
+  final TimetableDb? _fakeDb;
+
+  @override
+  TimetableDb? get db => _fakeDb;
+}
+
+/// An OJP answer with [n] tram departures every minute from 07:00 on Tue 8 Dec 2026.
+String stopEvents(int n) {
+  final results = StringBuffer();
+  for (var i = 0; i < n; i++) {
+    final t = DateTime(2026, 12, 8, 7, i).toUtc().toIso8601String();
+    results.write('''
+<StopEventResult><StopEvent>
+ <ThisCall><CallAtStop><ServiceDeparture><TimetabledTime>$t</TimetabledTime></ServiceDeparture></CallAtStop></ThisCall>
+ <Service><Mode><PtMode>tram</PtMode></Mode><PublishedServiceName><Text>4</Text></PublishedServiceName>
+  <DestinationText><Text>Tiefenbrunnen</Text></DestinationText></Service>
+</StopEvent></StopEventResult>''');
+  }
+  return '''<OJP xmlns="http://www.vdv.de/ojp" xmlns:siri="http://www.siri.org.uk/siri" version="2.0">
+<OJPResponse><siri:ServiceDelivery><OJPStopEventDelivery>$results</OJPStopEventDelivery></siri:ServiceDelivery></OJPResponse></OJP>''';
+}
+
+void main() {
+  late TimetableDb db;
+  late DateTime now;
+  late int requests;
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    db = await TimetableDb.open(File('test/fixtures/mini.sqlite').absolute.path, factory: databaseFactoryFfi);
+  });
+  tearDownAll(() => db.close());
+
+  Future<DefaultRepository> repo({TimetableDb? offline, String token = 'key', int results = 40}) async {
+    SharedPreferences.setMockInitialValues({'ojpToken': token});
+    now = DateTime(2026, 12, 8, 7, 0);
+    requests = 0;
+    final client = MockClient((_) async {
+      requests++;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      return http.Response(stopEvents(results), 200, headers: {'content-type': 'application/xml; charset=utf-8'});
+    });
+    return DefaultRepository(
+      FakePacks(offline),
+      await SettingsStore.load(),
+      clientFactory: (t) => OjpClient(token: t, httpClient: client),
+      clock: () => now,
+    );
+  }
+
+  test('a stop is fetched once per 30 s', () async {
+    final r = await repo();
+    await r.departures(central);
+    now = now.add(const Duration(seconds: 20));
+    final b = await r.departures(central);
+    expect(requests, 1);
+    expect(b.source, DataSource.live);
+    // departures that left in the meantime are dropped from the cached answer
+    expect(b.departures.first.planned, DateTime(2026, 12, 8, 7, 0));
+    now = now.add(const Duration(seconds: 15));
+    await r.departures(central);
+    expect(requests, 2);
+  });
+
+  test('simultaneous requests (favorites preview + board) share one call', () async {
+    final r = await repo();
+    await Future.wait([r.departures(central), r.departures(central), r.departures(central)]);
+    expect(requests, 1);
+  });
+
+  test('pull to refresh bypasses the cache', () async {
+    final r = await repo();
+    await r.departures(central);
+    await r.departures(central, refresh: true);
+    expect(requests, 2);
+  });
+
+  test('longer windows reuse the live answer and continue from the timetable', () async {
+    final r = await repo(offline: db);
+    await r.departures(central);
+    final b = await r.departures(central, window: const Duration(hours: 24));
+    expect(requests, 1);
+    expect(b.source, DataSource.live);
+    final live = b.departures.where((d) => d.realtime).toList();
+    final timetable = b.departures.where((d) => !d.realtime).toList();
+    expect(live, hasLength(40));
+    expect(live.last.planned, DateTime(2026, 12, 8, 7, 39));
+    expect(timetable.map((d) => d.planned), [
+      DateTime(2026, 12, 8, 8, 2),
+      DateTime(2026, 12, 8, 8, 17),
+      DateTime(2026, 12, 9, 0, 32),
+    ]);
+  });
+
+  test('without an offline timetable a long window asks for more results', () async {
+    final r = await repo(results: 120);
+    await r.departures(central);
+    await r.departures(central, window: const Duration(hours: 24));
+    expect(requests, 2);
+  });
+
+  test('no key: offline timetable, no API calls', () async {
+    final r = await repo(offline: db, token: '');
+    now = DateTime(2026, 12, 8, 8, 0);
+    final b = await r.departures(central);
+    expect(b.source, DataSource.offline);
+    expect(b.departures.first.planned, DateTime(2026, 12, 8, 8, 2));
+    expect(requests, 0);
+  });
+
+  test('offline search and nearby never call the API', () async {
+    final r = await repo(offline: db);
+    expect(await r.search('central'), isNotEmpty);
+    expect(await r.nearby(47.377, 8.544), isNotEmpty);
+    expect(requests, 0);
+  });
+
+  test('a stop-wide alert stays at the top when timetable departures are appended', () {
+    final live = [
+      for (var i = 0; i < 4; i++)
+        Departure(
+          line: 'S$i',
+          mode: TransportMode.suburban,
+          destination: 'x',
+          planned: DateTime(2026, 12, 8, 7, i),
+          realtime: true,
+          situations: const [Situation(id: 'a', summary: 'station notice')],
+        ),
+    ];
+    final timetable = [
+      for (var i = 0; i < 10; i++)
+        Departure(line: 'T', mode: TransportMode.tram, destination: 'y', planned: DateTime(2026, 12, 8, 9, i)),
+    ];
+    final b = boardWithSituations(
+      central,
+      [...live, ...timetable],
+      const [Situation(id: 'a', summary: 'station notice')],
+    );
+    expect(b.situations.map((s) => s.id), ['a']);
+    expect(b.departures.every((d) => d.situations.isEmpty), isTrue);
+  });
+}

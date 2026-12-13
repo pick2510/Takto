@@ -1,0 +1,6 @@
+dist/
+__pycache__/
+*.pyc
+gtfs.zip
+*.apk
+app/secrets.json
