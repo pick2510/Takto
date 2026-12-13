@@ -155,29 +155,34 @@ class DefaultRepository implements TransitRepository {
   Future<TripDetails> trip(Departure d, {Stop? at}) async {
     final ojp = _ojp;
     if (ojp != null && d.journeyRef != null && d.operatingDay != null) {
-      // The live dispatch copy of a trip has no stops: then the merged copies.
-      for (final (i, ref) in [d.journeyRef!, ...d.copyRefs].indexed) {
+      Future<TripDetails?> attempt(String key, Future<TripDetails> Function() load) async {
         try {
-          final t = await _trips.get('$ref|${d.operatingDay}', () {
+          final t = await _trips.get(key, () {
             apiCalls++;
-            return ojp.tripInfo(ref, d.operatingDay!);
+            return load();
           });
-          if (t.calls.isNotEmpty) return i == 0 ? t : withDelay(t, d);
+          return t.calls.isEmpty ? null : t;
         } on OjpException {
-          // next copy, then offline
+          return null;
         }
       }
-      // A trip only the dispatch system knows: its stops come with the departures at [at].
+
+      // 1. The journey itself, with its live times.
+      final own = await attempt(
+        '${d.journeyRef}|${d.operatingDay}',
+        () => ojp.tripInfo(d.journeyRef!, d.operatingDay!),
+      );
+      if (own != null) return own;
+      // 2. The dispatch copy of a trip has no stops in the journey request, but the
+      //    departures at [at] list them, with live times at every stop.
       if (at != null) {
-        try {
-          final t = await _trips.get('${d.journeyRef}|${at.ref}', () {
-            apiCalls++;
-            return ojp.tripAtStop(at.ref, d.journeyRef!, d.planned);
-          });
-          if (t.calls.isNotEmpty) return t;
-        } on OjpException {
-          // offline
-        }
+        final seen = await attempt('${d.journeyRef}|${at.ref}', () => ojp.tripAtStop(at.ref, d.journeyRef!, d.planned));
+        if (seen != null) return seen;
+      }
+      // 3. A merged copy's stops (timetable times), with this departure's delay carried on.
+      for (final ref in d.copyRefs) {
+        final copy = await attempt('$ref|${d.operatingDay}', () => ojp.tripInfo(ref, d.operatingDay!));
+        if (copy != null) return withDelay(copy, d);
       }
     }
     final db = await packs.timetable();
