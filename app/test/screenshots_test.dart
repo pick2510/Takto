@@ -564,4 +564,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TripScreen), findsOneWidget);
   });
+
+  for (final scale in [1.0, 1.4]) {
+    testWidgets('journey: each dot sits on the middle of its stop name (text size $scale)', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.625;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final line2 = stauffacherDeps.firstWhere((d) => d.line == '2');
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          await app(
+            TripScreen(departure: line2, from: stauffacher, now: now),
+            platform: ios,
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+      bool isDot(Widget w) =>
+          w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).shape == BoxShape.circle;
+      // Each stop is one InkWell row: its dot and its name (the first Text right of the dot).
+      final rows = find.descendant(of: find.byType(TripScreen), matching: find.byType(InkWell));
+      var checked = 0;
+      for (final row in rows.evaluate()) {
+        final dot = find.descendant(of: find.byWidget(row.widget), matching: find.byWidgetPredicate(isDot));
+        if (dot.evaluate().isEmpty) continue;
+        final c = tester.getCenter(dot.first);
+        final name = find
+            .descendant(of: find.byWidget(row.widget), matching: find.byType(Text))
+            .evaluate()
+            .map((e) => tester.getRect(find.byWidget(e.widget)))
+            .firstWhere((r) => r.left > c.dx);
+        // The sample names fit on one line, so the line's middle is the text's middle.
+        expect((c.dy - name.center.dy).abs(), lessThan(1.5), reason: 'dot at ${c.dy}, name at ${name.center.dy}');
+        checked++;
+      }
+      expect(checked, greaterThan(2));
+    });
+  }
 }

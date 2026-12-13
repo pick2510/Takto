@@ -137,6 +137,22 @@ class _PearlRow extends StatelessWidget {
     final planned = call.planned;
     final delay = _delay(call);
     final muted = passed ? cs.outline : null;
+    final nameStyle = theme.textTheme.bodyLarge?.copyWith(
+      color: muted,
+      fontWeight: current || first || last ? FontWeight.w700 : null,
+      decoration: call.cancelled ? TextDecoration.lineThrough : null,
+    );
+    // The dot sits on the middle of the first text line, whatever the font and
+    // the system text size make that line's height.
+    const top = 10.0;
+    final lineHeight = (TextPainter(
+      text: TextSpan(text: call.stop.name, style: nameStyle),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout()).height;
+    final centre = top + lineHeight / 2;
+    final dot = current ? 18.0 : 14.0;
 
     return InkWell(
       onTap: onTap,
@@ -147,7 +163,7 @@ class _PearlRow extends StatelessWidget {
             SizedBox(
               width: 64,
               child: Padding(
-                padding: const EdgeInsets.only(top: 12, right: 8),
+                padding: const EdgeInsets.only(top: top, right: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -175,16 +191,16 @@ class _PearlRow extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 children: [
                   Positioned(
-                    top: first ? 18 : 0,
+                    top: first ? centre : 0,
                     bottom: last ? null : 0,
-                    height: last ? 18 : null,
+                    height: last ? centre : null,
                     child: Container(width: 4, color: lineColor),
                   ),
                   Positioned(
-                    top: 11,
+                    top: centre - dot / 2,
                     child: Container(
-                      width: current ? 18 : 14,
-                      height: current ? 18 : 14,
+                      width: dot,
+                      height: dot,
                       decoration: BoxDecoration(
                         color: current || first || last ? lineColor : cs.surface,
                         shape: BoxShape.circle,
@@ -197,18 +213,11 @@ class _PearlRow extends StatelessWidget {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
+                padding: const EdgeInsets.fromLTRB(8, top, 16, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      call.stop.name,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: muted,
-                        fontWeight: current || first || last ? FontWeight.w700 : null,
-                        decoration: call.cancelled ? TextDecoration.lineThrough : null,
-                      ),
-                    ),
+                    Text(call.stop.name, style: nameStyle),
                     if (call.quay != null)
                       Text(quayLabel(mode, call.quay!), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   ],
