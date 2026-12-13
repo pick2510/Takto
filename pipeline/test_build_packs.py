@@ -19,7 +19,9 @@ import make_web_db  # noqa: E402
 FILES = {
     "agency.txt": "agency_id,agency_name\nVBZ,Verkehrsbetriebe Zürich\n",
     "routes.txt": "route_id,agency_id,route_short_name,route_long_name,route_desc,route_type\n"
-                  "R4,VBZ,4,,T,900\nR32,VBZ,32,,B,700\nR9,VBZ,9,,T,900\n",
+                  "R4,VBZ,4,,T,900\nR32,VBZ,32,,B,700\nR9,VBZ,9,,T,900\n"
+                  # line 4 registered a second time, as in the real feed (PostAuto 217)
+                  "R4dup,VBZ,4,,T,900\n",
     "stops.txt": "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\n"
                  "Parentch:1:sloid:91000,Zürich Bahnhofplatz/HB,47.3770,8.5400,1,\n"
                  "ch:1:sloid:91000:0:A,Zürich Bahnhofplatz/HB,47.3771,8.5401,,Parentch:1:sloid:91000\n"
@@ -31,16 +33,20 @@ FILES = {
                  "8001093,Hamburg-Altona,53.5526,9.9348,,Parent8001093\n",
     "calendar.txt": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
                     "WD,1,1,1,1,1,0,0,20261207,20261220\n"
-                    "WE,0,0,0,0,0,1,1,20261207,20261220\n",
+                    "WE,0,0,0,0,0,1,1,20261207,20261220\n"
+                    "DUP,0,1,0,0,0,1,0,20261207,20261220\n",
     # holiday on Mon 14 Dec: weekday service removed, weekend service added
     "calendar_dates.txt": "service_id,date,exception_type\nWD,20261214,2\nWE,20261214,1\n",
     "trips.txt": "route_id,service_id,trip_id,trip_headsign\n"
                  "R4,WD,t1,Tiefenbrunnen\nR4,WD,t2,Tiefenbrunnen\nR4,WE,t3,Tiefenbrunnen\n"
-                 "R32,WD,t4,\nR4,WD,tlate,Tiefenbrunnen\nR9,WD,tfreq,Central\n",
+                 "R32,WD,t4,\nR4,WD,tlate,Tiefenbrunnen\nR9,WD,tfreq,Central\n"
+                 # t2 again on Tuesdays (a duplicate) and Saturdays (extra days)
+                 "R4dup,DUP,t2dup,Tiefenbrunnen\n",
     "frequencies.txt": "trip_id,start_time,end_time,headway_secs\ntfreq,06:00:00,07:00:00,1200\n",
     "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type\n"
                       "t1,08:00:00,08:00:00,ch:1:sloid:91000:0:A,1,0\nt1,08:02:00,08:02:00,ch:1:sloid:91001,2,0\nt1,08:10:00,08:10:00,ch:1:sloid:91002,3,0\n"
                       "t2,08:15:00,08:15:00,ch:1:sloid:91000:0:B,1,0\nt2,08:17:00,08:17:00,ch:1:sloid:91001,2,0\nt2,08:25:00,08:25:00,ch:1:sloid:91002,3,0\n"
+                      "t2dup,08:15:00,08:15:00,ch:1:sloid:91000:0:B,1,0\nt2dup,08:17:00,08:17:00,ch:1:sloid:91001,2,0\nt2dup,08:25:00,08:25:00,ch:1:sloid:91002,3,0\n"
                       "t3,09:00:00,09:00:00,ch:1:sloid:91000:0:A,1,0\nt3,09:02:00,09:02:00,ch:1:sloid:91001,2,0\nt3,09:10:00,09:10:00,ch:1:sloid:91002,3,0\n"
                       "t4,10:00:00,10:00:00,8001093,1,0\nt4,10:30:00,10:30:00,ch:1:sloid:91002,2,0\n"
                       "tlate,24:30:00,24:30:00,ch:1:sloid:91000:0:A,1,0\ntlate,24:32:00,24:32:00,ch:1:sloid:91001,2,0\ntlate,24:40:00,24:40:00,ch:1:sloid:91002,3,0\n"
@@ -149,6 +155,11 @@ class BuildPacksTest(unittest.TestCase):
         tue = dt.date(2026, 12, 8)
         self.assertEqual(self.departures(CENTRAL, tue, 7 * 3600, 9 * 3600), [
             (8 * 3600 + 120, "4", "Tiefenbrunnen"), (8 * 3600 + 17 * 60, "4", "Tiefenbrunnen")])
+
+    def test_duplicate_line_shows_once(self):
+        sat = dt.date(2026, 12, 12)
+        self.assertEqual([d[0] for d in self.departures(CENTRAL, sat, 7 * 3600, 10 * 3600)],
+                         [8 * 3600 + 17 * 60, 9 * 3600 + 120])
 
     def test_holiday_uses_weekend_service(self):
         hol = dt.date(2026, 12, 14)

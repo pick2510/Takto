@@ -233,6 +233,41 @@ def gzip_file(src: str):
 
 # ---------------------------------------------------------------- main
 
+def drop_duplicates(trips_out, patterns, route_ids, routes, service_ids):
+    """Removes trips that look the same to a passenger: same line, operator,
+    headsign, stops and times, on the same day. The feed has some lines twice,
+    under two line registrations (e.g. PostAuto 217 Muri - Affoltern, which
+    crosses a cantonal border); without this every departure shows twice.
+    A copy that runs on extra days keeps only those days."""
+    route_by_pid = {pid: rid for rid, pid in route_ids.items()}
+    canonical: dict[tuple, int] = {}
+    alias = {}
+    for k, pid in patterns.items():
+        look = (routes[route_by_pid[k[0]]], *k[1:])
+        alias[pid] = canonical.setdefault(look, pid)
+    bits_by_sid = {sid: int.from_bytes(b, "little") for b, sid in service_ids.items()}
+    nbytes = len(next(iter(service_ids))) if service_ids else 0
+    covered: dict[tuple[int, int], int] = {}
+    kept = []
+    for pid, sid, start in trips_out:
+        key = (alias[pid], start)
+        bits = bits_by_sid[sid]
+        seen = covered.get(key, 0)
+        new = bits & ~seen
+        if not new:
+            continue
+        covered[key] = seen | new
+        if new != bits:
+            b = new.to_bytes(nbytes, "little")
+            sid = service_ids.get(b) or service_ids.setdefault(b, len(service_ids) + 1)
+            bits_by_sid[sid] = new
+        kept.append((alias[pid], sid, start))
+    used = {pid for pid, _, _ in kept}
+    log(f"duplicates: {len(trips_out) - len(kept)} trips dropped, "
+        f"{len(patterns) - len(used)} patterns merged")
+    return kept, {k: pid for k, pid in patterns.items() if pid in used}
+
+
 def build(gtfs_path: str, out_dir: str, base_url: str):
     os.makedirs(out_dir, exist_ok=True)
     created = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -296,6 +331,7 @@ def build(gtfs_path: str, out_dir: str, base_url: str):
                 trips_out.append((pid, sid, start))
         log(f"{n} trips read: {len(trips_out)} kept, {len(patterns)} patterns, "
             f"{len(service_ids)} distinct calendars, {len(stop_ids)} stations")
+        trips_out, patterns = drop_duplicates(trips_out, patterns, route_ids, routes, service_ids)
 
     feed_end = feed_start + dt.timedelta(days=n_days - 1)
     path = os.path.join(out_dir, f"{PACK_ID}.sqlite")
