@@ -95,6 +95,9 @@ final bellevueDeps = [
 
 class FakeRepository implements TransitRepository {
   @override
+  Future<List<Stop>> around(Stop stop, {double radius = 400}) async => const [];
+
+  @override
   bool get hasOfflineData => true;
 
   @override

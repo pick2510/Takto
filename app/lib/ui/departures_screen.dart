@@ -25,6 +25,7 @@ const _windows = [Duration(hours: 2), Duration(hours: 10), Duration(hours: 24)];
 
 class _DeparturesScreenState extends State<DeparturesScreen> {
   DepartureBoard? _board;
+  List<Stop> _around = const [];
   Object? _error;
   bool _loading = false;
   int _window = 0;
@@ -42,6 +43,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
       final settings = AppScope.of(context).settings;
       WidgetsBinding.instance.addPostFrameCallback((_) => settings.addRecent(widget.stop));
       _load();
+      _loadAround();
       if (widget.now == null) {
         // Repaint relative times every 15 s; refetch live data every 30 s.
         _tick = Timer.periodic(const Duration(seconds: 15), (_) {
@@ -86,6 +88,16 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
       if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Stops within walking distance, to change to (bus stop -> station).
+  Future<void> _loadAround() async {
+    try {
+      final stops = await AppScope.of(context).repository.around(widget.stop);
+      if (mounted) setState(() => _around = stops.take(8).toList());
+    } catch (_) {
+      // no nearby stops: the row stays hidden
     }
   }
 
@@ -136,6 +148,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         SourceBanner(source: b.source, reason: b.onlineError),
+        if (_around.isNotEmpty) _AroundRow(stops: _around),
         for (final s in b.situations) SituationCard(situation: s),
         if (lines.length > 1)
           SizedBox(
@@ -218,6 +231,43 @@ class _DayDivider extends StatelessWidget {
       child: Text(
         '${names[day.weekday - 1]}, ${day.day}.${day.month}.',
         style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
+      ),
+    );
+  }
+}
+
+/// Nearby stops as chips: tap one to see its departures instead.
+class _AroundRow extends StatelessWidget {
+  const _AroundRow({required this.stops});
+
+  final List<Stop> stops;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(Icons.transfer_within_a_station, size: 20, color: theme.colorScheme.outline),
+          ),
+          for (final s in stops)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: ActionChip(
+                visualDensity: VisualDensity.compact,
+                label: Text(s.distance == null ? s.name : '${s.name} · ${formatDistance(s.distance!)}'),
+                tooltip: 'Departures from ${s.name}',
+                // Replaces this board, so going back returns to where you came from.
+                onPressed: () =>
+                    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: s))),
+              ),
+            ),
+        ],
       ),
     );
   }

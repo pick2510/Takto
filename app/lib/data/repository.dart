@@ -22,6 +22,10 @@ abstract class TransitRepository {
   Future<TripDetails> trip(Departure d);
   Future<List<Stop>> search(String query);
   Future<List<Stop>> nearby(double lat, double lon, {double radius});
+
+  /// Other stops within [radius] of [stop], nearest first: where to change,
+  /// e.g. from the bus stop "Winterthur, Hauptbahnhof" to the station "Winterthur".
+  Future<List<Stop>> around(Stop stop, {double radius});
   bool get hasOfflineData;
 }
 
@@ -191,6 +195,21 @@ class DefaultRepository implements TransitRepository {
     } on OjpException {
       return const [];
     }
+  }
+
+  @override
+  Future<List<Stop>> around(Stop stop, {double radius = 400}) async {
+    var (lat, lon) = (stop.lat, stop.lon);
+    if (lat == null || lon == null) {
+      // Stops from live data may come without a position: look it up in the timetable.
+      try {
+        final s = await (await packs.timetable())?.stopByRef(stop.ref);
+        (lat, lon) = (s?.lat, s?.lon);
+      } catch (_) {}
+    }
+    if (lat == null || lon == null) return const [];
+    final stops = await nearby(lat, lon, radius: radius);
+    return stops.where((s) => s.ref != stop.ref).toList();
   }
 
   @override

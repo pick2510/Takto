@@ -139,6 +139,15 @@ void main() {
     expect(requests, 0);
   });
 
+  test('stops around a stop: nearest first, without the stop itself, position looked up if missing', () async {
+    final r = await repo(offline: db);
+    // No position, as stops from live data may come.
+    final around = await r.around(const Stop(ref: 'ch:1:sloid:91000', name: 'Zürich Bahnhofplatz/HB'));
+    expect(around.map((s) => s.name), ['Zürich Central']); // ~300 m; Tiefenbrunnen is 3 km away
+    expect(around.first.distance, lessThan(400));
+    expect(requests, 0);
+  });
+
   test('a stop-wide alert stays at the top when timetable departures are appended', () {
     final live = [
       for (var i = 0; i < 4; i++)
