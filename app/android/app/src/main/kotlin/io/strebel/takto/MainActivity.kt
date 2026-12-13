@@ -1,4 +1,4 @@
-package io.strebel.wemlinreloaded
+package io.strebel.takto
 
 import io.flutter.embedding.android.FlutterActivity
 

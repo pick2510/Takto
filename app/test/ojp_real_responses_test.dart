@@ -3,9 +3,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wemlin/data/ojp_client.dart';
-import 'package:wemlin/data/repository.dart';
-import 'package:wemlin/models.dart';
+import 'package:takto/data/ojp_client.dart';
+import 'package:takto/data/repository.dart';
+import 'package:takto/models.dart';
 import 'package:xml/xml.dart';
 
 XmlDocument fixture(String name) => XmlDocument.parse(File('test/fixtures/$name').readAsStringSync());

@@ -12,14 +12,14 @@ const webDbConfig = 'data/db/config.json';
 
 /// The web version does not download the timetable: SQLite runs in the browser
 /// and reads only the pages a query needs from the copy on the web server
-/// (web/wemlin_db.js, sql.js-httpvfs).
+/// (web/takto_db.js, sql.js-httpvfs).
 class RemotePackStore implements PackStore {
   @override
   bool get canDownload => false;
 
   @override
   Future<TimetableDb?> open() async {
-    await _wemlinDb.callMethod<JSPromise<JSAny?>>('open'.toJS, webDbConfig.toJS).toDart;
+    await _taktoDb.callMethod<JSPromise<JSAny?>>('open'.toJS, webDbConfig.toJS).toDart;
     return TimetableDb.fromSource(_HttpvfsSource());
   }
 
@@ -40,13 +40,13 @@ class RemotePackStore implements PackStore {
   Future<TimetableDb?> openRemote() async => null;
 }
 
-JSObject get _wemlinDb => globalContext.getProperty<JSObject>('wemlinDb'.toJS);
+JSObject get _taktoDb => globalContext.getProperty<JSObject>('taktoDb'.toJS);
 
 class _HttpvfsSource implements SqlSource {
   @override
   Future<List<Map<String, Object?>>> query(String sql, [List<Object?> args = const []]) async {
     final params = <JSAny?>[for (final a in args) a.jsify()].toJS;
-    final rows = await _wemlinDb.callMethod<JSPromise<JSArray<JSObject>>>('query'.toJS, sql.toJS, params).toDart;
+    final rows = await _taktoDb.callMethod<JSPromise<JSArray<JSObject>>>('query'.toJS, sql.toJS, params).toDart;
     return [
       for (final row in rows.toDart)
         {

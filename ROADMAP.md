@@ -32,11 +32,11 @@ Status as of 13 December 2026. The feature inventory of the original app is in
       and search. Real answers are recorded as test fixtures (`app/test/fixtures/ojp_*.xml`).
       This turned up two bugs that the documentation-based tests had missed: umlauts were
       decoded as Latin-1, and stop-wide alerts were repeated on every row. Both are fixed.
-- [x] Repo published at https://github.com/pick2510/WemlinReloaded; the "Timetable pack"
+- [x] Repo published at https://github.com/pick2510/Takto; the "Timetable pack"
       workflow ran (about 2 minutes) and published the first release.
 - [x] In-app timetable download tested on the emulator: 30 MB from the GitHub release,
       checksum verified, installed and used.
-- [x] Web version (timetable only) on GitHub Pages: https://pick2510.github.io/WemlinReloaded/,
+- [x] Web version (timetable only) on GitHub Pages: https://pick2510.github.io/Takto/,
       queried over HTTP range requests, no download. The apps read the same copy until
       the timetable is downloaded.
 - [ ] Try it on a real phone.

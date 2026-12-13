@@ -29,7 +29,7 @@ class OjpClient {
     required this.token,
     http.Client? httpClient,
     this.endpoint = 'https://api.opentransportdata.swiss/ojp20',
-    this.requestorRef = 'WemlinReloaded_prod',
+    this.requestorRef = 'Takto_prod',
     this.language = 'de',
     this.timeout = const Duration(seconds: 10),
   }) : _http = httpClient ?? http.Client();
@@ -125,7 +125,7 @@ $body
             headers: {
               'Authorization': 'Bearer $token',
               'Content-Type': 'application/xml; charset=utf-8',
-              'User-Agent': 'WemlinReloaded/1.0',
+              'User-Agent': 'Takto/1.0',
             },
             body: xml,
           )

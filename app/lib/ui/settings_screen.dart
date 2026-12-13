@@ -69,9 +69,9 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   ListTile(
                     leading: Icon(Icons.info_outline),
-                    title: Text('Wemlin Reloaded'),
+                    title: Text('Takto'),
                     subtitle: Text(
-                      'A new take on Wemlin. Timetable and real-time data: opentransportdata.swiss. '
+                      'Departures for Swiss public transport. Timetable and real-time data: opentransportdata.swiss. '
                       'Maps: © OpenStreetMap contributors.',
                     ),
                   ),
@@ -140,7 +140,7 @@ class _PackCard extends StatelessWidget {
           ? 'Expired on ${_date(db.feedEnd)}. Please update.'
           : 'All of Switzerland, valid until ${_date(db.feedEnd)}';
     } else if (packs.usingRemote) {
-      status = 'Not downloaded: read from the server as needed. Download it to use Wemlin without a connection.';
+      status = 'Not downloaded: read from the server as needed. Download it to use Takto without a connection.';
     } else {
       status = 'Not installed. Without it, departures need a connection.';
     }

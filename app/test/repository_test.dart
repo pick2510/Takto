@@ -7,13 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:wemlin/data/store/pack_store_io.dart';
-import 'package:wemlin/data/ojp_client.dart';
-import 'package:wemlin/data/pack_manager.dart';
-import 'package:wemlin/data/repository.dart';
-import 'package:wemlin/data/settings_store.dart';
-import 'package:wemlin/data/timetable_db.dart';
-import 'package:wemlin/models.dart';
+import 'package:takto/data/store/pack_store_io.dart';
+import 'package:takto/data/ojp_client.dart';
+import 'package:takto/data/pack_manager.dart';
+import 'package:takto/data/repository.dart';
+import 'package:takto/data/settings_store.dart';
+import 'package:takto/data/timetable_db.dart';
+import 'package:takto/models.dart';
 
 const central = Stop(ref: 'ch:1:sloid:91001', name: 'Zürich Central');
 

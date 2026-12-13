@@ -1,6 +1,7 @@
-# Wemlin Reloaded
+# Takto
 
-A modern Android/iOS successor to the abandoned **Wemlin** departures app (2.9.15, Netcetera).
+Departures for Swiss public transport on Android, iOS and the web. Takto started as a
+successor to the abandoned Wemlin departures app (2.9.15, Netcetera); it is an independent project.
 It shows departures for any stop in Switzerland:
 
 * **Live** whenever there is a connection: delays, platform changes, cancellations and
@@ -124,7 +125,7 @@ Downloading the timetable in Settings (about 30 MB) makes everything work offlin
 
 ## Web version
 
-<https://pick2510.github.io/WemlinReloaded/> shows the timetable in the browser, without real-time
+<https://pick2510.github.io/Takto/> shows the timetable in the browser, without real-time
 data and without downloading it first. SQLite runs in the browser
 ([sql.js-httpvfs](https://github.com/phiresky/sql.js-httpvfs)) and reads only the pages a query
 needs from a copy on GitHub Pages, with HTTP range requests. `pipeline/make_web_db.py` builds that

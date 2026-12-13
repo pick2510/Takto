@@ -9,8 +9,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wemlin/main.dart';
-import 'package:wemlin/ui/widgets.dart';
+import 'package:takto/main.dart';
+import 'package:takto/ui/widgets.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();

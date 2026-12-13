@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:wemlin/data/ojp_client.dart';
-import 'package:wemlin/models.dart';
+import 'package:takto/data/ojp_client.dart';
+import 'package:takto/models.dart';
 import 'package:xml/xml.dart';
 
 const _stopEvents = '''<?xml version="1.0" encoding="UTF-8"?>

@@ -83,15 +83,15 @@ TextTheme _noTracking(TextTheme t) {
   );
 }
 
-class WemlinApp extends StatelessWidget {
-  const WemlinApp({super.key, this.initialTab = 0});
+class TaktoApp extends StatelessWidget {
+  const TaktoApp({super.key, this.initialTab = 0});
 
   final int initialTab;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Wemlin',
+      title: 'Takto',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

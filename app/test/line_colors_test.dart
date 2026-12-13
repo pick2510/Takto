@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wemlin/data/ojp_client.dart';
-import 'package:wemlin/models.dart';
+import 'package:takto/data/ojp_client.dart';
+import 'package:takto/models.dart';
 import 'package:xml/xml.dart';
-import 'package:wemlin/ui/widgets.dart';
+import 'package:takto/ui/widgets.dart';
 
 void main() {
   final colors = LineColors.fromJson(

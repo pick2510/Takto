@@ -1,4 +1,4 @@
-# Wemlin 2.9.15: feature inventory and mapping to Wemlin Reloaded
+# Wemlin 2.9.15: feature inventory and mapping to Takto
 
 Derived from `Wemlin_2.9.15_APKPure.apk` (package `com.wemlin.android`, built by Netcetera),
 using its layouts, menus, string tables and bundled `res/raw/config*.properties`.

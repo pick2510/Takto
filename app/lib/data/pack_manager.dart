@@ -15,7 +15,7 @@ import 'timetable_db.dart';
 /// Override at build time: `--dart-define=PACK_MANIFEST_URL=https://...`.
 const defaultManifestUrl = String.fromEnvironment(
   'PACK_MANIFEST_URL',
-  defaultValue: 'https://github.com/pick2510/WemlinReloaded/releases/latest/download/manifest.json',
+  defaultValue: 'https://github.com/pick2510/Takto/releases/latest/download/manifest.json',
 );
 
 class PackInfo {

@@ -46,7 +46,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-      throw 'Wemlin may not use your location. Allow it in the system settings.';
+      throw 'Takto may not use your location. Allow it in the system settings.';
     }
     final p = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
@@ -154,7 +154,7 @@ class _NearbyMap extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'io.strebel.wemlinreloaded',
+          userAgentPackageName: 'io.strebel.takto',
         ),
         MarkerLayer(
           markers: [

@@ -202,7 +202,7 @@ class _OfflineHint extends StatelessWidget {
       child: ListTile(
         leading: Icon(Icons.download_for_offline_outlined, color: cs.onPrimaryContainer),
         title: Text(
-          kIsWeb ? 'No timetable' : 'Use Wemlin without a connection',
+          kIsWeb ? 'No timetable' : 'Use Takto without a connection',
           style: TextStyle(color: cs.onPrimaryContainer),
         ),
         subtitle: Text(

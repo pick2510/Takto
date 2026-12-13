@@ -5,9 +5,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:wemlin/data/timetable_db.dart';
-import 'package:wemlin/models.dart';
-import 'package:wemlin/util/text.dart';
+import 'package:takto/data/timetable_db.dart';
+import 'package:takto/models.dart';
+import 'package:takto/util/text.dart';
 
 const hb = 'ch:1:sloid:91000';
 const central = 'ch:1:sloid:91001';

@@ -44,11 +44,11 @@ jobs:
           flutter build ios --release --no-codesign
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qr Wemlin-unsigned.ipa Payload
+          zip -qr Takto-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: Wemlin-unsigned-ipa
-          path: app/Wemlin-unsigned.ipa
+          name: Takto-unsigned-ipa
+          path: app/Takto-unsigned.ipa
 
       - name: Start iPhone simulator
         run: |

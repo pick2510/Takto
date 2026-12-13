@@ -25,7 +25,7 @@ import '../timetable_db.dart';
 /// `--dart-define=REMOTE_TIMETABLE_URL=https://...`.
 const remoteTimetableUrl = String.fromEnvironment(
   'REMOTE_TIMETABLE_URL',
-  defaultValue: 'https://pick2510.github.io/WemlinReloaded/data/db/config.json',
+  defaultValue: 'https://pick2510.github.io/Takto/data/db/config.json',
 );
 
 const _blockSize = 16 * 1024;
@@ -69,7 +69,7 @@ class RemoteTimetable {
       chunkSize: config['serverChunkSize'] as int,
       suffixLength: config['suffixLength'] as int,
     );
-    final vfs = _RemoteVfs('wemlin-remote-$version', cache);
+    final vfs = _RemoteVfs('takto-remote-$version', cache);
     sqlite3.registerVirtualFileSystem(vfs);
     final source = _RemoteSource(cache, () {
       return sqlite3.open('file:timetable?immutable=1', vfs: vfs.name, uri: true, mode: OpenMode.readOnly);

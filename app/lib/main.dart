@@ -27,7 +27,7 @@ Future<(Widget, PackManager)> buildApp() async {
     repository: DefaultRepository(packs, settings),
     settings: settings,
     packs: packs,
-    child: const WemlinApp(),
+    child: const TaktoApp(),
   );
   return (app, packs);
 }

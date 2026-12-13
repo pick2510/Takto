@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:wemlin/data/store/remote_timetable_io.dart';
-import 'package:wemlin/data/timetable_db.dart';
+import 'package:takto/data/store/remote_timetable_io.dart';
+import 'package:takto/data/timetable_db.dart';
 
 const config = 'https://example.org/data/db/config.json';
 
