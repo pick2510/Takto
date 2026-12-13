@@ -638,4 +638,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.departureCalls, greaterThan(second));
   });
+
+  for (final (name, scale) in [('ios_de_06_settings_text_large', 1.35), ('de_06_settings', 1.0)]) {
+    testWidgets('iPhone, German, system text size $scale: the tab bar labels keep clear of its edge', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await shot(tester, name, const HomeShell(initialTab: 3), platform: ios, locale: const Locale('de'));
+      expect(tester.takeException(), isNull);
+      final bar = tester.getRect(find.byType(GlassTabBar));
+      for (final label in ['Favoriten', 'In der Nähe', 'Suche', 'Einstellungen']) {
+        final r = tester.getRect(find.text(label).last);
+        expect(r.left - bar.left, greaterThanOrEqualTo(28), reason: '$label: ${r.left - bar.left} from the left edge');
+        expect(
+          bar.right - r.right,
+          greaterThanOrEqualTo(28),
+          reason: '$label: ${bar.right - r.right} from the right edge',
+        );
+      }
+    });
+  }
 }

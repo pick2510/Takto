@@ -82,12 +82,18 @@ class GlassTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return lg.GlassTabBar.bottom(
-      selectedIndex: current,
-      onTabSelected: onTap,
-      selectedIconColor: cs.primary,
-      selectedLabelColor: cs.primary,
-      tabs: [for (final t in tabs) lg.GlassTab(icon: Icon(t.icon), activeIcon: Icon(t.activeIcon), label: t.label)],
+    // As the iPhone's own tab bar: 10 pt labels that don't grow with the system
+    // text size, so long ones ("Einstellungen", "Paramètres") stay inside their tab.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: lg.GlassTabBar.bottom(
+        selectedIndex: current,
+        onTabSelected: onTap,
+        selectedIconColor: cs.primary,
+        selectedLabelColor: cs.primary,
+        labelFontSize: 10,
+        tabs: [for (final t in tabs) lg.GlassTab(icon: Icon(t.icon), activeIcon: Icon(t.activeIcon), label: t.label)],
+      ),
     );
   }
 }
