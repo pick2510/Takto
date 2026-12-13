@@ -187,12 +187,12 @@ class _OfflineHint extends StatelessWidget {
       child: ListTile(
         leading: Icon(Icons.download_for_offline_outlined, color: cs.onPrimaryContainer),
         title: Text(
-          kIsWeb ? 'Timetable for all of Switzerland' : 'Use Wemlin without a connection',
+          kIsWeb ? 'No timetable' : 'Use Wemlin without a connection',
           style: TextStyle(color: cs.onPrimaryContainer),
         ),
         subtitle: Text(
           kIsWeb
-              ? 'Loading the Swiss timetable (about 30 MB, once). Progress is shown in Settings.'
+              ? 'The timetable could not be reached. Check your connection and reload the page.'
               : 'Download the Swiss timetable (about 30 MB) in Settings.',
           style: TextStyle(color: cs.onPrimaryContainer),
         ),

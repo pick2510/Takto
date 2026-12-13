@@ -11,8 +11,7 @@ import 'package:http/http.dart' as http;
 import 'store/pack_store.dart';
 import 'timetable_db.dart';
 
-/// Where the manifest written by the pipeline is hosted. May be relative (the
-/// web version uses `data/manifest.json` next to the page).
+/// Where the manifest written by the pipeline is hosted.
 /// Override at build time: `--dart-define=PACK_MANIFEST_URL=https://...`.
 const defaultManifestUrl = String.fromEnvironment(
   'PACK_MANIFEST_URL',
@@ -77,6 +76,9 @@ class PackManager extends ChangeNotifier {
   String? _error;
 
   TimetableDb? get db => _db;
+
+  /// False on the web, where the timetable is read from the server instead.
+  bool get canDownload => _store.canDownload;
   PackInfo? get available => _available;
   PackState get state => _state;
   double get progress => _progress;

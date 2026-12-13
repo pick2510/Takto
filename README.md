@@ -103,10 +103,15 @@ This walks through the real app, downloading the timetable if needed, and saves 
 
 ## Web version
 
-<https://pick2510.github.io/WemlinReloaded/> shows the offline timetable in the browser, without
-real-time data. On the first visit it loads the timetable (30 MB) into browser storage, through
-SQLite compiled to WebAssembly; later visits use the stored copy. The "Web" workflow publishes it
-to GitHub Pages after every app change and every new timetable.
+<https://pick2510.github.io/WemlinReloaded/> shows the timetable in the browser, without real-time
+data and without downloading it first. SQLite runs in the browser
+([sql.js-httpvfs](https://github.com/phiresky/sql.js-httpvfs)) and reads only the pages a query
+needs from a copy on GitHub Pages, with HTTP range requests. `pipeline/make_web_db.py` builds that
+copy with everything one screen needs in one place: a departure board is one compressed block per
+stop (Zürich HB: about 30 KB), a journey one block per trip pattern. Opening Zürich HB the first
+time costs about 20 requests and 260 KB, most of it the service calendars, which load once.
+
+The "Web" workflow publishes it after every app change and every new timetable.
 
 ## iPhone
 

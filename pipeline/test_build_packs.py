@@ -9,9 +9,12 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
-import build_packs  # noqa: E402
+import build_packs
+import make_web_db  # noqa: E402
 
 FILES = {
     "agency.txt": "agency_id,agency_name\nVBZ,Verkehrsbetriebe Zürich\n",
@@ -93,6 +96,33 @@ class BuildPacksTest(unittest.TestCase):
         services = dict(db.execute("SELECT id, bits FROM services"))
         rows = db.execute(DEPARTURES_SQL, (ref, lo, hi)).fetchall()
         return [(r[0], r[1], r[2]) for r in rows if runs(services[r[3]], feed_start, day)]
+
+    def test_web_copy_answers_the_same(self):
+        web_dir = Path(self.tmp) / "web"
+        info = make_web_db.build(Path(self.out) / "switzerland.sqlite.gz", web_dir)
+        config = json.loads((web_dir / "config.json").read_text())
+        self.assertEqual(config["databaseLengthBytes"], info["bytes"])
+        self.assertEqual(config["requestChunkSize"], 1024)
+        joined = Path(self.tmp) / "web.sqlite"
+        joined.write_bytes(b"".join(p.read_bytes() for p in sorted(web_dir.glob(make_web_db.PREFIX + "*"))))
+        web = sqlite3.connect(joined)
+        self.assertEqual(web.execute("PRAGMA page_size").fetchone()[0], 1024)
+        self.assertEqual(web.execute("SELECT value FROM meta WHERE key = 'layout'").fetchone()[0], "web")
+        # Every departure of the phone query, and nothing else, is in the stop's block.
+        for ref in (HB, CENTRAL, TIEFENBRUNNEN):
+            (sid,) = web.execute("SELECT id FROM stops WHERE ref = ?", (ref,)).fetchone()
+            row = web.execute("SELECT data FROM stop_departures WHERE id = ?", (sid,)).fetchone()
+            got = []
+            for _pid, dep, line, _cat, _typ, head, deltas, svcs in (json.loads(zlib.decompress(row[0])) if row else []):
+                start = 0
+                for d, svc in zip(deltas, svcs):
+                    start += d
+                    got.append((start + dep, line, head, svc))
+            want = self.db.execute(DEPARTURES_SQL, (ref, -10**6, 10**6)).fetchall()
+            self.assertEqual(sorted(got), sorted(want), ref)
+        words = {w for (w,) in web.execute("SELECT word FROM stop_words")}
+        self.assertTrue({"zurich", "hb", "tiefenbrunnen"} <= words, words)
+        web.close()
 
     def test_manifest(self):
         with open(os.path.join(self.out, "manifest.json")) as f:

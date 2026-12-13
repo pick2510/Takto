@@ -1,5 +1,5 @@
-/// Where the offline timetable is kept: a file on phones, browser storage on
-/// the web.
+/// Where the timetable is kept: a downloaded file on phones, the web server
+/// for the web version.
 library;
 
 import '../timetable_db.dart';
@@ -7,6 +7,9 @@ import '../timetable_db.dart';
 export 'pack_store_io.dart' if (dart.library.js_interop) 'pack_store_web.dart' show createPackStore;
 
 abstract class PackStore {
+  /// Phones download the timetable; the web version reads it from the server.
+  bool get canDownload => true;
+
   /// Opens the installed timetable, or returns null when none is installed.
   Future<TimetableDb?> open();
 

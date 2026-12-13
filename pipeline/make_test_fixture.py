@@ -1,4 +1,5 @@
-"""Builds app/test/fixtures/mini.sqlite from the synthetic feed in test_build_packs.py.
+"""Builds app/test/fixtures/mini.sqlite (phone pack) and mini_web.sqlite (web copy,
+see make_web_db.py) from the synthetic feed in test_build_packs.py.
 
 Run: python3 pipeline/make_test_fixture.py
 """
@@ -8,9 +9,11 @@ import shutil
 import sys
 import tempfile
 import zipfile
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
 import build_packs  # noqa: E402
+import make_web_db  # noqa: E402
 from test_build_packs import FILES  # noqa: E402
 
 out = os.path.join(os.path.dirname(__file__), "..", "app", "test", "fixtures", "mini.sqlite")
@@ -22,4 +25,10 @@ with tempfile.TemporaryDirectory() as tmp:
     build_packs.build(gtfs, tmp, "")
     with gzip.open(os.path.join(tmp, "switzerland.sqlite.gz")) as fi, open(out, "wb") as fo:
         shutil.copyfileobj(fi, fo)
-print("wrote", os.path.normpath(out))
+    web_dir = os.path.join(tmp, "web")
+    make_web_db.build(Path(tmp) / "switzerland.sqlite.gz", Path(web_dir))
+    web_out = out.replace("mini.sqlite", "mini_web.sqlite")
+    with open(web_out, "wb") as fo:
+        for chunk in sorted(Path(web_dir).glob(make_web_db.PREFIX + "*")):
+            fo.write(chunk.read_bytes())
+print("wrote", os.path.normpath(out), "and mini_web.sqlite")

@@ -1,9 +1,11 @@
 /// Read-only access to the offline timetable pack built by `pipeline/build_packs.py`.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
+import 'package:archive/archive.dart';
 import 'package:sqflite_common/sqlite_api.dart';
 
 import '../models.dart';
@@ -11,39 +13,98 @@ import '../util/text.dart';
 
 const supportedSchema = 2;
 
-class TimetableDb {
-  TimetableDb._(this._db, this.feedStart, this.feedEnd, this.created);
+/// Read-only SQL against a timetable, wherever it is stored: a SQLite file on
+/// phones, or a copy on the web server that the browser queries page by page.
+abstract class SqlSource {
+  Future<List<Map<String, Object?>>> query(String sql, [List<Object?> args = const []]);
+  Future<void> close();
+}
 
+class SqfliteSource implements SqlSource {
+  SqfliteSource(this._db);
   final Database _db;
+
+  @override
+  Future<List<Map<String, Object?>>> query(String sql, [List<Object?> args = const []]) => _db.rawQuery(sql, args);
+
+  @override
+  Future<void> close() => _db.close();
+}
+
+class TimetableDb {
+  TimetableDb._(this._db, this.feedStart, this.feedEnd, this.created, {required this.webLayout});
+
+  final SqlSource _db;
   final DateTime feedStart;
   final DateTime feedEnd;
   final String created;
+
+  /// The copy the web version reads over HTTP (pipeline/make_web_db.py): data
+  /// for one screen sits together in compressed blocks, to keep requests few.
+  final bool webLayout;
+
+  /// Service calendars, loaded as departures need them.
   final Map<int, Uint8List> _services = {};
+  bool _allServicesLoaded = false;
+
+  /// Recently opened departure blocks (web layout), so refreshing a board
+  /// does not fetch it again.
+  final Map<String, List<Object?>> _blocks = {};
 
   static Future<TimetableDb> open(String path, {required DatabaseFactory factory}) async {
-    final db = await factory.openDatabase(
-      path,
-      options: OpenDatabaseOptions(
-        readOnly: true,
-        // On the web all connections share one SQLite instance, which requires singleInstance.
-        singleInstance: kIsWeb,
-      ),
-    );
+    final db = await factory.openDatabase(path, options: OpenDatabaseOptions(readOnly: true, singleInstance: false));
+    return fromSource(SqfliteSource(db));
+  }
+
+  static Future<TimetableDb> fromSource(SqlSource db) async {
     final meta = {
-      for (final r in await db.rawQuery('SELECT key, value FROM meta')) r['key'] as String: r['value'] as String,
+      for (final r in await db.query('SELECT key, value FROM meta')) r['key'] as String: r['value'] as String,
     };
     if (int.tryParse(meta['schema'] ?? '') != supportedSchema) {
       await db.close();
       throw StateError('Unsupported pack schema ${meta['schema']}');
     }
-    final t = TimetableDb._(db, parseYmd(meta['feed_start']!), parseYmd(meta['feed_end']!), meta['created'] ?? '');
-    for (final r in await db.rawQuery('SELECT id, bits FROM services')) {
-      t._services[r['id'] as int] = r['bits'] as Uint8List;
-    }
-    return t;
+    return TimetableDb._(
+      db,
+      parseYmd(meta['feed_start']!),
+      parseYmd(meta['feed_end']!),
+      meta['created'] ?? '',
+      webLayout: meta['layout'] == 'web',
+    );
   }
 
   Future<void> close() => _db.close();
+
+  static Object? _unpack(Object? blob) => jsonDecode(utf8.decode(const ZLibDecoder().decodeBytes(blob as Uint8List)));
+
+  /// Web layout: all calendars are one compressed block of fixed-width bitsets.
+  Future<void> _loadAllServices() async {
+    if (_allServicesLoaded) return;
+    final rows = await _db.query("SELECT data FROM blobs WHERE name = 'services'");
+    final m = _unpack(rows.first['data']) as Map<String, Object?>;
+    final width = m['width'] as int;
+    final bits = base64Decode(m['bits'] as String);
+    final ids = (m['ids'] as List).cast<int>();
+    for (final (i, id) in ids.indexed) {
+      _services[id] = Uint8List.sublistView(bits, i * width, (i + 1) * width);
+    }
+    _allServicesLoaded = true;
+  }
+
+  Future<void> _loadServices(Iterable<int> ids) async {
+    if (webLayout) return _loadAllServices();
+    final missing = ids.where((id) => !_services.containsKey(id)).toSet().toList();
+    for (var i = 0; i < missing.length; i += 400) {
+      final batch = missing.sublist(i, math.min(i + 400, missing.length));
+      final rows = await _db.query(
+        'SELECT id, bits FROM services WHERE id IN (${List.filled(batch.length, '?').join(',')})',
+        batch,
+      );
+      for (final r in rows) {
+        _services[r['id'] as int] = r['bits'] as Uint8List;
+      }
+    }
+  }
 
   /// Whether the timetable covers [day].
   bool covers(DateTime day) {
@@ -76,13 +137,15 @@ class TimetableDb {
   Future<List<Stop>> search(String query, {int limit = 30}) async {
     final q = normalizeName(query);
     if (q.isEmpty) return const [];
-    final prefix = await _db.rawQuery(
+    if (webLayout) return _searchWords(q, limit);
+    final prefix = await _db.query(
       'SELECT ref, name, lat, lon FROM stops WHERE norm >= ? AND norm < ? ORDER BY length(norm) LIMIT ?',
       [q, '$q￿', limit],
     );
     final seen = {for (final r in prefix) r['ref']};
     final words = q.split(' ');
-    final rest = await _db.rawQuery(
+    // Every typed word appears somewhere in the name.
+    final rest = await _db.query(
       'SELECT ref, name, lat, lon FROM stops WHERE ${List.filled(words.length, 'norm LIKE ?').join(' AND ')} '
       'ORDER BY length(norm) LIMIT ?',
       [...words.map((w) => '%$w%'), limit],
@@ -90,8 +153,24 @@ class TimetableDb {
     return [...prefix.map(_stop), ...rest.where((r) => !seen.contains(r['ref'])).map(_stop)].take(limit).toList();
   }
 
+  /// Web layout: every typed word starts a word of the name, shortest names
+  /// first. The longest typed word selects the candidates; one index range.
+  Future<List<Stop>> _searchWords(String q, int limit) async {
+    final words = q.split(' ')..sort((a, b) => b.length.compareTo(a.length));
+    final rows = await _db.query(
+      'SELECT DISTINCT ref, name, lat, lon, nlen FROM stop_words WHERE word >= ? AND word < ? '
+      '${'AND ref IN (SELECT ref FROM stop_words WHERE word >= ? AND word < ?) ' * (words.length - 1)}'
+      'ORDER BY nlen, name LIMIT ?',
+      [
+        for (final w in words) ...[w, '$w\uffff'],
+        limit,
+      ],
+    );
+    return rows.map(_stop).toList();
+  }
+
   Future<Stop?> stopByRef(String ref) async {
-    final r = await _db.rawQuery('SELECT ref, name, lat, lon FROM stops WHERE ref = ?', [ref]);
+    final r = await _db.query('SELECT ref, name, lat, lon FROM stops WHERE ref = ?', [ref]);
     return r.isEmpty ? null : _stop(r.first);
   }
 
@@ -99,15 +178,34 @@ class TimetableDb {
   Future<List<Stop>> nearby(double lat, double lon, {double radius = 500, int limit = 30}) async {
     final dLat = radius / 111320.0;
     final dLon = radius / (111320.0 * math.cos(lat * math.pi / 180));
-    final rows = await _db.rawQuery(
-      'SELECT ref, name, lat, lon FROM stops WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?',
-      [lat - dLat, lat + dLat, lon - dLon, lon + dLon],
-    );
+    final rows = webLayout
+        ? await _nearbyCells(lat - dLat, lat + dLat, lon - dLon, lon + dLon)
+        : await _db.query('SELECT ref, name, lat, lon FROM stops WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?', [
+            lat - dLat,
+            lat + dLat,
+            lon - dLon,
+            lon + dLon,
+          ]);
     final stops = [
       for (final r in rows)
         _stop(r).withDistance(distanceMetres(lat, lon, (r['lat'] as num).toDouble(), (r['lon'] as num).toDouble())),
     ].where((s) => s.distance! <= radius).toList()..sort((a, b) => a.distance!.compareTo(b.distance!));
     return stops.take(limit).toList();
+  }
+
+  /// Web layout: stops are clustered in 0.02° squares; one range per row of squares.
+  Future<List<Map<String, Object?>>> _nearbyCells(double lat0, double lat1, double lon0, double lon1) async {
+    const perDegree = 50;
+    final out = <Map<String, Object?>>[];
+    for (var y = (lat0 * perDegree).floor(); y <= (lat1 * perDegree).floor(); y++) {
+      out.addAll(
+        await _db.query('SELECT ref, name, lat, lon FROM stop_geo WHERE cell BETWEEN ? AND ?', [
+          y * 100000 + (lon0 * perDegree).floor(),
+          y * 100000 + (lon1 * perDegree).floor(),
+        ]),
+      );
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- departures
@@ -130,13 +228,15 @@ ORDER BY dep''';
   /// Trips of the previous service day are included, since GTFS times can
   /// exceed 24:00 (a 25:10 departure belongs to yesterday's service).
   Future<List<Departure>> departures(String stopRef, DateTime from, DateTime to, {int limit = 300}) async {
+    if (webLayout) return _departuresFromBlock(stopRef, from, to, limit);
     final out = <Departure>[];
     final firstDay = DateTime(from.year, from.month, from.day).subtract(const Duration(days: 1));
     for (var day = firstDay; !day.isAfter(to); day = DateTime(day.year, day.month, day.day + 1)) {
       final lo = from.difference(day).inSeconds;
       final hi = to.difference(day).inSeconds;
       if (hi < 0) continue;
-      final rows = await _db.rawQuery(_departuresSql, [stopRef, math.max(lo, 0), hi]);
+      final rows = await _db.query(_departuresSql, [stopRef, math.max(lo, 0), hi]);
+      await _loadServices(rows.map((r) => r['service_id'] as int));
       for (final r in rows) {
         if (!_runs(r['service_id'] as int, day)) continue;
         final secs = r['dep'] as int;
@@ -160,9 +260,79 @@ ORDER BY dep''';
     return out.take(limit).toList();
   }
 
+  /// Web layout: the stop's block lists, per pattern, the departure offset,
+  /// what to display and all trips (start deltas and calendars).
+  Future<List<Departure>> _departuresFromBlock(String stopRef, DateTime from, DateTime to, int limit) async {
+    var block = _blocks.remove(stopRef);
+    if (block == null) {
+      final rows = await _db.query(
+        'SELECT d.data AS data FROM stops s JOIN stop_departures d ON d.id = s.id WHERE s.ref = ?',
+        [stopRef],
+      );
+      block = rows.isEmpty ? const [] : _unpack(rows.first['data']) as List<Object?>;
+    }
+    _blocks[stopRef] = block; // most recent last
+    if (_blocks.length > 20) _blocks.remove(_blocks.keys.first);
+    await _loadAllServices();
+
+    final out = <Departure>[];
+    final firstDay = DateTime(from.year, from.month, from.day).subtract(const Duration(days: 1));
+    for (var day = firstDay; !day.isAfter(to); day = DateTime(day.year, day.month, day.day + 1)) {
+      final lo = math.max(from.difference(day).inSeconds, 0);
+      final hi = to.difference(day).inSeconds;
+      if (hi < 0) continue;
+      for (final e in block.cast<List<Object?>>()) {
+        final dep = e[1] as int;
+        final deltas = e[6] as List<Object?>;
+        final services = e[7] as List<Object?>;
+        var start = 0;
+        for (var i = 0; i < deltas.length; i++) {
+          start += deltas[i] as int;
+          final secs = start + dep;
+          if (secs < lo) continue;
+          if (secs > hi) break; // starts are sorted
+          if (!_runs(services[i] as int, day)) continue;
+          final category = e[3] as String?;
+          out.add(
+            Departure(
+              line: e[2] as String? ?? '',
+              category: category,
+              mode: modeForRoute(e[4] as int? ?? 3, category),
+              destination: e[5] as String? ?? '',
+              planned: _at(day, secs),
+              offlineTrip: OfflineTripRef(patternId: e[0] as int, tripStart: start, serviceDay: day),
+            ),
+          );
+        }
+      }
+    }
+    out.sort((a, b) => a.planned.compareTo(b.planned));
+    return out.take(limit).toList();
+  }
+
   /// All stops of an offline trip.
   Future<TripDetails> trip(OfflineTripRef t) async {
-    final rows = await _db.rawQuery(
+    if (webLayout) {
+      final rows = await _db.query('SELECT data FROM pattern_calls WHERE id = ?', [t.patternId]);
+      final calls = rows.isEmpty ? const <Object?>[] : _unpack(rows.first['data']) as List<Object?>;
+      return TripDetails(
+        source: DataSource.offline,
+        calls: [
+          for (final (i, c) in calls.cast<List<Object?>>().indexed)
+            TripCall(
+              stop: Stop(
+                ref: c[0] as String,
+                name: c[1] as String,
+                lat: (c[2] as num).toDouble(),
+                lon: (c[3] as num).toDouble(),
+              ),
+              plannedArrival: i == 0 ? null : _at(t.serviceDay, t.tripStart + (c[4] as int)),
+              plannedDeparture: i == calls.length - 1 ? null : _at(t.serviceDay, t.tripStart + (c[5] as int)),
+            ),
+        ],
+      );
+    }
+    final rows = await _db.query(
       '''
 SELECT s.ref, s.name, s.lat, s.lon, ps.arr, ps.dep FROM pattern_stops ps JOIN stops s ON s.id = ps.stop_id
 WHERE ps.pattern_id = ? ORDER BY ps.seq''',

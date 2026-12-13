@@ -15,6 +15,9 @@ class FilePackStore implements PackStore {
 
   final Future<Directory> Function() _dir;
 
+  @override
+  bool get canDownload => true;
+
   Future<File> _file() async => File(p.join((await _dir()).path, 'timetable', 'switzerland.sqlite'));
   Future<File> _tmp() async => File('${(await _file()).path}.download');
 

@@ -131,6 +131,8 @@ class _PackCard extends StatelessWidget {
     final String status;
     if (packs.state == PackState.downloading) {
       status = 'Downloading… ${(packs.progress * 100).round()} %';
+    } else if (db != null && !packs.canDownload) {
+      status = 'All of Switzerland, valid until ${_date(db.feedEnd)}. Read from the server as needed.';
     } else if (db != null) {
       status = expired
           ? 'Expired on ${_date(db.feedEnd)}. Please update.'
@@ -168,43 +170,45 @@ class _PackCard extends StatelessWidget {
                 style: TextStyle(color: db != null && !expired ? theme.colorScheme.outline : theme.colorScheme.error),
               ),
             ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                if (packs.state != PackState.downloading && (db == null || packs.updateAvailable || expired))
-                  FilledButton.icon(
-                    icon: const Icon(Icons.download),
-                    label: Text(
-                      db == null
-                          ? 'Download${avail != null ? ' (${(avail.size / 1e6).round()} MB)' : ''}'
-                          : 'Update${avail != null ? ' (${(avail.size / 1e6).round()} MB)' : ''}',
+            if (packs.canDownload) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (packs.state != PackState.downloading && (db == null || packs.updateAvailable || expired))
+                    FilledButton.icon(
+                      icon: const Icon(Icons.download),
+                      label: Text(
+                        db == null
+                            ? 'Download${avail != null ? ' (${(avail.size / 1e6).round()} MB)' : ''}'
+                            : 'Update${avail != null ? ' (${(avail.size / 1e6).round()} MB)' : ''}',
+                      ),
+                      onPressed: packs.install,
                     ),
-                    onPressed: packs.install,
-                  ),
-                if (db != null && packs.state != PackState.downloading)
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete'),
-                    onPressed: () async {
-                      final ok = await showDialog<bool>(
-                        context: context,
-                        builder: (c) => AlertDialog(
-                          title: const Text('Delete the offline timetable?'),
-                          content: const Text('Departures will then only be shown with a connection.'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
-                          ],
-                        ),
-                      );
-                      if (ok == true) packs.remove();
-                    },
-                  ),
-                if (db != null && packs.state != PackState.downloading)
-                  TextButton(onPressed: packs.checkForUpdate, child: const Text('Check for update')),
-              ],
-            ),
+                  if (db != null && packs.state != PackState.downloading)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Delete'),
+                      onPressed: () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (c) => AlertDialog(
+                            title: const Text('Delete the offline timetable?'),
+                            content: const Text('Departures will then only be shown with a connection.'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+                            ],
+                          ),
+                        );
+                        if (ok == true) packs.remove();
+                      },
+                    ),
+                  if (db != null && packs.state != PackState.downloading)
+                    TextButton(onPressed: packs.checkForUpdate, child: const Text('Check for update')),
+                ],
+              ),
+            ],
           ],
         ),
       ),

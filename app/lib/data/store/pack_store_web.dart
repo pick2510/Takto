@@ -1,45 +1,73 @@
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
-
-import 'package:archive/archive.dart';
-import 'package:sqflite_common/sqlite_api.dart';
-import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import '../timetable_db.dart';
 import 'pack_store.dart';
 
-PackStore createPackStore() => WebPackStore();
+PackStore createPackStore() => RemotePackStore();
 
-/// Keeps the pack in the browser's storage (IndexedDB), through SQLite
-/// compiled to WebAssembly (web/sqlite3.wasm, web/sqflite_sw.js).
-class WebPackStore implements PackStore {
-  static const _name = 'switzerland.sqlite';
-  final DatabaseFactory _factory = databaseFactoryFfiWeb;
-  BytesBuilder? _staged;
+/// Where the web build finds the timetable (written by pipeline/make_web_db.py).
+const webDbConfig = 'data/db/config.json';
+
+/// The web version does not download the timetable: SQLite runs in the browser
+/// and reads only the pages a query needs from the copy on the web server
+/// (web/wemlin_db.js, sql.js-httpvfs).
+class RemotePackStore implements PackStore {
+  @override
+  bool get canDownload => false;
 
   @override
   Future<TimetableDb?> open() async {
-    if (!await _factory.databaseExists(_name)) return null;
-    return TimetableDb.open(_name, factory: _factory);
+    await _wemlinDb.callMethod<JSPromise<JSAny?>>('open'.toJS, webDbConfig.toJS).toDart;
+    return TimetableDb.fromSource(_HttpvfsSource());
   }
 
   @override
-  Future<void> stage(Stream<List<int>> gzipped) async {
-    final b = BytesBuilder(copy: false);
-    await gzipped.forEach(b.add);
-    _staged = b;
+  Future<void> stage(Stream<List<int>> gzipped) => throw UnsupportedError('The web version reads the timetable online');
+
+  @override
+  Future<TimetableDb> commit() => throw UnsupportedError('The web version reads the timetable online');
+
+  @override
+  Future<void> discard() async {}
+
+  @override
+  Future<void> delete() async {}
+}
+
+JSObject get _wemlinDb => globalContext.getProperty<JSObject>('wemlinDb'.toJS);
+
+class _HttpvfsSource implements SqlSource {
+  @override
+  Future<List<Map<String, Object?>>> query(String sql, [List<Object?> args = const []]) async {
+    final params = <JSAny?>[for (final a in args) a.jsify()].toJS;
+    final rows = await _wemlinDb.callMethod<JSPromise<JSArray<JSObject>>>('query'.toJS, sql.toJS, params).toDart;
+    return [
+      for (final row in rows.toDart)
+        {
+          for (final key in _keys(row))
+            key: switch (row.getProperty<JSAny?>(key.toJS)) {
+              null => null,
+              final JSAny v when v.isA<JSUint8Array>() => Uint8List.fromList((v as JSUint8Array).toDart),
+              final JSAny v when v.isA<JSNumber>() => _number(v as JSNumber),
+              final JSAny v => v.dartify(),
+            },
+        },
+    ];
   }
 
-  @override
-  Future<TimetableDb> commit() async {
-    final bytes = const GZipDecoder().decodeBytes(_staged!.takeBytes());
-    _staged = null;
-    await _factory.writeDatabaseBytes(_name, bytes);
-    return TimetableDb.open(_name, factory: _factory);
+  // SQLite integers arrive as JS numbers; keep them ints so casts like `as int` hold.
+  static num _number(JSNumber n) {
+    final d = n.toDartDouble;
+    return d == d.truncateToDouble() && d.abs() < 9007199254740992 ? d.toInt() : d;
   }
 
-  @override
-  Future<void> discard() async => _staged = null;
+  static Iterable<String> _keys(JSObject o) =>
+      (globalContext.getProperty<JSObject>('Object'.toJS).callMethod<JSArray<JSString>>('keys'.toJS, o)).toDart.map(
+        (k) => k.toDart,
+      );
 
   @override
-  Future<void> delete() => _factory.deleteDatabase(_name);
+  Future<void> close() async {}
 }
