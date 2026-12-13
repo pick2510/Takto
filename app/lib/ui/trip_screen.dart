@@ -4,6 +4,8 @@ import '../app.dart';
 import '../models.dart';
 import 'departures_screen.dart';
 import 'widgets.dart';
+import 'adaptive.dart';
+import 'glass.dart';
 import '../l10n/l10n.dart';
 
 /// All stops of one journey, drawn as a "pearl chain" like the original app.
@@ -46,6 +48,10 @@ class _TripScreenState extends State<TripScreen> {
     final d = widget.departure;
     return Scaffold(
       appBar: AppBar(
+        leading: glassBackButton(context),
+        leadingWidth: glassLeadingWidth(context),
+        titleSpacing: isApple(context) ? 0 : null,
+        titleTextStyle: pushedTitleStyle(context),
         title: Row(
           children: [
             LineBadge(line: d.line, mode: d.mode, operator: d.operator, at: widget.from, compact: true),

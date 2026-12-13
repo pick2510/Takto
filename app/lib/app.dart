@@ -1,10 +1,11 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTabBar, CupertinoThemeData;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
 
 import 'data/pack_manager.dart';
 import 'data/repository.dart';
 import 'data/settings_store.dart';
 import 'ui/adaptive.dart';
+import 'ui/glass.dart';
 import 'ui/favorites_screen.dart';
 import 'ui/nearby_screen.dart';
 import 'ui/search_screen.dart';
@@ -45,7 +46,23 @@ ThemeData buildTheme(Brightness b, {TargetPlatform? platform}) {
   return base.copyWith(
     textTheme: _noTracking(base.textTheme),
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
-    appBarTheme: AppBarTheme(backgroundColor: scheme.surface, scrolledUnderElevation: 2),
+    // iOS: the tabs carry a bold title on the left, like the large titles of the system apps;
+    // pushed screens override it with [pushedTitle].
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surface,
+      scrolledUnderElevation: 2,
+      centerTitle: apple ? false : null,
+      titleSpacing: apple ? 20 : null,
+      titleTextStyle: apple
+          ? base.textTheme.titleLarge!.copyWith(
+              fontSize: 28,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
+              letterSpacing: 0,
+            )
+          : null,
+    ),
     // iPhone: rows grey briefly when tapped instead of the spreading ripple;
     // chips are plain filled capsules; Cupertino controls use the app colour.
     splashFactory: apple ? NoSplash.splashFactory : null,
@@ -142,28 +159,17 @@ class _HomeShellState extends State<HomeShell> {
         index: _tab,
         children: [for (final (i, p) in _pages.indexed) _opened.contains(i) ? p : const SizedBox.shrink()],
       ),
+      // iOS: the glass tab bar floats over the content, which scrolls on beneath it.
+      extendBody: isApple(context),
       bottomNavigationBar: isApple(context)
-          ? CupertinoTabBar(
-              currentIndex: _tab,
+          ? GlassTabBar(
+              current: _tab,
               onTap: _select,
-              activeColor: Theme.of(context).colorScheme.primary,
-              items: [
-                BottomNavigationBarItem(
-                  icon: const Icon(CupertinoIcons.star),
-                  activeIcon: const Icon(CupertinoIcons.star_fill),
-                  label: t.tabFavorites,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(CupertinoIcons.location),
-                  activeIcon: const Icon(CupertinoIcons.location_fill),
-                  label: t.tabNearby,
-                ),
-                BottomNavigationBarItem(icon: const Icon(CupertinoIcons.search), label: t.tabSearch),
-                BottomNavigationBarItem(
-                  icon: const Icon(CupertinoIcons.gear),
-                  activeIcon: const Icon(CupertinoIcons.gear_solid),
-                  label: t.tabSettings,
-                ),
+              tabs: [
+                GlassTab(icon: CupertinoIcons.star, activeIcon: CupertinoIcons.star_fill, label: t.tabFavorites),
+                GlassTab(icon: CupertinoIcons.location, activeIcon: CupertinoIcons.location_fill, label: t.tabNearby),
+                GlassTab(icon: CupertinoIcons.search, label: t.tabSearch),
+                GlassTab(icon: CupertinoIcons.gear, activeIcon: CupertinoIcons.gear_solid, label: t.tabSettings),
               ],
             )
           : NavigationBar(

@@ -99,7 +99,11 @@ class _SearchScreenState extends State<SearchScreen> {
                       ),
                     ),
                     for (final s in recents)
-                      StopTile(stop: s, leading: const Icon(Icons.history), onTap: () => _open(s)),
+                      StopTile(
+                        stop: s,
+                        leading: Icon(pickIcon(context, Icons.history, CupertinoIcons.clock)),
+                        onTap: () => _open(s),
+                      ),
                   ],
                 );
               },

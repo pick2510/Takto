@@ -379,7 +379,7 @@ class StopTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: leading ?? const Icon(Icons.place_outlined),
+      leading: leading ?? Icon(pickIcon(context, Icons.place_outlined, CupertinoIcons.placemark)),
       title: Text(stop.name),
       subtitle: stop.distance == null ? null : Text(formatDistance(stop.distance!)),
       trailing: trailing ?? (onTap != null ? chevron(context) : null),

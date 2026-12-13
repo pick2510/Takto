@@ -8,6 +8,8 @@ import '../data/timetable_db.dart' show distanceMetres;
 import '../models.dart';
 import 'departures_screen.dart';
 import 'widgets.dart';
+import 'adaptive.dart';
+import 'glass.dart';
 import '../l10n/l10n.dart';
 
 /// Stops around the user, as a list or on a map. Widens the search from
@@ -93,12 +95,19 @@ class _NearbyScreenState extends State<NearbyScreen> {
       appBar: AppBar(
         title: Text(t.tabNearby),
         actions: [
-          IconButton(
+          BarButton(
             tooltip: _map ? t.list : t.map,
-            icon: Icon(_map ? Icons.list : Icons.map_outlined),
+            icon: _map ? Icons.list : Icons.map_outlined,
+            appleIcon: _map ? CupertinoIcons.list_bullet : CupertinoIcons.map,
             onPressed: () => setState(() => _map = !_map),
           ),
-          IconButton(tooltip: t.locateMe, icon: const Icon(Icons.my_location), onPressed: _locate),
+          BarButton(
+            tooltip: t.locateMe,
+            icon: Icons.my_location,
+            appleIcon: CupertinoIcons.location_fill,
+            onPressed: _locate,
+          ),
+          const BarEdge(),
         ],
       ),
       body: _body(),
@@ -131,7 +140,12 @@ class _NearbyScreenState extends State<NearbyScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Text(t.widerRadius(formatDistance(_radii.first), formatDistance(_radii[_radius]))),
           ),
-        for (final s in stops) StopTile(stop: s, leading: const Icon(Icons.place), onTap: () => _open(s)),
+        for (final s in stops)
+          StopTile(
+            stop: s,
+            leading: Icon(pickIcon(context, Icons.place, CupertinoIcons.placemark_fill)),
+            onTap: () => _open(s),
+          ),
       ],
     );
   }

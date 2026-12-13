@@ -13,13 +13,28 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 
-export 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+export 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons, CupertinoColors;
 
 /// iPhone (and iPad, Mac): the controls look like iOS. Android and the web on
 /// other systems keep Material.
 bool isApple(BuildContext context) {
   final p = Theme.of(context).platform;
   return p == TargetPlatform.iOS || p == TargetPlatform.macOS;
+}
+
+/// [apple] on Apple platforms (SF-style Cupertino icons), [material] elsewhere.
+IconData pickIcon(BuildContext context, IconData material, IconData apple) => isApple(context) ? apple : material;
+
+/// The icon in front of a settings row: on iOS a white symbol on a coloured
+/// rounded square, as in the Settings app; elsewhere the plain Material icon.
+Widget settingsIcon(BuildContext context, IconData material, IconData apple, Color color) {
+  if (!isApple(context)) return Icon(material);
+  return Container(
+    width: 30,
+    height: 30,
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(7)),
+    child: Icon(apple, color: Colors.white, size: 19),
+  );
 }
 
 /// A slim "loading" hint above a list: a bar on Android, the iOS spinner on Apple.

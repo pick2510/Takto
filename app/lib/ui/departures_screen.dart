@@ -7,6 +7,7 @@ import '../app.dart';
 import '../models.dart';
 import 'trip_screen.dart';
 import 'adaptive.dart';
+import 'glass.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -128,18 +129,26 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
         final fav = settings.isFavorite(widget.stop);
         return Scaffold(
           appBar: AppBar(
+            leading: glassBackButton(context),
+            leadingWidth: glassLeadingWidth(context),
+            centerTitle: isApple(context) ? true : null,
+            titleSpacing: isApple(context) ? 0 : null,
+            titleTextStyle: pushedTitleStyle(context),
             title: Text(widget.stop.name),
             actions: [
-              IconButton(
+              BarButton(
                 tooltip: settings.relativeTime ? t.showClockTimes : t.showMinutes,
-                icon: Icon(settings.relativeTime ? Icons.schedule : Icons.timer_outlined),
+                icon: settings.relativeTime ? Icons.schedule : Icons.timer_outlined,
+                appleIcon: settings.relativeTime ? CupertinoIcons.clock : CupertinoIcons.timer,
                 onPressed: () => settings.relativeTime = !settings.relativeTime,
               ),
-              IconButton(
+              BarButton(
                 tooltip: fav ? t.removeFavorite : t.addFavorite,
-                icon: Icon(fav ? Icons.star : Icons.star_outline),
+                icon: fav ? Icons.star : Icons.star_outline,
+                appleIcon: fav ? CupertinoIcons.star_fill : CupertinoIcons.star,
                 onPressed: () => settings.toggleFavorite(widget.stop),
               ),
+              const BarEdge(),
             ],
           ),
           body: RefreshIndicator.adaptive(

@@ -5,6 +5,7 @@ import '../app.dart';
 import '../models.dart';
 import 'departures_screen.dart';
 import 'adaptive.dart';
+import 'glass.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -46,11 +47,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             title: Text(t.tabFavorites),
             actions: [
               if (favs.length > 1)
-                IconButton(
+                BarButton(
                   tooltip: _editing ? t.done : t.reorder,
-                  icon: Icon(_editing ? Icons.check : Icons.swap_vert),
+                  icon: _editing ? Icons.check : Icons.swap_vert,
+                  appleIcon: _editing ? CupertinoIcons.checkmark_alt : CupertinoIcons.arrow_up_arrow_down,
                   onPressed: () => setState(() => _editing = !_editing),
                 ),
+              const BarEdge(),
             ],
           ),
           body: Column(
@@ -132,7 +135,7 @@ class _FavoriteCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(child: Text(stop.name, style: theme.textTheme.titleMedium)),
-                  const Icon(Icons.chevron_right),
+                  chevron(context) ?? const Icon(Icons.chevron_right),
                 ],
               ),
               if (preview != null)

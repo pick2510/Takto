@@ -34,13 +34,23 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   if (kIsWeb)
                     ListTile(
-                      leading: const Icon(Icons.phone_iphone),
+                      leading: settingsIcon(
+                        context,
+                        Icons.phone_iphone,
+                        CupertinoIcons.device_phone_portrait,
+                        CupertinoColors.systemGrey,
+                      ),
                       title: Text(t.onlyInApp),
                       subtitle: Text(t.webRealtimeHint),
                     )
                   else
                     ListTile(
-                      leading: const Icon(Icons.key_outlined),
+                      leading: settingsIcon(
+                        context,
+                        Icons.key_outlined,
+                        CupertinoIcons.lock_fill,
+                        CupertinoColors.systemGrey,
+                      ),
                       title: Text(t.apiKeySetting),
                       subtitle: Text(
                         s.ojpToken.isEmpty
@@ -58,7 +68,12 @@ class SettingsScreen extends StatelessWidget {
                 title: t.sectionDisplay,
                 children: [
                   SwitchListTile.adaptive(
-                    secondary: const Icon(Icons.timer_outlined),
+                    secondary: settingsIcon(
+                      context,
+                      Icons.timer_outlined,
+                      CupertinoIcons.timer,
+                      CupertinoColors.systemOrange,
+                    ),
                     title: Text(t.showMinutesSetting),
                     subtitle: Text(t.otherwiseClock),
                     value: s.relativeTime,
@@ -70,7 +85,7 @@ class SettingsScreen extends StatelessWidget {
                 title: t.sectionAbout,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.info_outline),
+                    leading: settingsIcon(context, Icons.info_outline, CupertinoIcons.info, CupertinoColors.systemBlue),
                     title: const Text('Takto'),
                     subtitle: Text(t.aboutText),
                   ),
@@ -150,7 +165,9 @@ class _PackCard extends StatelessWidget {
           Row(
             children: [
               Icon(
-                db != null && !expired ? Icons.offline_pin : Icons.cloud_download_outlined,
+                db != null && !expired
+                    ? pickIcon(context, Icons.offline_pin, CupertinoIcons.checkmark_seal_fill)
+                    : pickIcon(context, Icons.cloud_download_outlined, CupertinoIcons.cloud_download),
                 color: expired ? theme.colorScheme.error : theme.colorScheme.primary,
               ),
               const SizedBox(width: 12),
