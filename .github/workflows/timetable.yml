@@ -2,10 +2,20 @@
 # GitHub release. The app reads releases/latest/download/manifest.json.
 name: Timetable pack
 
+# Runs daily, but builds and publishes only when opentransportdata.swiss has
+# published a new feed file or the pipeline changed since the latest release.
 on:
   schedule:
-    - cron: "30 4 * * 1,4" # Mon + Thu; the feed is updated about twice a week
+    - cron: "30 4 * * *" # the check is one HEAD request; the feed changes about twice a week
+  push:
+    branches: [main]
+    paths: ["pipeline/**", ".github/workflows/timetable.yml"]
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Build and publish even if nothing changed"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -21,32 +31,64 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test pipeline
-        run: python -m unittest pipeline/test_build_packs.py
-
-      - name: Download GTFS
-        # From mid-December the next timetable year is current; fall back to this year.
+      # Which feed file is current: the permalink redirects to a file named after
+      # the timetable year and publication date (gtfs_fp2027_20261210.zip), so a
+      # HEAD request tells it without downloading. With the pipeline's git tree
+      # hash it makes the build's identity, kept in the release notes.
+      - name: Check for a new feed
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # From mid-December the next timetable year is current; fall back to this year.
           y=$(date +%Y); m=$(date +%m); d=$(date +%d)
           if [ "$m" = "12" ] && [ "$d" -ge 10 ]; then years="$((y+1)) $y"; else years="$y $((y-1))"; fi
           for yr in $years; do
             url="https://data.opentransportdata.swiss/dataset/timetable-${yr}-gtfs2020/permalink"
-            if curl -fsSL --retry 3 -o gtfs.zip "$url"; then echo "using $url"; break; fi
+            # A year not published yet answers 404: try the next one.
+            file=$(curl -fsS --retry 3 -o /dev/null -w '%{redirect_url}' "$url" | sed 's#.*/##; s#?.*##' || true)
+            if [ -n "$file" ]; then break; fi
           done
+          test -n "$file" || { echo "::error::No GTFS feed found"; exit 1; }
+          id="feed=$file pipeline=$(git rev-parse HEAD:pipeline)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          last=$(gh release list --limit 20 --json tagName -q '.[].tagName' | grep '^timetable-' | sort -r | head -1)
+          built=$( [ -n "$last" ] && gh release view "$last" --json body -q .body | grep -o 'feed=[^ ]* pipeline=[0-9a-f]*' || true)
+          echo "current: $id"
+          echo "latest release ($last): ${built:-unknown}"
+          if [ "$id" = "$built" ] && [ "${{ inputs.force }}" != "true" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "### No new timetable: $file is already published in $last" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test pipeline
+        if: steps.check.outputs.build == 'true'
+        run: python -m unittest pipeline/test_build_packs.py
+
+      - name: Download GTFS
+        if: steps.check.outputs.build == 'true'
+        run: |
+          curl -fsSL --retry 3 -o gtfs.zip "${{ steps.check.outputs.url }}"
           test -s gtfs.zip
           unzip -p gtfs.zip feed_info.txt
 
       - name: Build pack
+        if: steps.check.outputs.build == 'true'
         run: python pipeline/build_packs.py gtfs.zip --out dist
 
       - name: Publish release
+        if: steps.check.outputs.build == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="timetable-$(date +%Y%m%d-%H%M)"
           gh release create "$tag" dist/switzerland.sqlite.gz dist/manifest.json \
             --title "Timetable $(date +%Y-%m-%d)" \
-            --notes "Built from $(unzip -p gtfs.zip feed_info.txt | tail -1)" \
+            --notes "Built from $(unzip -p gtfs.zip feed_info.txt | tail -1)
+          Source: ${{ steps.check.outputs.id }}" \
             --latest
           # keep the 4 newest timetable releases
           gh release list --limit 100 --json tagName -q '.[].tagName' | grep '^timetable-' | sort -r | tail -n +5 |
