@@ -1,0 +1,47 @@
+# Read from the ZVV network maps zvv-verbund.pdf (S-Bahn) and stadt-winterthur.pdf (Stadtbus Winterthur),
+# https://www.zvv.ch/content/dam/fahrgastinfo/netzpläne/, valid from 13.12.2026. S-Bahn colours
+# apply in the ZVV region only (column region), to the operators running the line through Zürich.
+shortOperatorName,lineName,backgroundColor,textColor,borderColor,shape,wikidataQid,GTFSAgencyID,GTFSAgencyName,region
+zvv-netzplan,S2,#82c341,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S3,#0097d8,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S4,#f58466,#ffffff,,rectangle,,78,Sihltal-Zürich-Uetliberg-Bahn,zvv
+zvv-netzplan,S5,#47b4ca,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S6,#7651a1,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S7,#febe0f,#231f20,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S8,#5e2d91,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S9,#00ae52,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S10,#ffcb4e,#231f20,,rectangle,,78,Sihltal-Zürich-Uetliberg-Bahn,zvv
+zvv-netzplan,S11,#ad99c9,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S12,#ed1c24,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S13,#95632f,#ffffff,,rectangle,,82,Schweizerische Südostbahn (sob),zvv
+zvv-netzplan,S14,#7d4803,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S15,#c9a783,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S16,#6cc180,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S17,#0a98b3,#ffffff,,rectangle,,96,Aargau Verkehr AG,zvv
+zvv-netzplan,S18,#f15a40,#ffffff,,rectangle,,46,Forchbahn,zvv
+zvv-netzplan,S19,#f5821f,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S20,#bf56a0,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S21,#92c5eb,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S23,#96cb64,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S24,#ae8257,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S25,#b41d8e,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S26,#0088a5,#ffffff,,rectangle,,65,THURBO,zvv
+zvv-netzplan,S29,#2ab45f,#ffffff,,rectangle,,65,THURBO,zvv
+zvv-netzplan,S30,#008fd5,#ffffff,,rectangle,,65,THURBO,zvv
+zvv-netzplan,S33,#2aa7df,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S35,#76bbe7,#ffffff,,rectangle,,65,THURBO,zvv
+zvv-netzplan,S36,#cb7eb5,#ffffff,,rectangle,,65,THURBO,zvv
+zvv-netzplan,S40,#ad99c9,#ffffff,,rectangle,,82,Schweizerische Südostbahn (sob),zvv
+zvv-netzplan,S41,#f9aa8f,#ffffff,,rectangle,,65,THURBO,zvv
+zvv-netzplan,S42,#95632f,#ffffff,,rectangle,,11,Schweizerische Bundesbahnen SBB,zvv
+zvv-netzplan,S42,#95632f,#ffffff,,rectangle,,82,Schweizerische Südostbahn (sob),zvv
+zvv-netzplan-winterthur,1,#a6c700,#000000,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,2,#e7000e,#ffffff,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,3,#00a231,#ffffff,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,4,#fbb600,#000000,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,5,#0068b2,#ffffff,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,7,#e82788,#ffffff,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,9,#e77800,#000000,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,10,#113d8e,#ffffff,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,12,#835d30,#ffffff,,rectangle-rounded-corner,,882,Stadtbus Winterthur,
+zvv-netzplan-winterthur,22,#e7000e,#ffffff,,rectangle-rounded-corner,,882,Stadtbus Winterthur,

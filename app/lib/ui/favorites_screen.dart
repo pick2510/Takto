@@ -140,7 +140,7 @@ class _FavoriteCard extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(vertical: 3),
                               child: Row(
                                 children: [
-                                  LineBadge(line: d.line, mode: d.mode, operator: d.operator, compact: true),
+                                  LineBadge(line: d.line, mode: d.mode, operator: d.operator, at: stop, compact: true),
                                   const SizedBox(width: 10),
                                   Expanded(child: Text(d.destination, maxLines: 1, overflow: TextOverflow.ellipsis)),
                                   Text(

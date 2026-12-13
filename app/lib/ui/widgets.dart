@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -7,25 +8,40 @@ import '../models.dart';
 
 // ---------------------------------------------------------------- line badge
 
+typedef BadgeColors = (Color, Color, Color?);
+
 /// Official line colours (pipeline/make_line_colors.py), by operator id and
-/// line name. Loaded once at startup; empty in widget tests.
+/// line name. S-Bahn colours belong to a region (SBB runs an S3 in Zürich,
+/// Basel and Bern), chosen by where the stop is. Loaded once at startup;
+/// empty in widget tests.
 class LineColors {
-  LineColors._(this._lines, this._names);
+  LineColors._(this._lines, this._names, this._regions);
 
-  static LineColors current = LineColors._(const {}, const {});
+  static LineColors current = LineColors._(const {}, const {}, const {});
 
-  final Map<String, Map<String, (Color, Color, Color?)>> _lines;
+  final Map<String, Map<String, List<(BadgeColors, String?)>>> _lines;
   final Map<String, String> _names;
+  final Map<String, List<double>> _regions;
 
   static LineColors fromJson(Map<String, Object?> j) {
     Color c(Object? hex) => Color(0xFF000000 | int.parse(hex as String, radix: 16));
-    return LineColors._({
-      for (final MapEntry(key: op, value: lines) in (j['lines'] as Map<String, Object?>).entries)
-        op: {
-          for (final MapEntry(key: line, value: v) in (lines as Map<String, Object?>).entries)
-            line: (c((v as List)[0]), c(v[1]), v[2] == null ? null : c(v[2])),
-        },
-    }, (j['names'] as Map<String, Object?>).cast<String, String>());
+    return LineColors._(
+      {
+        for (final MapEntry(key: op, value: lines) in (j['lines'] as Map<String, Object?>).entries)
+          op: {
+            for (final MapEntry(key: line, value: entries) in (lines as Map<String, Object?>).entries)
+              line: [
+                for (final e in (entries as List).cast<List>())
+                  ((c(e[0]), c(e[1]), e[2] == null ? null : c(e[2])), e[3] as String?),
+              ],
+          },
+      },
+      (j['names'] as Map<String, Object?>).cast<String, String>(),
+      {
+        for (final MapEntry(:key, :value) in ((j['regions'] as Map<String, Object?>?) ?? const {}).entries)
+          key: (value as List).cast<num>().map((n) => n.toDouble()).toList(),
+      },
+    );
   }
 
   static Future<void> load(AssetBundle bundle) async {
@@ -37,20 +53,36 @@ class LineColors {
   }
 
   /// (background, text, border) of [line], if the operator publishes colours.
-  /// [operator] is an id ("849") or an agency name.
-  (Color, Color, Color?)? of(String line, String? operator) {
+  /// [operator] is an id ("849") or an agency name; [at] is the stop the
+  /// departure is shown for, which picks among regional colours.
+  BadgeColors? of(String line, String? operator, {Stop? at}) {
     if (operator == null) return null;
     final id = _lines.containsKey(operator) ? operator : _names[operator];
-    return _lines[id]?[line];
+    final entries = _lines[id]?[line];
+    if (entries == null) return null;
+    final (lat, lon) = (at?.lat, at?.lon);
+    BadgeColors? best;
+    var bestDistance = double.infinity;
+    for (final (colors, region) in entries) {
+      final box = region == null ? null : _regions[region];
+      if (box == null || lat == null || lon == null) continue;
+      if (lat < box[0] || lat > box[2] || lon < box[1] || lon > box[3]) continue;
+      final d = math.pow(lat - (box[0] + box[2]) / 2, 2) + math.pow(lon - (box[1] + box[3]) / 2, 2);
+      if (d < bestDistance) (best, bestDistance) = (colors, d.toDouble());
+    }
+    return best ?? entries.where((e) => e.$2 == null).firstOrNull?.$1;
   }
 }
 
 class LineBadge extends StatelessWidget {
-  const LineBadge({super.key, required this.line, required this.mode, this.operator, this.compact = false});
+  const LineBadge({super.key, required this.line, required this.mode, this.operator, this.at, this.compact = false});
 
   final String line;
   final TransportMode mode;
   final String? operator;
+
+  /// The stop the badge is shown for: picks regional (S-Bahn) colours.
+  final Stop? at;
   final bool compact;
 
   @override
@@ -58,7 +90,7 @@ class LineBadge extends StatelessWidget {
     // Lines without published colours get a neutral badge rather than an
     // invented colour that could be mistaken for the real one.
     final (bg, fg, border) =
-        LineColors.current.of(line, operator) ??
+        LineColors.current.of(line, operator, at: at) ??
         switch (mode) {
           TransportMode.train => (const Color(0xFFEB0000), Colors.white, null),
           TransportMode.suburban => (Colors.white, Colors.black, Colors.black),
@@ -123,11 +155,15 @@ class DepartureTile extends StatelessWidget {
     required this.now,
     this.onTap,
     this.onLineTap,
+    this.at,
   });
 
   final Departure d;
   final bool relative;
   final DateTime now;
+
+  /// The stop of the board, for regional line colours.
+  final Stop? at;
   final VoidCallback? onTap;
   final VoidCallback? onLineTap;
 
@@ -178,7 +214,7 @@ class DepartureTile extends StatelessWidget {
           children: [
             GestureDetector(
               onTap: onLineTap,
-              child: LineBadge(line: d.line, mode: d.mode, operator: d.operator),
+              child: LineBadge(line: d.line, mode: d.mode, operator: d.operator, at: at),
             ),
             const SizedBox(width: 14),
             Expanded(

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wemlin/data/ojp_client.dart';
+import 'package:wemlin/models.dart';
 import 'package:xml/xml.dart';
 import 'package:wemlin/ui/widgets.dart';
 
@@ -17,6 +18,22 @@ void main() {
     expect(colors.of('13', 'Verkehrsbetriebe Zürich')!.$1, const Color(0xFFFFD500)); // yellow
     expect(colors.of('13', 'Verkehrsbetriebe Zürich')!.$2, const Color(0xFF000000)); // black text
     expect(colors.of('2', '849')!.$1, const Color(0xFFE30613)); // red
+  });
+
+  test('S-Bahn colours depend on the region of the stop', () {
+    const zurich = Stop(ref: 'ch:1:sloid:3000', name: 'Zürich HB', lat: 47.378, lon: 8.540);
+    const basel = Stop(ref: 'ch:1:sloid:5000', name: 'Basel SBB', lat: 47.547, lon: 7.590);
+    const lausanne = Stop(ref: 'ch:1:sloid:1', name: 'Lausanne', lat: 46.517, lon: 6.629);
+    expect(colors.of('S3', '11', at: zurich)!.$1, const Color(0xFF0097D8)); // ZVV map
+    expect(colors.of('S3', '11', at: basel)!.$1, const Color(0xFF3F6CB3)); // Basel S-Bahn
+    expect(colors.of('S3', '11', at: lausanne), isNull); // neither: neutral badge
+    expect(colors.of('S3', '11'), isNull); // no stop known
+    expect(colors.of('S10', 'Sihltal-Zürich-Uetliberg-Bahn', at: zurich)!.$1, const Color(0xFFFFCB4E));
+  });
+
+  test('Stadtbus Winterthur from the ZVV map', () {
+    expect(colors.of('2', '882')!.$1, const Color(0xFFE7000E));
+    expect(colors.of('4', 'Stadtbus Winterthur')!.$2, const Color(0xFF000000)); // yellow, black text
   });
 
   test('no colours for unknown operators or lines', () {

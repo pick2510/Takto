@@ -151,7 +151,13 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
                       opacity: _lineFilter == null || _lineFilter == e.key ? 1 : 0.35,
                       child: InkWell(
                         onTap: () => _toggleLine(e.key),
-                        child: LineBadge(line: e.key, mode: e.value.mode, operator: e.value.operator, compact: true),
+                        child: LineBadge(
+                          line: e.key,
+                          mode: e.value.mode,
+                          operator: e.value.operator,
+                          at: widget.stop,
+                          compact: true,
+                        ),
                       ),
                     ),
                   ),
@@ -168,6 +174,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
           if (i > 0 && !_sameDay(deps[i - 1].planned, d.planned)) _DayDivider(day: d.planned),
           DepartureTile(
             d: d,
+            at: widget.stop,
             relative: relative,
             now: now,
             onLineTap: () => _toggleLine(d.line),

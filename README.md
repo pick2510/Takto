@@ -109,6 +109,11 @@ collected from the network maps (e.g. ZVV Netzplan Stadt Zürich 2026). `pipelin
 turns it into `app/assets/line_colors.json`, keyed by operator id (the GTFS agency id, which OJP also
 uses: `ojp:849` is VBZ) and line. Lines without published colours get a neutral badge.
 
+The Zürich S-Bahn and Stadtbus Winterthur colours come from the ZVV network maps
+(`zvv-verbund.pdf`, `stadt-winterthur.pdf`), read out of the PDFs into `pipeline/line_colors_zvv.csv`.
+S-Bahn colours are regional, since SBB runs an S3 in Zürich, Basel and Bern: the app picks the
+network whose area contains the stop.
+
 ## Without the download
 
 The apps work before the timetable is downloaded: they read the same server copy as the web
