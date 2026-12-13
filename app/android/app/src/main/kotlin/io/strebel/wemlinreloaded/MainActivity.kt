@@ -1,4 +1,4 @@
-package ch.wemlinreloaded.wemlin
+package io.strebel.wemlinreloaded
 
 import io.flutter.embedding.android.FlutterActivity
 

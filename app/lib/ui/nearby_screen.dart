@@ -154,7 +154,7 @@ class _NearbyMap extends StatelessWidget {
       children: [
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'ch.wemlinreloaded.wemlin',
+          userAgentPackageName: 'io.strebel.wemlinreloaded',
         ),
         MarkerLayer(
           markers: [
