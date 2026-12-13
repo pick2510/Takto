@@ -40,13 +40,13 @@ FILES = {
     "trips.txt": "route_id,service_id,trip_id,trip_headsign\n"
                  "R4,WD,t1,Tiefenbrunnen\nR4,WD,t2,Tiefenbrunnen\nR4,WE,t3,Tiefenbrunnen\n"
                  "R32,WD,t4,\nR4,WD,tlate,Tiefenbrunnen\nR9,WD,tfreq,Central\n"
-                 # t2 again on Tuesdays (a duplicate) and Saturdays (extra days)
+                 # t2 again, leaving a minute earlier, on Tuesdays (a duplicate) and Saturdays (extra days)
                  "R4dup,DUP,t2dup,Tiefenbrunnen\n",
     "frequencies.txt": "trip_id,start_time,end_time,headway_secs\ntfreq,06:00:00,07:00:00,1200\n",
     "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type\n"
                       "t1,08:00:00,08:00:00,ch:1:sloid:91000:0:A,1,0\nt1,08:02:00,08:02:00,ch:1:sloid:91001,2,0\nt1,08:10:00,08:10:00,ch:1:sloid:91002,3,0\n"
                       "t2,08:15:00,08:15:00,ch:1:sloid:91000:0:B,1,0\nt2,08:17:00,08:17:00,ch:1:sloid:91001,2,0\nt2,08:25:00,08:25:00,ch:1:sloid:91002,3,0\n"
-                      "t2dup,08:15:00,08:15:00,ch:1:sloid:91000:0:B,1,0\nt2dup,08:17:00,08:17:00,ch:1:sloid:91001,2,0\nt2dup,08:25:00,08:25:00,ch:1:sloid:91002,3,0\n"
+                      "t2dup,08:14:00,08:14:00,ch:1:sloid:91000:0:B,1,0\nt2dup,08:17:00,08:17:00,ch:1:sloid:91001,2,0\nt2dup,08:25:00,08:25:00,ch:1:sloid:91002,3,0\n"
                       "t3,09:00:00,09:00:00,ch:1:sloid:91000:0:A,1,0\nt3,09:02:00,09:02:00,ch:1:sloid:91001,2,0\nt3,09:10:00,09:10:00,ch:1:sloid:91002,3,0\n"
                       "t4,10:00:00,10:00:00,8001093,1,0\nt4,10:30:00,10:30:00,ch:1:sloid:91002,2,0\n"
                       "tlate,24:30:00,24:30:00,ch:1:sloid:91000:0:A,1,0\ntlate,24:32:00,24:32:00,ch:1:sloid:91001,2,0\ntlate,24:40:00,24:40:00,ch:1:sloid:91002,3,0\n"
@@ -147,7 +147,7 @@ class BuildPacksTest(unittest.TestCase):
 
     def test_patterns_are_shared(self):
         n = self.db.execute("SELECT COUNT(*) FROM patterns p JOIN routes r ON r.id=p.route_id "
-                            "WHERE r.short_name='4'").fetchone()[0]
+                            "WHERE r.id = (SELECT MIN(id) FROM routes WHERE short_name='4')").fetchone()[0]
         self.assertEqual(n, 1)  # t1, t2, t3, tlate: same stops and relative times
         self.assertEqual(self.db.execute("SELECT category FROM routes WHERE short_name='4'").fetchone(), ("T",))
 
@@ -157,6 +157,8 @@ class BuildPacksTest(unittest.TestCase):
             (8 * 3600 + 120, "4", "Tiefenbrunnen"), (8 * 3600 + 17 * 60, "4", "Tiefenbrunnen")])
 
     def test_duplicate_line_shows_once(self):
+        tue = dt.date(2026, 12, 8)
+        self.assertEqual(len(self.departures(HB, tue, 8 * 3600, 8 * 3600 + 20 * 60)), 2)
         sat = dt.date(2026, 12, 12)
         self.assertEqual([d[0] for d in self.departures(CENTRAL, sat, 7 * 3600, 10 * 3600)],
                          [8 * 3600 + 17 * 60, 9 * 3600 + 120])

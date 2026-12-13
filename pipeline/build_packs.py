@@ -233,38 +233,54 @@ def gzip_file(src: str):
 
 # ---------------------------------------------------------------- main
 
+TOLERANCE = 120  # seconds: copies of a trip may differ this much at any stop
+
+
 def drop_duplicates(trips_out, patterns, route_ids, routes, service_ids):
-    """Removes trips that look the same to a passenger: same line, operator,
-    headsign, stops and times, on the same day. The feed has some lines twice,
-    under two line registrations (e.g. PostAuto 217 Muri - Affoltern, which
-    crosses a cantonal border); without this every departure shows twice.
-    A copy that runs on extra days keeps only those days."""
+    """Removes trips that a passenger would see twice: the same line, operator,
+    headsign and stops, at most TOLERANCE apart at every stop, on the same day.
+    The feed lists some lines twice under two line registrations (e.g.
+    PostAuto 217 Muri - Affoltern, which crosses a cantonal border), every day,
+    sometimes a minute apart. A copy only removes the days it shares with a
+    trip already kept; its other days stay."""
     route_by_pid = {pid: rid for rid, pid in route_ids.items()}
-    canonical: dict[tuple, int] = {}
-    alias = {}
+    info = {}  # pid -> (group, route id, departure offsets)
     for k, pid in patterns.items():
-        look = (routes[route_by_pid[k[0]]], *k[1:])
-        alias[pid] = canonical.setdefault(look, pid)
+        rid = route_by_pid[k[0]]
+        info[pid] = ((routes[rid], k[1], k[2]), rid, k[4])
     bits_by_sid = {sid: int.from_bytes(b, "little") for b, sid in service_ids.items()}
     nbytes = len(next(iter(service_ids))) if service_ids else 0
-    covered: dict[tuple[int, int], int] = {}
+    # group -> minute -> trips kept: [pid, start, bits]
+    kept_by: dict[tuple, dict[int, list]] = {}
     kept = []
-    for pid, sid, start in trips_out:
-        key = (alias[pid], start)
+    for pid, sid, start in sorted(trips_out, key=lambda t: t[2]):
+        group, rid, deps = info[pid]
         bits = bits_by_sid[sid]
-        seen = covered.get(key, 0)
+        buckets = kept_by.setdefault(group, {})
+        seen = 0
+        for m in range(start // 60 - TOLERANCE // 60 - 1, start // 60 + TOLERANCE // 60 + 2):
+            for other in buckets.get(m, ()):
+                opid, ostart, obits = other
+                if not obits & bits:
+                    continue
+                if opid == pid and ostart == start:
+                    seen |= obits  # the same trip again
+                    continue
+                orid, odeps = info[opid][1], info[opid][2]
+                if orid != rid and all(abs(start + d - ostart - od) <= TOLERANCE for d, od in zip(deps, odeps)):
+                    seen |= obits
         new = bits & ~seen
         if not new:
             continue
-        covered[key] = seen | new
         if new != bits:
             b = new.to_bytes(nbytes, "little")
             sid = service_ids.get(b) or service_ids.setdefault(b, len(service_ids) + 1)
             bits_by_sid[sid] = new
-        kept.append((alias[pid], sid, start))
+        buckets.setdefault(start // 60, []).append((pid, start, new))
+        kept.append((pid, sid, start))
     used = {pid for pid, _, _ in kept}
     log(f"duplicates: {len(trips_out) - len(kept)} trips dropped, "
-        f"{len(patterns) - len(used)} patterns merged")
+        f"{len(patterns) - len(used)} patterns no longer used")
     return kept, {k: pid for k, pid in patterns.items() if pid in used}
 
 

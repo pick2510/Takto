@@ -14,6 +14,7 @@ import 'cache.dart';
 import 'ojp_client.dart';
 import 'pack_manager.dart';
 import 'settings_store.dart';
+import '../util/text.dart';
 
 abstract class TransitRepository {
   /// [refresh] skips the cache (pull to refresh).
@@ -104,7 +105,9 @@ class DefaultRepository implements TransitRepository {
           apiCalls++;
           return ojp.departures(stop.ref, from: start, limit: count);
         });
-        var deps = r.departures.where((d) => !d.effective.isBefore(start) && !d.planned.isAfter(end)).toList();
+        var deps = dropPlanCopies(r.departures)
+            .where((d) => !d.effective.isBefore(start) && !d.planned.isAfter(end))
+            .toList();
         // Fill the rest of the window from the timetable, without another request.
         if (db != null && r.departures.length >= count) {
           final lastLive = r.departures.map((d) => d.planned).reduce((a, b) => a.isAfter(b) ? a : b);
@@ -220,6 +223,26 @@ class DefaultRepository implements TransitRepository {
 /// The server attaches some alerts to every departure of a stop (seen at
 /// Zürich HB). An alert on at least half of the departures, or on none of
 /// them, concerns the stop: it is shown once at the top instead of on each row.
+/// OJP sometimes lists a trip twice: once from the timetable (journey id with
+/// ":plan:") and once from the operator, e.g. PostAuto 217 at Merenschwand
+/// after the December 2026 timetable change. Keeps the operator's copy when
+/// line and destination place (text before the comma) match and the planned
+/// times are at most 2 minutes apart.
+List<Departure> dropPlanCopies(List<Departure> deps) {
+  bool isPlan(Departure d) => (d.journeyRef ?? '').contains(':plan:');
+  String place(String d) => normalizeName(d.split(',').first);
+  // The operator's copy may give the planned time to the second (12:23:54 vs 12:23).
+  bool same(Departure a, Departure b) =>
+      a.line == b.line &&
+      place(a.destination) == place(b.destination) &&
+      a.planned.difference(b.planned).inSeconds.abs() <= 120;
+  final operated = deps.where((d) => !isPlan(d)).toList();
+  return [
+    for (final d in deps)
+      if (!isPlan(d) || !operated.any((o) => same(o, d))) d,
+  ];
+}
+
 DepartureBoard boardWithSituations(Stop stop, List<Departure> deps, Iterable<Situation> all) {
   final counts = <String, int>{};
   // Only live departures carry alerts; timetable ones appended later must not dilute the share.

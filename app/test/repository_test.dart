@@ -163,4 +163,25 @@ void main() {
     expect(b.situations.map((s) => s.id), ['a']);
     expect(b.departures.every((d) => d.situations.isEmpty), isTrue);
   });
+
+  test('a trip OJP lists twice (timetable and operator copy) shows once', () {
+    Departure dep(String dest, String ref, {int min = 34}) => Departure(
+      line: '217',
+      mode: TransportMode.bus,
+      destination: dest,
+      planned: DateTime(2026, 12, 13, 12, min),
+      journeyRef: ref,
+    );
+    final deps = dropPlanCopies([
+      dep('Affoltern a.A., Bhf.', 'ch:1:sjyid:100602:546d'),
+      dep('Affoltern a.A., Bahnhof', 'ch:1:sjyid:100602:plan:afd0'),
+      dep('Muri AG, Bahnhof', 'ch:1:sjyid:100602:plan:111a'), // no operator copy: kept
+      dep('Muri AG, Bahnhof', 'ch:1:sjyid:100602:4667', min: 23),
+    ]);
+    expect(deps.map((d) => d.journeyRef), [
+      'ch:1:sjyid:100602:546d',
+      'ch:1:sjyid:100602:plan:111a',
+      'ch:1:sjyid:100602:4667',
+    ]);
+  });
 }
