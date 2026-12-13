@@ -26,6 +26,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
   }
 
+  /// Waits for page transitions (slower on iOS), then taps the back button of
+  /// the route on top.
+  Future<void> back(WidgetTester t) async {
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byTooltip('Back').hitTestable().first);
+    await t.pump(const Duration(seconds: 1));
+  }
+
   var surfaceConverted = false;
   Future<void> shot(WidgetTester t, String name) async {
     if (Platform.isAndroid && !surfaceConverted) {
@@ -55,22 +63,22 @@ void main() {
     await waitFor(t, find.text('Zürich, Stauffacher'));
     await shot(t, '02_search');
     await t.tap(find.text('Zürich, Stauffacher').first);
+    await t.pump(const Duration(seconds: 1));
     await waitFor(t, find.byType(DepartureTile));
     await shot(t, '03_departures');
 
     // A journey.
+    await t.pump(const Duration(seconds: 1));
     await t.tap(find.byType(DepartureTile).first);
     await waitFor(t, find.text('Zürich, Stauffacher'));
     await t.pump(const Duration(seconds: 1));
     await shot(t, '04_journey');
-    await t.pageBack();
-    await t.pump(const Duration(milliseconds: 500));
+    await back(t);
 
     // Make it a favourite, then back to the start.
     final star = find.byIcon(Icons.star_outline);
     if (star.evaluate().isNotEmpty) await t.tap(star.first);
-    await t.pageBack();
-    await t.pump(const Duration(milliseconds: 500));
+    await back(t);
     await t.tap(find.text('Favorites'));
     await waitFor(t, find.byType(Card));
     await t.pump(const Duration(seconds: 1));
