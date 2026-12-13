@@ -15,9 +15,12 @@ typedef BadgeColors = (Color, Color, Color?);
 /// Basel and Bern), chosen by where the stop is. Loaded once at startup;
 /// empty in widget tests.
 class LineColors {
-  LineColors._(this._lines, this._names, this._regions);
+  LineColors._(this._operators, this._lines, this._names, this._regions);
 
-  static LineColors current = LineColors._(const {}, const {}, const {});
+  static LineColors current = LineColors._(const {}, const {}, const {}, const {});
+
+  /// Operators with one colour for all lines (PostAuto: yellow).
+  final Map<String, BadgeColors> _operators;
 
   final Map<String, Map<String, List<(BadgeColors, String?)>>> _lines;
   final Map<String, String> _names;
@@ -26,6 +29,10 @@ class LineColors {
   static LineColors fromJson(Map<String, Object?> j) {
     Color c(Object? hex) => Color(0xFF000000 | int.parse(hex as String, radix: 16));
     return LineColors._(
+      {
+        for (final MapEntry(key: op, value: e) in ((j['operators'] as Map<String, Object?>?) ?? const {}).entries)
+          op: (c((e as List)[0]), c(e[1]), e[2] == null ? null : c(e[2])),
+      },
       {
         for (final MapEntry(key: op, value: lines) in (j['lines'] as Map<String, Object?>).entries)
           op: {
@@ -57,7 +64,9 @@ class LineColors {
   /// departure is shown for, which picks among regional colours.
   BadgeColors? of(String line, String? operator, {Stop? at}) {
     if (operator == null) return null;
-    final id = _lines.containsKey(operator) ? operator : _names[operator];
+    final id = _lines.containsKey(operator) || _operators.containsKey(operator) ? operator : _names[operator];
+    final all = _operators[id];
+    if (all != null) return all;
     final entries = _lines[id]?[line];
     if (entries == null) return null;
     final (lat, lon) = (at?.lat, at?.lon);

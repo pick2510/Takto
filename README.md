@@ -107,7 +107,8 @@ Line badges use the operators' official colours from
 [Traewelling/line-colors](https://github.com/Traewelling/line-colors) (`line-colors-CH.csv`, CC0),
 collected from the network maps (e.g. ZVV Netzplan Stadt Zürich 2026). `pipeline/make_line_colors.py`
 turns it into `app/assets/line_colors.json`, keyed by operator id (the GTFS agency id, which OJP also
-uses: `ojp:849` is VBZ) and line. Lines without published colours get a neutral badge.
+uses: `ojp:849` is VBZ) and line. Lines without published colours get a neutral badge. Every
+PostAuto / CarPostal / AutoPostale line is yellow with black text, whatever the line lists say.
 
 The Zürich S-Bahn and Stadtbus Winterthur colours come from the ZVV network maps
 (`zvv-verbund.pdf`, `stadt-winterthur.pdf`), read out of the PDFs into `pipeline/line_colors_zvv.csv`.

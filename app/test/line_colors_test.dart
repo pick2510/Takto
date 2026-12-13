@@ -36,6 +36,12 @@ void main() {
     expect(colors.of('4', 'Stadtbus Winterthur')!.$2, const Color(0xFF000000)); // yellow, black text
   });
 
+  test('every PostAuto line is yellow, live (id) and offline (name)', () {
+    for (final (line, op) in [('217', '801'), ('1', '801'), ('12', 'PostAuto AG'), ('342', '765')]) {
+      expect(colors.of(line, op), (const Color(0xFFFFCC00), const Color(0xFF000000), null), reason: '$line $op');
+    }
+  });
+
   test('no colours for unknown operators or lines', () {
     expect(colors.of('4', null), isNull);
     expect(colors.of('4', 'Somebody Else'), isNull);

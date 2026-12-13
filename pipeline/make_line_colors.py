@@ -14,6 +14,7 @@ uses the one whose box contains the stop.
 
 Output:
   {"source": [...], "regions": {"zvv": [lat0, lon0, lat1, lon1], ...},
+   "operators": {"801": ["ffcc00", "000000", null]},  # every line of the operator
    "lines": {"849": {"2": [["e30613", "ffffff", null, null]], ...}},
    "names": {"Verkehrsbetriebe Zürich": "849", ...}}
 "names" maps GTFS agency names (the offline timetable stores the name) to ids.
@@ -38,6 +39,16 @@ REGIONS = {
     "s-bahn-basel": [47.30, 7.30, 47.75, 8.15],
     "s-bahn-bern": [46.65, 6.90, 47.28, 7.95],
     "s-bahn-zentralschweiz": [46.75, 7.85, 47.30, 8.85],
+}
+
+
+# Operators whose every line has one colour, whatever the line lists say:
+# PostAuto / CarPostal / AutoPostale is always yellow with black text.
+# GTFS agency id -> (name, background, text, border).
+OPERATORS = {
+    "801": ("PostAuto AG", "ffcc00", "000000", None),
+    "765": ("PostAuto AG (Bus Commune Sion)", "ffcc00", "000000", None),
+    "7088": ("Trägerverein Historische Postautolinie", "ffcc00", "000000", None),
 }
 
 
@@ -79,8 +90,13 @@ def build(text: str, extra: str = "") -> dict:
         # "X INFO+" is the same operator as "X": its lines count there too.
         if name.endswith(SUFFIX) and (main := names.get(name[: -len(SUFFIX)])):
             add(main, line, entry)
+    operators = {}
+    for aid, (name, bg, fg, border) in OPERATORS.items():
+        names.setdefault(name, aid)
+        operators[aid] = [bg, fg, border]
+        lines.pop(aid, None)  # the operator colour wins
     return {"source": [SOURCE + " (CC0-1.0)", "ZVV network maps (pipeline/line_colors_zvv.csv)"],
-            "regions": REGIONS, "lines": lines, "names": names}
+            "regions": REGIONS, "operators": operators, "lines": lines, "names": names}
 
 
 def main(argv=None):
