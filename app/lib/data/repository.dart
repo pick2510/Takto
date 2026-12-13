@@ -5,6 +5,8 @@
 /// look-ahead windows are filled from the offline timetable.
 library;
 
+import 'package:flutter/foundation.dart';
+
 import 'dart:async';
 
 import '../models.dart';
@@ -116,7 +118,7 @@ class DefaultRepository implements TransitRepository {
         onlineError = e.unauthorized ? 'API key rejected, check it in Settings' : e.message;
       }
     } else {
-      onlineError = 'No API key set: showing the timetable';
+      onlineError = kIsWeb ? 'Web version: timetable only' : 'No API key set: showing the timetable';
     }
     if (db == null) {
       return DepartureBoard(stop: stop, departures: const [], source: DataSource.none, onlineError: onlineError);

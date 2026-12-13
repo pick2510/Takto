@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wemlin/data/store/pack_store_io.dart';
 import 'package:wemlin/app.dart';
 import 'package:wemlin/data/pack_manager.dart';
 import 'package:wemlin/data/repository.dart';
@@ -200,7 +201,7 @@ Future<Widget> app(Widget home, {Brightness brightness = Brightness.light}) asyn
   return AppScope(
     repository: FakeRepository(),
     settings: settings,
-    packs: PackManager(dir: () async => Directory.systemTemp),
+    packs: PackManager(store: FilePackStore(() async => Directory.systemTemp)),
     locator: () async => (47.3734, 8.5293),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,

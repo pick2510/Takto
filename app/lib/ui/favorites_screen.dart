@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -185,9 +186,14 @@ class _OfflineHint extends StatelessWidget {
       color: cs.primaryContainer,
       child: ListTile(
         leading: Icon(Icons.download_for_offline_outlined, color: cs.onPrimaryContainer),
-        title: Text('Use Wemlin without a connection', style: TextStyle(color: cs.onPrimaryContainer)),
+        title: Text(
+          kIsWeb ? 'Timetable for all of Switzerland' : 'Use Wemlin without a connection',
+          style: TextStyle(color: cs.onPrimaryContainer),
+        ),
         subtitle: Text(
-          'Download the Swiss timetable (about 30 MB) in Settings.',
+          kIsWeb
+              ? 'Loading the Swiss timetable (about 30 MB, once). Progress is shown in Settings.'
+              : 'Download the Swiss timetable (about 30 MB) in Settings.',
           style: TextStyle(color: cs.onPrimaryContainer),
         ),
       ),

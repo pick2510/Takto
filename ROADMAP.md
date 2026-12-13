@@ -36,6 +36,7 @@ Status as of 13 December 2026. The feature inventory of the original app is in
       workflow ran (about 2 minutes) and published the first release.
 - [x] In-app timetable download tested on the emulator: 30 MB from the GitHub release,
       checksum verified, installed and used.
+- [x] Web version (timetable only) on GitHub Pages: https://pick2510.github.io/WemlinReloaded/
 - [ ] Try it on a real phone.
 - [ ] iOS: build on a Mac, or set up a macOS CI runner (GitHub Actions or Codemagic).
 

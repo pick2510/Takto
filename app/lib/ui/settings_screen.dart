@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -21,18 +22,25 @@ class SettingsScreen extends StatelessWidget {
               const _Header('Offline timetable'),
               _PackCard(packs: scope.packs),
               const _Header('Real-time data'),
-              ListTile(
-                leading: const Icon(Icons.key_outlined),
-                title: const Text('opentransportdata.swiss API key'),
-                subtitle: Text(
-                  s.ojpToken.isEmpty
-                      ? 'Not set: only the offline timetable is used'
-                      : s.hasOwnToken
-                      ? 'Your key •••${s.ojpToken.substring(s.ojpToken.length - 4)}'
-                      : 'Built-in key',
+              if (kIsWeb)
+                const ListTile(
+                  leading: Icon(Icons.phone_iphone),
+                  title: Text('Only in the app'),
+                  subtitle: Text('The web version shows the timetable. Delays and disruptions need the app.'),
+                )
+              else
+                ListTile(
+                  leading: const Icon(Icons.key_outlined),
+                  title: const Text('opentransportdata.swiss API key'),
+                  subtitle: Text(
+                    s.ojpToken.isEmpty
+                        ? 'Not set: only the offline timetable is used'
+                        : s.hasOwnToken
+                        ? 'Your key •••${s.ojpToken.substring(s.ojpToken.length - 4)}'
+                        : 'Built-in key',
+                  ),
+                  onTap: () => _editToken(context),
                 ),
-                onTap: () => _editToken(context),
-              ),
               const _Header('Display'),
               SwitchListTile(
                 secondary: const Icon(Icons.timer_outlined),

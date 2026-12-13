@@ -2,9 +2,9 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:typed_data';
 
-import 'package:sqflite/sqflite.dart';
+import 'package:flutter/foundation.dart';
+import 'package:sqflite_common/sqlite_api.dart';
 
 import '../models.dart';
 import '../util/text.dart';
@@ -20,9 +20,15 @@ class TimetableDb {
   final String created;
   final Map<int, Uint8List> _services = {};
 
-  static Future<TimetableDb> open(String path, {DatabaseFactory? factory}) async {
-    final f = factory ?? databaseFactory;
-    final db = await f.openDatabase(path, options: OpenDatabaseOptions(readOnly: true, singleInstance: false));
+  static Future<TimetableDb> open(String path, {required DatabaseFactory factory}) async {
+    final db = await factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        readOnly: true,
+        // On the web all connections share one SQLite instance, which requires singleInstance.
+        singleInstance: kIsWeb,
+      ),
+    );
     final meta = {
       for (final r in await db.rawQuery('SELECT key, value FROM meta')) r['key'] as String: r['value'] as String,
     };

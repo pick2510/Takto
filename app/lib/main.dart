@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -8,9 +9,11 @@ import 'data/settings_store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final (app, packs) = await buildApp();
-  // Look for a newer timetable in the background; never blocks startup.
-  packs.checkForUpdate();
   runApp(app);
+  // Look for a newer timetable in the background; never blocks startup.
+  final available = await packs.checkForUpdate();
+  // The web version has no live data, so it fetches the timetable by itself.
+  if (kIsWeb && available != null && packs.updateAvailable) await packs.install();
 }
 
 /// The app with its data sources, as started on a device. Also used by the

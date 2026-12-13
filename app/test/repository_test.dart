@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:wemlin/data/store/pack_store_io.dart';
 import 'package:wemlin/data/ojp_client.dart';
 import 'package:wemlin/data/pack_manager.dart';
 import 'package:wemlin/data/repository.dart';
@@ -17,7 +18,7 @@ import 'package:wemlin/models.dart';
 const central = Stop(ref: 'ch:1:sloid:91001', name: 'Zürich Central');
 
 class FakePacks extends PackManager {
-  FakePacks(this._fakeDb) : super(dir: () async => Directory.systemTemp);
+  FakePacks(this._fakeDb) : super(store: FilePackStore(() async => Directory.systemTemp));
   final TimetableDb? _fakeDb;
 
   @override

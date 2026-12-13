@@ -101,6 +101,13 @@ flutter drive --driver=test_driver/integration_test.dart \
 This walks through the real app, downloading the timetable if needed, and saves screenshots to
 `app/build/device_screenshots/`.
 
+## Web version
+
+<https://pick2510.github.io/WemlinReloaded/> shows the offline timetable in the browser, without
+real-time data. On the first visit it loads the timetable (30 MB) into browser storage, through
+SQLite compiled to WebAssembly; later visits use the stored copy. The "Web" workflow publishes it
+to GitHub Pages after every app change and every new timetable.
+
 ## iPhone
 
 The "iOS" workflow builds on a GitHub macOS runner. It produces an unsigned `.ipa` and screenshots

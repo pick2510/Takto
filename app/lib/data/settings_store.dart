@@ -33,7 +33,10 @@ class SettingsStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The API key for live data. The web version is timetable-only: it has no
+  /// key and could not call the API from a browser anyway.
   String get ojpToken {
+    if (kIsWeb) return '';
     final t = _prefs.getString('ojpToken') ?? '';
     return t.isNotEmpty ? t : _buildToken;
   }

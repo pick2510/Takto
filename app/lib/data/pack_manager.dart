@@ -3,17 +3,16 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import 'store/pack_store.dart';
 import 'timetable_db.dart';
 
-/// Where the manifest written by the pipeline is hosted.
+/// Where the manifest written by the pipeline is hosted. May be relative (the
+/// web version uses `data/manifest.json` next to the page).
 /// Override at build time: `--dart-define=PACK_MANIFEST_URL=https://...`.
 const defaultManifestUrl = String.fromEnvironment(
   'PACK_MANIFEST_URL',
@@ -63,13 +62,13 @@ class PackInfo {
 enum PackState { notInstalled, installed, downloading, error }
 
 class PackManager extends ChangeNotifier {
-  PackManager({http.Client? client, this.manifestUrl = defaultManifestUrl, Future<Directory> Function()? dir})
+  PackManager({http.Client? client, this.manifestUrl = defaultManifestUrl, PackStore? store})
     : _http = client ?? http.Client(),
-      _dir = dir ?? getApplicationSupportDirectory;
+      _store = store ?? createPackStore();
 
   final http.Client _http;
   final String manifestUrl;
-  final Future<Directory> Function() _dir;
+  final PackStore _store;
 
   TimetableDb? _db;
   PackInfo? _available;
@@ -85,15 +84,11 @@ class PackManager extends ChangeNotifier {
 
   bool get updateAvailable => _available != null && (_db == null || _available!.created.compareTo(_db!.created) > 0);
 
-  Future<File> _file() async => File(p.join((await _dir()).path, 'timetable', 'switzerland.sqlite'));
-
   /// Opens the installed pack, if any. Called at startup.
   Future<void> load() async {
-    final f = await _file();
-    if (!await f.exists()) return;
     try {
-      _db = await TimetableDb.open(f.path);
-      _state = PackState.installed;
+      _db = await _store.open();
+      if (_db != null) _state = PackState.installed;
     } catch (e) {
       _error = 'Installed timetable is unreadable: $e';
       _state = PackState.error;
@@ -104,14 +99,14 @@ class PackManager extends ChangeNotifier {
   /// Fetches the manifest to learn whether a newer pack exists.
   Future<PackInfo?> checkForUpdate() async {
     try {
-      final uri = Uri.parse(manifestUrl);
+      final uri = Uri.base.resolve(manifestUrl);
       final res = await _http.get(uri).timeout(const Duration(seconds: 15));
-      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
+      if (res.statusCode != 200) throw PackException('HTTP ${res.statusCode}');
       final packs = PackInfo.fromManifest(jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>, uri);
       _available = packs.firstOrNull;
       _error = null;
     } catch (e) {
-      _error = 'Could not check for updates (${e is HttpException ? e.message : 'no connection'}).';
+      _error = 'Could not check for updates (${e is PackException ? e.message : 'no connection'}).';
     }
     notifyListeners();
     return _available;
@@ -127,50 +122,43 @@ class PackManager extends ChangeNotifier {
     _error = null;
     notifyListeners();
 
-    final target = await _file();
-    await target.parent.create(recursive: true);
-    final tmp = File('${target.path}.download');
     try {
       final res = await _http.send(http.Request('GET', info.url));
-      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
+      if (res.statusCode != 200) throw PackException('HTTP ${res.statusCode}');
       final total = res.contentLength ?? info.size;
       var received = 0;
       final digestSink = _DigestSink();
       final hasher = sha256.startChunkedConversion(digestSink);
-      final out = tmp.openWrite();
-      await res.stream
-          .map((chunk) {
-            received += chunk.length;
-            hasher.add(chunk);
-            final pr = total > 0 ? received / total : 0.0;
-            if (pr - _progress > 0.01) {
-              _progress = pr;
-              notifyListeners();
-            }
-            return chunk;
-          })
-          .transform(gzip.decoder)
-          .pipe(out);
+      await _store.stage(
+        res.stream.map((chunk) {
+          received += chunk.length;
+          hasher.add(chunk);
+          final pr = total > 0 ? received / total : 0.0;
+          if (pr - _progress > 0.01) {
+            _progress = pr;
+            notifyListeners();
+          }
+          return chunk;
+        }),
+      );
       hasher.close();
       if (digestSink.value.toString() != info.sha256) {
-        throw const FormatException('checksum mismatch, download corrupted');
+        throw const PackException('checksum mismatch, download corrupted');
       }
       await _db?.close();
       _db = null;
-      await tmp.rename(target.path);
-      _db = await TimetableDb.open(target.path);
+      _db = await _store.commit();
       _state = PackState.installed;
       _progress = 1;
     } catch (e) {
-      if (await tmp.exists()) await tmp.delete();
+      await _store.discard();
       _error = 'Download failed: $e';
-      _state = _db != null ? PackState.installed : PackState.error;
-      if (_db == null && await target.exists()) {
+      if (_db == null) {
         try {
-          _db = await TimetableDb.open(target.path);
-          _state = PackState.installed;
+          _db = await _store.open();
         } catch (_) {}
       }
+      _state = _db != null ? PackState.installed : PackState.error;
     }
     notifyListeners();
   }
@@ -178,11 +166,18 @@ class PackManager extends ChangeNotifier {
   Future<void> remove() async {
     await _db?.close();
     _db = null;
-    final f = await _file();
-    if (await f.exists()) await f.delete();
+    await _store.delete();
     _state = PackState.notInstalled;
     notifyListeners();
   }
+}
+
+class PackException implements Exception {
+  const PackException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
 }
 
 class _DigestSink implements Sink<Digest> {

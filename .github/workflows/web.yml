@@ -1,0 +1,64 @@
+name: Web
+
+# Publishes the timetable-only web version to GitHub Pages, with the latest
+# timetable pack copied next to it (data/), so the browser loads it from the
+# same site. Rebuilt when the app changes and after each new timetable.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/web.yml"]
+  workflow_run:
+    workflows: ["Timetable pack"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build web
+        run: |
+          flutter build web --release \
+            --base-href "/${{ github.event.repository.name }}/" \
+            --dart-define=PACK_MANIFEST_URL=data/manifest.json
+      - name: Add the latest timetable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/web/data
+          gh release download --repo "${{ github.repository }}" \
+            --pattern manifest.json --pattern 'switzerland.sqlite.gz' --dir build/web/data
+          ls -la build/web/data
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: app/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
