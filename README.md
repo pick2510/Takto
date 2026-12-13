@@ -90,6 +90,22 @@ flutter test --update-goldens --tags screenshots    # re-render docs screenshots
 python3 pipeline/make_test_fixture.py               # rebuild the mini pack the Dart tests use
 ```
 
+### On a device
+
+```sh
+cd app
+flutter drive --driver=test_driver/integration_test.dart \
+              --target=integration_test/app_test.dart -d <device>
+```
+
+This walks through the real app, downloading the timetable if needed, and saves screenshots to
+`app/build/device_screenshots/`.
+
+## iPhone
+
+The "iOS" workflow builds on a GitHub macOS runner. It produces an unsigned `.ipa` and screenshots
+from the iPhone simulator, both attached to the run as artifacts.
+
 ## Roadmap
 
 Open work, the plan for a shared real-time server, and API costs: [ROADMAP.md](ROADMAP.md).

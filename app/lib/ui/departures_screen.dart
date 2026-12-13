@@ -38,7 +38,9 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_board == null && !_loading) {
-      AppScope.of(context).settings.addRecent(widget.stop);
+      // Not during build: the search screen listens to the recents and would rebuild mid-frame.
+      final settings = AppScope.of(context).settings;
+      WidgetsBinding.instance.addPostFrameCallback((_) => settings.addRecent(widget.stop));
       _load();
       if (widget.now == null) {
         // Repaint relative times every 15 s; refetch live data every 30 s.
