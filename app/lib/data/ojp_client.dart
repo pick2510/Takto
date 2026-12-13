@@ -87,6 +87,26 @@ class OjpClient {
     return parseStopEvents(doc);
   }
 
+  /// The journey [journeyRef] as seen from [stopRef] around [planned]: its
+  /// previous, own and onward stops from a departures request. For trips the
+  /// journey request knows no stops of (PostAuto's dispatch copies, "itcs-dispo").
+  Future<TripDetails> tripAtStop(String stopRef, String journeyRef, DateTime planned) async {
+    final when = planned.subtract(const Duration(minutes: 1)).toUtc().toIso8601String();
+    final doc = await _post('OJPStopEventRequest', '''
+<Location>
+  <PlaceRef><StopPlaceRef>${_esc(stopRef)}</StopPlaceRef></PlaceRef>
+  <DepArrTime>$when</DepArrTime>
+</Location>
+<Params>
+  <NumberOfResults>12</NumberOfResults>
+  <StopEventType>departure</StopEventType>
+  <IncludePreviousCalls>true</IncludePreviousCalls>
+  <IncludeOnwardCalls>true</IncludeOnwardCalls>
+  <UseRealtimeData>explanatory</UseRealtimeData>
+</Params>''');
+    return parseTripAtStop(doc, journeyRef);
+  }
+
   /// All stops of a journey, with real-time data.
   Future<TripDetails> tripInfo(String journeyRef, String operatingDay) async {
     final doc = await _post('OJPTripInfoRequest', '''
@@ -338,9 +358,43 @@ TripDetails parseTripInfo(XmlDocument doc) {
       lon: double.tryParse(p.txt('GeoPosition/Longitude') ?? ''),
     );
   }
+  final calls = [
+    for (final c in result.children.whereType<XmlElement>())
+      if (c.localName == 'PreviousCall' || c.localName == 'OnwardCall') c,
+  ];
+  return TripDetails(
+    calls: _orderedCalls(calls, places),
+    source: DataSource.live,
+    situations: _serviceSituations(result.el('Service'), sits),
+  );
+}
+
+/// The journey [journeyRef] from a departures answer that includes previous
+/// and onward calls; no stops when it is not among the departures.
+TripDetails parseTripAtStop(XmlDocument doc, String journeyRef) {
+  final delivery = _delivery(doc, 'OJPStopEventDelivery');
+  for (final r in delivery?.all('StopEventResult') ?? const <XmlElement>[]) {
+    final ev = r.el('StopEvent');
+    final service = ev?.el('Service');
+    if (ev == null || service?.txt('JourneyRef') != journeyRef) continue;
+    final calls = [
+      for (final c in ev.children.whereType<XmlElement>())
+        if (c.localName == 'PreviousCall' || c.localName == 'ThisCall' || c.localName == 'OnwardCall')
+          ?c.el('CallAtStop'),
+    ];
+    return TripDetails(
+      calls: _orderedCalls(calls, const {}),
+      source: DataSource.live,
+      situations: _serviceSituations(service, _parseSituations(delivery!.el('StopEventResponseContext'))),
+    );
+  }
+  return const TripDetails(calls: [], source: DataSource.live);
+}
+
+/// Stops of a journey from OJP call elements, in the order of the journey.
+List<TripCall> _orderedCalls(List<XmlElement> elements, Map<String, Stop> places) {
   final calls = <(int, TripCall)>[];
-  for (final c in result.children.whereType<XmlElement>()) {
-    if (c.localName != 'PreviousCall' && c.localName != 'OnwardCall') continue;
+  for (final c in elements) {
     final ref = c.txt('StopPointRef') ?? '';
     final known = places[ref];
     final name = c.label('StopPointName') ?? known?.name ?? ref;
@@ -358,11 +412,7 @@ TripDetails parseTripInfo(XmlDocument doc) {
     ));
   }
   calls.sort((a, b) => a.$1.compareTo(b.$1));
-  return TripDetails(
-    calls: [for (final c in calls) c.$2],
-    source: DataSource.live,
-    situations: _serviceSituations(result.el('Service'), sits),
-  );
+  return [for (final c in calls) c.$2];
 }
 
 /// Quay SLOID `ch:1:sloid:3000:10:18` -> station SLOID `ch:1:sloid:3000`.

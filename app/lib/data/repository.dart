@@ -20,7 +20,9 @@ import '../l10n/l10n.dart';
 abstract class TransitRepository {
   /// [refresh] skips the cache (pull to refresh).
   Future<DepartureBoard> departures(Stop stop, {DateTime? from, Duration window, bool refresh});
-  Future<TripDetails> trip(Departure d);
+
+  /// The stops of [d]'s journey; [at] is the stop the departure was seen at.
+  Future<TripDetails> trip(Departure d, {Stop? at});
   Future<List<Stop>> search(String query);
   Future<List<Stop>> nearby(double lat, double lon, {double radius});
 
@@ -150,7 +152,7 @@ class DefaultRepository implements TransitRepository {
   }
 
   @override
-  Future<TripDetails> trip(Departure d) async {
+  Future<TripDetails> trip(Departure d, {Stop? at}) async {
     final ojp = _ojp;
     if (ojp != null && d.journeyRef != null && d.operatingDay != null) {
       // The live dispatch copy of a trip has no stops: then the merged copies.
@@ -163,6 +165,18 @@ class DefaultRepository implements TransitRepository {
           if (t.calls.isNotEmpty) return i == 0 ? t : withDelay(t, d);
         } on OjpException {
           // next copy, then offline
+        }
+      }
+      // A trip only the dispatch system knows: its stops come with the departures at [at].
+      if (at != null) {
+        try {
+          final t = await _trips.get('${d.journeyRef}|${at.ref}', () {
+            apiCalls++;
+            return ojp.tripAtStop(at.ref, d.journeyRef!, d.planned);
+          });
+          if (t.calls.isNotEmpty) return t;
+        } on OjpException {
+          // offline
         }
       }
     }

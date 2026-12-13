@@ -131,7 +131,7 @@ class FakeRepository implements TransitRepository {
   }
 
   @override
-  Future<TripDetails> trip(Departure d) async {
+  Future<TripDetails> trip(Departure d, {Stop? at}) async {
     const names = [
       ('Zürich, Farbhof', 0),
       ('Zürich, Letzigrund', 3),
@@ -145,7 +145,7 @@ class FakeRepository implements TransitRepository {
       ('Zürich, Feldeggstrasse', 20),
       ('Zürich, Tiefenbrunnen', 23),
     ];
-    final base = at(7, 54);
+    final base = DateTime(2026, 12, 14, 7, 54); // at(7, 54); [at] is the parameter here
     return TripDetails(
       source: DataSource.live,
       situations: [diversion],

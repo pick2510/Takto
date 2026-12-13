@@ -211,4 +211,27 @@ void main() {
     final r = await client.departures('ch:1:sloid:91381');
     expect(r.departures.last.destination, 'Zürich, Tiefenbrunnen');
   });
+
+  test("a dispatch-only trip: its stops from the departures with previous and onward calls", () {
+    // Shortened from the answer at Muri AG, Egg, 13 Dec 2026 (PostAuto 217, itcs-dispo).
+    String call(String kind, String name, int order, String planned, String est) =>
+        '<$kind><CallAtStop><siri:StopPointRef>ch:1:sloid:$order::1</siri:StopPointRef>'
+        '<StopPointName><Text>$name</Text></StopPointName>'
+        '<ServiceDeparture><TimetabledTime>$planned</TimetabledTime><EstimatedTime>$est</EstimatedTime></ServiceDeparture>'
+        '<Order>$order</Order></CallAtStop></$kind>';
+    String event(String ref, String calls) =>
+        '<StopEventResult><StopEvent>$calls<Service><JourneyRef>$ref</JourneyRef>'
+        '<PublishedServiceName><Text>217</Text></PublishedServiceName></Service></StopEvent></StopEventResult>';
+    final doc = XmlDocument.parse(
+      '<OJP xmlns="http://www.vdv.de/ojp" xmlns:siri="http://www.siri.org.uk/siri" version="2.0"><OJPResponse>'
+      '<siri:ServiceDelivery><OJPStopEventDelivery>'
+      '${event('other', call('ThisCall', 'x', 1, '2026-12-13T17:00:00Z', '2026-12-13T17:00:00Z'))}'
+      '${event('ch:1:sjyid:100602:itcs-dispo:69d6', call('OnwardCall', 'Muri AG, Kreisel', 18, '2026-12-13T17:13:54Z', '2026-12-13T17:19:12Z') + call('PreviousCall', 'Affoltern a.A., Bahnhof', 1, '2026-12-13T16:54:00Z', '2026-12-13T16:59:18Z') + call('ThisCall', 'Muri AG, Egg', 17, '2026-12-13T17:13:12Z', '2026-12-13T17:18:30Z'))}'
+      '</OJPStopEventDelivery></siri:ServiceDelivery></OJPResponse></OJP>',
+    );
+    final t = parseTripAtStop(doc, 'ch:1:sjyid:100602:itcs-dispo:69d6');
+    expect(t.calls.map((c) => c.stop.name), ['Affoltern a.A., Bahnhof', 'Muri AG, Egg', 'Muri AG, Kreisel']);
+    expect(t.calls[1].estimated, DateTime.utc(2026, 12, 13, 17, 18, 30).toLocal());
+    expect(parseTripAtStop(doc, 'missing').calls, isEmpty);
+  });
 }

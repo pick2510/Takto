@@ -40,7 +40,7 @@ class _TripScreenState extends State<TripScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _trip ??= AppScope.of(context).repository.trip(widget.departure);
+    _trip ??= AppScope.of(context).repository.trip(widget.departure, at: widget.from);
   }
 
   @override
