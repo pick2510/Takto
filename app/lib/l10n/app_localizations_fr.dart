@@ -315,4 +315,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String errDownload(String detail) {
     return 'Échec du téléchargement : $detail';
   }
+
+  @override
+  String afterArrival(String time) {
+    return 'Après votre arrivée à $time';
+  }
+
+  @override
+  String get fromNow => 'Dès maintenant';
 }

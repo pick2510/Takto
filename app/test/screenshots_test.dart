@@ -95,6 +95,9 @@ final bellevueDeps = [
 ];
 
 class FakeRepository implements TransitRepository {
+  /// The start of the last departures request (null: now).
+  DateTime? lastFrom;
+
   @override
   Future<List<Stop>> around(Stop stop, {double radius = 400}) async => const [];
 
@@ -108,11 +111,15 @@ class FakeRepository implements TransitRepository {
     Duration window = const Duration(hours: 2),
     bool refresh = false,
   }) async {
-    final deps = switch (stop.ref) {
-      'ch:1:sloid:3000' => hbDeps,
-      'ch:1:sloid:91377' => bellevueDeps,
-      _ => stauffacherDeps,
-    };
+    lastFrom = from;
+    final deps = [
+      for (final d in switch (stop.ref) {
+        'ch:1:sloid:3000' => hbDeps,
+        'ch:1:sloid:91377' => bellevueDeps,
+        _ => stauffacherDeps,
+      })
+        if (from == null || !d.effective.isBefore(from)) d,
+    ];
     return DepartureBoard(
       stop: stop,
       departures: deps,
@@ -215,6 +222,7 @@ Future<Widget> app(
   Brightness brightness = Brightness.light,
   TargetPlatform? platform,
   Locale locale = const Locale('en'),
+  FakeRepository? repository,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final settings = await SettingsStore.load();
@@ -231,7 +239,7 @@ Future<Widget> app(
     settings.addRecent(s);
   }
   return AppScope(
-    repository: FakeRepository(),
+    repository: repository ?? FakeRepository(),
     settings: settings,
     packs: PackManager(store: FilePackStore(() async => Directory.systemTemp)),
     locator: () async => (47.3734, 8.5293),
@@ -360,4 +368,56 @@ void main() {
       (t) => shot(t, '${lang}_06_settings', const HomeShell(initialTab: 3), platform: ios, locale: Locale(lang)),
     );
   }
+
+  // A stop further on in the journey: its departures after you arrive there.
+  final line2 = stauffacherDeps.firstWhere((d) => d.line == '2');
+  testWidgets(
+    'after arrival',
+    (t) => shot(
+      t,
+      'ios_08_after_arrival',
+      DeparturesScreen(stop: stauffacher, now: now, after: at(8, 7)),
+      platform: ios,
+    ),
+  );
+
+  Future<FakeRepository> openTrip(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final repo = FakeRepository();
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        await app(
+          TripScreen(departure: line2, from: stauffacher, now: now),
+          repository: repo,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    return repo;
+  }
+
+  testWidgets('a later stop opens with the departures after the arrival there', (tester) async {
+    final repo = await openTrip(tester);
+    await tester.tap(find.text('Zürich, Bellevue'));
+    await tester.pumpAndSettle();
+    // Bellevue: planned 08:10, live 4 minutes late.
+    expect(repo.lastFrom, at(8, 14));
+    expect(find.text('After your arrival at 08:14'), findsOneWidget);
+
+    await tester.tap(find.text('From now'));
+    await tester.pumpAndSettle();
+    expect(repo.lastFrom, now.subtract(const Duration(minutes: 1)));
+    expect(find.textContaining('After your arrival'), findsNothing);
+  });
+
+  testWidgets('a stop already passed opens with the departures from now', (tester) async {
+    final repo = await openTrip(tester);
+    await tester.tap(find.text('Zürich, Letzigrund'));
+    await tester.pumpAndSettle();
+    expect(repo.lastFrom, now.subtract(const Duration(minutes: 1)));
+    expect(find.textContaining('After your arrival'), findsNothing);
+  });
 }

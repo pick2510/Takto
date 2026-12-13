@@ -12,9 +12,13 @@ import '../l10n/l10n.dart';
 
 /// Departure board of one stop. Live data refreshes every 30 s.
 class DeparturesScreen extends StatefulWidget {
-  const DeparturesScreen({super.key, required this.stop, this.now});
+  const DeparturesScreen({super.key, required this.stop, this.now, this.after});
 
   final Stop stop;
+
+  /// Departures from this time on instead of now: when you arrive here later
+  /// with a journey, its arrival time at this stop.
+  final DateTime? after;
 
   /// Fixed clock for tests and screenshots.
   final DateTime? now;
@@ -37,6 +41,14 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
   Timer? _tick;
 
   DateTime get _now => widget.now ?? DateTime.now();
+
+  bool _fromNow = false;
+
+  /// The arrival this board starts at, while it is still ahead; otherwise null (from now).
+  DateTime? get _after {
+    final a = widget.after;
+    return a == null || _fromNow || !a.isAfter(_now.add(const Duration(minutes: 1))) ? null : a;
+  }
 
   @override
   void didChangeDependencies() {
@@ -77,7 +89,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
     try {
       final b = await AppScope.of(context).repository.departures(
         widget.stop,
-        from: widget.now?.subtract(const Duration(minutes: 1)),
+        from: _after ?? widget.now?.subtract(const Duration(minutes: 1)),
         window: _windows[_window],
         refresh: refresh,
       );
@@ -132,7 +144,8 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
           ),
           body: RefreshIndicator.adaptive(
             onRefresh: () => _load(refresh: true),
-            child: _body(context, settings.relativeTime),
+            // After an arrival, clock times: "3'" would read as from now.
+            child: _body(context, settings.relativeTime && _after == null),
           ),
         );
       },
@@ -154,7 +167,15 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         SourceBanner(source: b.source, reason: b.onlineError),
-        if (_around.isNotEmpty) _AroundRow(stops: _around),
+        if (_after != null)
+          _ArrivalBar(
+            arrival: _after!,
+            onFromNow: () {
+              setState(() => _fromNow = true);
+              _load();
+            },
+          ),
+        if (_around.isNotEmpty) _AroundRow(stops: _around, after: _after),
         for (final s in b.situations) SituationCard(situation: s),
         if (lines.length > 1)
           SizedBox(
@@ -244,9 +265,12 @@ class _DayDivider extends StatelessWidget {
 
 /// Nearby stops as chips: tap one to see its departures instead.
 class _AroundRow extends StatelessWidget {
-  const _AroundRow({required this.stops});
+  const _AroundRow({required this.stops, this.after});
 
   final List<Stop> stops;
+
+  /// Passed on, so changing to a nearby stop keeps the arrival time.
+  final DateTime? after;
 
   @override
   Widget build(BuildContext context) {
@@ -269,10 +293,44 @@ class _AroundRow extends StatelessWidget {
                 label: Text(s.distance == null ? s.name : '${s.name} · ${formatDistance(s.distance!)}'),
                 tooltip: t.departuresFrom(s.name),
                 // Replaces this board, so going back returns to where you came from.
-                onPressed: () =>
-                    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: s))),
+                onPressed: () => Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (_) => DeparturesScreen(stop: s, after: after),
+                  ),
+                ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "After your arrival at 14:32", with a way back to the departures from now.
+class _ArrivalBar extends StatelessWidget {
+  const _ArrivalBar({required this.arrival, required this.onFromNow});
+
+  final DateTime arrival;
+  final VoidCallback onFromNow;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+      padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
+      decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          Icon(Icons.login, size: 20, color: cs.onPrimaryContainer),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              t.afterArrival(formatClock(arrival)),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onPrimaryContainer),
+            ),
+          ),
+          TextButton(onPressed: onFromNow, child: Text(t.fromNow)),
         ],
       ),
     );

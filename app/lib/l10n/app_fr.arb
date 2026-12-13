@@ -87,5 +87,7 @@
   "errUpdateCheck": "Impossible de rechercher des mises à jour ({reason}).",
   "noConnection": "pas de connexion",
   "errChecksum": "somme de contrôle incorrecte, téléchargement corrompu",
-  "errDownload": "Échec du téléchargement : {detail}"
+  "errDownload": "Échec du téléchargement : {detail}",
+  "afterArrival": "Après votre arrivée à {time}",
+  "fromNow": "Dès maintenant"
 }

@@ -621,6 +621,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download failed: {detail}'**
   String errDownload(String detail);
+
+  /// No description provided for @afterArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'After your arrival at {time}'**
+  String afterArrival(String time);
+
+  /// No description provided for @fromNow.
+  ///
+  /// In en, this message translates to:
+  /// **'From now'**
+  String get fromNow;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

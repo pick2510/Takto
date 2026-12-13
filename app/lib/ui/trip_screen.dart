@@ -8,10 +8,13 @@ import '../l10n/l10n.dart';
 
 /// All stops of one journey, drawn as a "pearl chain" like the original app.
 class TripScreen extends StatefulWidget {
-  const TripScreen({super.key, required this.departure, required this.from});
+  const TripScreen({super.key, required this.departure, required this.from, this.now});
 
   final Departure departure;
   final Stop from;
+
+  /// Fixed clock for tests and screenshots.
+  final DateTime? now;
 
   @override
   State<TripScreen> createState() => _TripScreenState();
@@ -81,8 +84,12 @@ class _TripScreenState extends State<TripScreen> {
                     last: i == trip.calls.length - 1,
                     passed: here >= 0 && i < here,
                     current: i == here,
-                    onTap: () =>
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: c.stop))),
+                    // A stop still ahead opens with the departures after you get there.
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => DeparturesScreen(stop: c.stop, now: widget.now, after: i > here ? _arrival(c) : null),
+                      ),
+                    ),
                   ),
                 const SizedBox(height: 24),
               ],
@@ -213,3 +220,6 @@ int _delay(TripCall c) {
   final planned = c.planned, est = c.estimated;
   return planned != null && est != null ? est.difference(planned).inMinutes : 0;
 }
+
+/// When the vehicle gets to [c]: the live arrival if there is one, else the timetable.
+DateTime? _arrival(TripCall c) => c.estimatedArrival ?? c.plannedArrival ?? c.estimated ?? c.planned;

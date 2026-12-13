@@ -226,5 +226,14 @@
         "type": "String"
       }
     }
+  },
+  "afterArrival": "After your arrival at {time}",
+  "fromNow": "From now",
+  "@afterArrival": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }

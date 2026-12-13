@@ -87,5 +87,7 @@
   "errUpdateCheck": "Impossibile cercare aggiornamenti ({reason}).",
   "noConnection": "nessuna connessione",
   "errChecksum": "checksum errato, download danneggiato",
-  "errDownload": "Download non riuscito: {detail}"
+  "errDownload": "Download non riuscito: {detail}",
+  "afterArrival": "Dopo il tuo arrivo alle {time}",
+  "fromNow": "Da adesso"
 }

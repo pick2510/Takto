@@ -87,5 +87,7 @@
   "errUpdateCheck": "Konnte nicht nach Updates suchen ({reason}).",
   "noConnection": "keine Verbindung",
   "errChecksum": "Prüfsumme stimmt nicht, Download beschädigt",
-  "errDownload": "Download fehlgeschlagen: {detail}"
+  "errDownload": "Download fehlgeschlagen: {detail}",
+  "afterArrival": "Nach deiner Ankunft um {time}",
+  "fromNow": "Ab jetzt"
 }
