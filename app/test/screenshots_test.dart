@@ -420,4 +420,27 @@ void main() {
     expect(repo.lastFrom, now.subtract(const Duration(minutes: 1)));
     expect(find.textContaining('After your arrival'), findsNothing);
   });
+
+  for (final (name, platform) in [('iPhone', ios), ('Android', TargetPlatform.android)]) {
+    testWidgets('$name: Cancel leaves the search for the tab before it', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(await app(const HomeShell(initialTab: 1), platform: platform));
+      });
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search').last);
+      await tester.pumpAndSettle();
+      // The keyboard is up and covers the tab bar: Cancel is the way out.
+      await tester.enterText(find.byType(EditableText), 'zür');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancel'), findsNothing);
+      // Back on Nearby, where the user came from; the search is empty again.
+      expect(find.text('Nearby').evaluate().length, greaterThan(1));
+      expect(tester.widget<EditableText>(find.byType(EditableText, skipOffstage: false)).controller.text, '');
+    });
+  }
 }

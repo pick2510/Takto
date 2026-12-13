@@ -156,9 +156,11 @@ class StopSearchField extends StatelessWidget {
     required this.autofocus,
     required this.onChanged,
     required this.onSubmitted,
+    this.focusNode,
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final bool autofocus;
   final ValueChanged<String> onChanged;
   final ValueChanged<String> onSubmitted;
@@ -168,6 +170,7 @@ class StopSearchField extends StatelessWidget {
     if (isApple(context)) {
       return CupertinoSearchTextField(
         controller: controller,
+        focusNode: focusNode,
         autofocus: autofocus,
         placeholder: t.searchHint,
         onChanged: onChanged,
@@ -182,6 +185,7 @@ class StopSearchField extends StatelessWidget {
       listenable: controller,
       builder: (context, _) => SearchBar(
         controller: controller,
+        focusNode: focusNode,
         autoFocus: autofocus,
         hintText: t.searchHint,
         elevation: const WidgetStatePropertyAll(0),

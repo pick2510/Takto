@@ -145,9 +145,19 @@ class _HomeShellState extends State<HomeShell> {
   /// once the user opens Nearby; afterwards they keep their state.
   late final Set<int> _opened = {widget.initialTab};
 
-  static const _pages = [FavoritesScreen(), NearbyScreen(), SearchScreen(), SettingsScreen()];
+  /// The tab before the current one: "Cancel" in the search goes back there.
+  late int _previous = widget.initialTab == 2 ? 0 : widget.initialTab;
+
+  late final _pages = [
+    const FavoritesScreen(),
+    const NearbyScreen(),
+    SearchScreen(onCancel: () => _select(_previous)),
+    const SettingsScreen(),
+  ];
 
   void _select(int i) => setState(() {
+    if (i != _tab) _previous = _tab;
+    if (_previous == 2) _previous = 0;
     _tab = i;
     _opened.add(i);
   });
