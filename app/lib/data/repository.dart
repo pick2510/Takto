@@ -15,6 +15,7 @@ import 'ojp_client.dart';
 import 'pack_manager.dart';
 import 'settings_store.dart';
 import '../util/text.dart';
+import '../l10n/l10n.dart';
 
 abstract class TransitRepository {
   /// [refresh] skips the cache (pull to refresh).
@@ -122,10 +123,10 @@ class DefaultRepository implements TransitRepository {
         }
         return boardWithSituations(stop, deps, r.situations.values);
       } on OjpException catch (e) {
-        onlineError = e.unauthorized ? 'API key rejected, check it in Settings' : e.message;
+        onlineError = e.unauthorized ? t.errApiKeyRejected : e.message;
       }
     } else {
-      onlineError = kIsWeb ? 'Web version: timetable only' : 'No API key set: showing the timetable';
+      onlineError = kIsWeb ? t.errWebTimetableOnly : t.errNoApiKey;
     }
     if (db == null) {
       return DepartureBoard(stop: stop, departures: const [], source: DataSource.none, onlineError: onlineError);
@@ -143,7 +144,7 @@ class DefaultRepository implements TransitRepository {
         stop: stop,
         departures: const [],
         source: DataSource.none,
-        onlineError: 'No connection, and the timetable is not downloaded',
+        onlineError: t.errNoConnectionNoPack,
       );
     }
   }

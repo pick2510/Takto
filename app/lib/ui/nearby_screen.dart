@@ -8,6 +8,7 @@ import '../data/timetable_db.dart' show distanceMetres;
 import '../models.dart';
 import 'departures_screen.dart';
 import 'widgets.dart';
+import '../l10n/l10n.dart';
 
 /// Stops around the user, as a list or on a map. Widens the search from
 /// 500 m to 3 km when nothing is close, like the original app.
@@ -41,12 +42,12 @@ class _NearbyScreenState extends State<NearbyScreen> {
 
   Future<(double, double)> _gps() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw 'Location services are turned off.';
+      throw t.locationOff;
     }
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-      throw 'Takto may not use your location. Allow it in the system settings.';
+      throw t.locationDenied;
     }
     final p = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
@@ -90,14 +91,14 @@ class _NearbyScreenState extends State<NearbyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nearby'),
+        title: Text(t.tabNearby),
         actions: [
           IconButton(
-            tooltip: _map ? 'List' : 'Map',
+            tooltip: _map ? t.list : t.map,
             icon: Icon(_map ? Icons.list : Icons.map_outlined),
             onPressed: () => setState(() => _map = !_map),
           ),
-          IconButton(tooltip: 'Locate me', icon: const Icon(Icons.my_location), onPressed: _locate),
+          IconButton(tooltip: t.locateMe, icon: const Icon(Icons.my_location), onPressed: _locate),
         ],
       ),
       body: _body(),
@@ -109,7 +110,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
       return EmptyState(
         icon: Icons.location_disabled,
         text: _error!,
-        action: FilledButton.tonal(onPressed: _locate, child: const Text('Try again')),
+        action: FilledButton.tonal(onPressed: _locate, child: Text(t.tryAgain)),
       );
     }
     final stops = _stops;
@@ -118,8 +119,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
       return EmptyState(
         icon: Icons.wrong_location_outlined,
         text:
-            'No stops within ${formatDistance(_radii.last)}.'
-            '${AppScope.of(context).repository.hasOfflineData ? '' : '\nDownload the timetable or set an API key in Settings.'}',
+            t.noStopsWithin(formatDistance(_radii.last)) +
+            (AppScope.of(context).repository.hasOfflineData ? '' : '\n${t.noStopsHint}'),
       );
     }
     if (_map) return _NearbyMap(position: _position!, stops: stops, onOpen: _open);
@@ -128,9 +129,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
         if (_radius > 0)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(
-              'Nothing within ${formatDistance(_radii.first)}; showing stops within ${formatDistance(_radii[_radius])}.',
-            ),
+            child: Text(t.widerRadius(formatDistance(_radii.first), formatDistance(_radii[_radius]))),
           ),
         for (final s in stops) StopTile(stop: s, leading: const Icon(Icons.place), onTap: () => _open(s)),
       ],
@@ -203,7 +202,7 @@ class _NearbyMap extends StatelessWidget {
             ),
           ],
         ),
-        SimpleAttributionLayer.singleLink(text: '© OpenStreetMap contributors'),
+        SimpleAttributionLayer.singleLink(text: t.osmCredit),
       ],
     );
   }

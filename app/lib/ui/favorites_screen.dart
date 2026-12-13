@@ -6,6 +6,7 @@ import '../models.dart';
 import 'departures_screen.dart';
 import 'adaptive.dart';
 import 'widgets.dart';
+import '../l10n/l10n.dart';
 
 /// Favorite stops (reorderable), each with a preview of its next departures.
 class FavoritesScreen extends StatefulWidget {
@@ -42,11 +43,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           backgroundColor: apple ? groupedBackground(context) : null,
           appBar: AppBar(
             backgroundColor: apple ? groupedBackground(context) : null,
-            title: const Text('Favorites'),
+            title: Text(t.tabFavorites),
             actions: [
               if (favs.length > 1)
                 IconButton(
-                  tooltip: _editing ? 'Done' : 'Reorder',
+                  tooltip: _editing ? t.done : t.reorder,
                   icon: Icon(_editing ? Icons.check : Icons.swap_vert),
                   onPressed: () => setState(() => _editing = !_editing),
                 ),
@@ -57,10 +58,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               if (!scope.repository.hasOfflineData) const _OfflineHint(),
               Expanded(
                 child: favs.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.star_outline,
-                        text: 'No favorite stops yet.\nOpen a stop and tap the star to add it here.',
-                      )
+                    ? EmptyState(icon: Icons.star_outline, text: t.noFavorites)
                     : _editing
                     ? ReorderableListView(
                         onReorderItem: scope.settings.reorderFavorite,
@@ -201,14 +199,9 @@ class _OfflineHint extends StatelessWidget {
       color: cs.primaryContainer,
       child: ListTile(
         leading: Icon(Icons.download_for_offline_outlined, color: cs.onPrimaryContainer),
-        title: Text(
-          kIsWeb ? 'No timetable' : 'Use Takto without a connection',
-          style: TextStyle(color: cs.onPrimaryContainer),
-        ),
+        title: Text(kIsWeb ? t.noTimetable : t.useOffline, style: TextStyle(color: cs.onPrimaryContainer)),
         subtitle: Text(
-          kIsWeb
-              ? 'The timetable could not be reached. Check your connection and reload the page.'
-              : 'Download the Swiss timetable (about 30 MB) in Settings.',
+          kIsWeb ? t.webTimetableUnreachable : t.downloadSwissTimetable,
           style: TextStyle(color: cs.onPrimaryContainer),
         ),
       ),

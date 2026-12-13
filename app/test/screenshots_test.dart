@@ -26,6 +26,7 @@ import 'package:takto/ui/nearby_screen.dart';
 import 'package:takto/ui/search_screen.dart';
 import 'package:takto/ui/trip_screen.dart';
 import 'package:takto/ui/widgets.dart';
+import 'package:takto/l10n/l10n.dart';
 
 final now = DateTime(2026, 12, 14, 8, 0, 20);
 DateTime at(int h, int m) => DateTime(2026, 12, 14, h, m);
@@ -209,7 +210,12 @@ Future<void> loadFonts() async {
   }
 }
 
-Future<Widget> app(Widget home, {Brightness brightness = Brightness.light, TargetPlatform? platform}) async {
+Future<Widget> app(
+  Widget home, {
+  Brightness brightness = Brightness.light,
+  TargetPlatform? platform,
+  Locale locale = const Locale('en'),
+}) async {
   SharedPreferences.setMockInitialValues({});
   final settings = await SettingsStore.load();
   for (final s in [stauffacher, hb, bellevue]) {
@@ -234,6 +240,13 @@ Future<Widget> app(Widget home, {Brightness brightness = Brightness.light, Targe
       theme: buildTheme(Brightness.light, platform: platform),
       darkTheme: buildTheme(Brightness.dark, platform: platform),
       themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+      locale: locale,
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) {
+        setLocalizations(AppLocalizations.of(context));
+        return child!;
+      },
       home: home,
     ),
   );
@@ -253,12 +266,13 @@ void main() {
     Widget home, {
     Brightness b = Brightness.light,
     TargetPlatform? platform,
+    Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
-      await tester.pumpWidget(await app(home, brightness: b, platform: platform));
+      await tester.pumpWidget(await app(home, brightness: b, platform: platform, locale: locale));
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();
@@ -328,4 +342,22 @@ void main() {
     'ios settings dark',
     (t) => shot(t, 'ios_07_settings_dark', const HomeShell(initialTab: 3), platform: ios, b: Brightness.dark),
   );
+
+  // The national languages: departures and settings in German, French and Italian.
+  for (final lang in ['de', 'fr', 'it']) {
+    testWidgets(
+      '$lang departures',
+      (t) => shot(
+        t,
+        '${lang}_01_departures',
+        DeparturesScreen(stop: stauffacher, now: now),
+        platform: ios,
+        locale: Locale(lang),
+      ),
+    );
+    testWidgets(
+      '$lang settings',
+      (t) => shot(t, '${lang}_06_settings', const HomeShell(initialTab: 3), platform: ios, locale: Locale(lang)),
+    );
+  }
 }

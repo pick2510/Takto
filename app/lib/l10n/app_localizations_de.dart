@@ -1,0 +1,318 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class AppLocalizationsDe extends AppLocalizations {
+  AppLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get tabFavorites => 'Favoriten';
+
+  @override
+  String get tabNearby => 'In der Nähe';
+
+  @override
+  String get tabSearch => 'Suche';
+
+  @override
+  String get tabSettings => 'Einstellungen';
+
+  @override
+  String get searchHint => 'Haltestelle suchen';
+
+  @override
+  String get clear => 'Löschen';
+
+  @override
+  String get searchIntro => 'Gib den Namen einer Haltestelle, eines Bahnhofs oder Orts ein.';
+
+  @override
+  String get recent => 'Zuletzt gesucht';
+
+  @override
+  String get noStopsFound => 'Keine Haltestellen gefunden.';
+
+  @override
+  String get done => 'Fertig';
+
+  @override
+  String get reorder => 'Sortieren';
+
+  @override
+  String get noFavorites =>
+      'Noch keine Lieblingshaltestellen.\nÖffne eine Haltestelle und tippe auf den Stern, um sie hier hinzuzufügen.';
+
+  @override
+  String get noTimetable => 'Kein Fahrplan';
+
+  @override
+  String get useOffline => 'Takto ohne Verbindung nutzen';
+
+  @override
+  String get webTimetableUnreachable =>
+      'Der Fahrplan ist nicht erreichbar. Prüfe die Verbindung und lade die Seite neu.';
+
+  @override
+  String get downloadSwissTimetable => 'Lade den Schweizer Fahrplan (rund 30 MB) in den Einstellungen herunter.';
+
+  @override
+  String get locationOff => 'Die Ortungsdienste sind ausgeschaltet.';
+
+  @override
+  String get locationDenied => 'Takto darf deinen Standort nicht verwenden. Erlaube es in den Systemeinstellungen.';
+
+  @override
+  String get list => 'Liste';
+
+  @override
+  String get map => 'Karte';
+
+  @override
+  String get locateMe => 'Mein Standort';
+
+  @override
+  String get tryAgain => 'Erneut versuchen';
+
+  @override
+  String noStopsWithin(String distance) {
+    return 'Keine Haltestellen im Umkreis von $distance.';
+  }
+
+  @override
+  String get noStopsHint => 'Lade den Fahrplan herunter oder hinterlege einen API-Schlüssel in den Einstellungen.';
+
+  @override
+  String widerRadius(String near, String far) {
+    return 'Nichts im Umkreis von $near; Haltestellen im Umkreis von $far.';
+  }
+
+  @override
+  String get osmCredit => '© OpenStreetMap-Mitwirkende';
+
+  @override
+  String get showClockTimes => 'Uhrzeit anzeigen';
+
+  @override
+  String get showMinutes => 'Minuten anzeigen';
+
+  @override
+  String get removeFavorite => 'Aus Favoriten entfernen';
+
+  @override
+  String get addFavorite => 'Zu Favoriten hinzufügen';
+
+  @override
+  String noDeparturesHours(int hours) {
+    return 'Keine Abfahrten in den nächsten $hours Stunden';
+  }
+
+  @override
+  String showNextHours(int hours) {
+    return 'Die nächsten $hours Stunden anzeigen';
+  }
+
+  @override
+  String departuresFrom(String name) {
+    return 'Abfahrten ab $name';
+  }
+
+  @override
+  String get now => 'jetzt';
+
+  @override
+  String platform(String quay) {
+    return 'Gl. $quay';
+  }
+
+  @override
+  String bay(String quay) {
+    return 'Kante $quay';
+  }
+
+  @override
+  String get cancelled => 'Fällt aus';
+
+  @override
+  String get live => 'Echtzeit';
+
+  @override
+  String get offlineNoRealtime => 'Offline-Fahrplan, keine Echtzeitdaten';
+
+  @override
+  String get noData => 'Keine Daten.';
+
+  @override
+  String get downloadOfflineInSettings => 'Lade den Offline-Fahrplan in den Einstellungen herunter.';
+
+  @override
+  String get tripUnavailable => 'Die Haltestellen dieser Fahrt sind nicht verfügbar.';
+
+  @override
+  String get sectionOffline => 'Offline-Fahrplan';
+
+  @override
+  String get sectionRealtime => 'Echtzeitdaten';
+
+  @override
+  String get onlyInApp => 'Nur in der App';
+
+  @override
+  String get webRealtimeHint => 'Die Webversion zeigt den Fahrplan. Verspätungen und Störungen gibt es nur in der App.';
+
+  @override
+  String get apiKeySetting => 'API-Schlüssel für opentransportdata.swiss';
+
+  @override
+  String get keyNotSet => 'Nicht gesetzt: nur der Offline-Fahrplan wird verwendet';
+
+  @override
+  String yourKey(String suffix) {
+    return 'Dein Schlüssel •••$suffix';
+  }
+
+  @override
+  String get builtInKey => 'Integrierter Schlüssel';
+
+  @override
+  String get sectionDisplay => 'Anzeige';
+
+  @override
+  String get showMinutesSetting => 'Minuten bis zur Abfahrt anzeigen';
+
+  @override
+  String get otherwiseClock => 'Sonst die Uhrzeit anzeigen';
+
+  @override
+  String get sectionAbout => 'Über';
+
+  @override
+  String get aboutText =>
+      'Abfahrten im Schweizer öffentlichen Verkehr. Fahrplan- und Echtzeitdaten: opentransportdata.swiss. Karten: © OpenStreetMap-Mitwirkende.';
+
+  @override
+  String get apiKey => 'API-Schlüssel';
+
+  @override
+  String get apiKeyHelp =>
+      'Erstelle einen kostenlosen Schlüssel für «OJP 2.0» auf api-manager.opentransportdata.swiss und füge ihn hier ein.';
+
+  @override
+  String get openApiManager => 'API-Manager öffnen';
+
+  @override
+  String get keyLabel => 'Schlüssel';
+
+  @override
+  String get cancel => 'Abbrechen';
+
+  @override
+  String get save => 'Speichern';
+
+  @override
+  String downloading(int percent) {
+    return 'Wird geladen… $percent %';
+  }
+
+  @override
+  String packRemote(String date) {
+    return 'Ganze Schweiz, gültig bis $date. Wird bei Bedarf vom Server gelesen.';
+  }
+
+  @override
+  String packExpired(String date) {
+    return 'Abgelaufen am $date. Bitte aktualisieren.';
+  }
+
+  @override
+  String packValid(String date) {
+    return 'Ganze Schweiz, gültig bis $date';
+  }
+
+  @override
+  String get packNotDownloaded =>
+      'Nicht heruntergeladen: wird bei Bedarf vom Server gelesen. Lade ihn herunter, um Takto ohne Verbindung zu nutzen.';
+
+  @override
+  String get packNotInstalled => 'Nicht installiert. Ohne ihn brauchen Abfahrten eine Verbindung.';
+
+  @override
+  String get download => 'Herunterladen';
+
+  @override
+  String get update => 'Aktualisieren';
+
+  @override
+  String withSize(String label, int mb) {
+    return '$label ($mb MB)';
+  }
+
+  @override
+  String get delete => 'Löschen';
+
+  @override
+  String get deleteTimetableQ => 'Offline-Fahrplan löschen?';
+
+  @override
+  String get deleteTimetableBody => 'Abfahrten werden dann nur noch mit Verbindung angezeigt.';
+
+  @override
+  String get checkForUpdate => 'Nach Update suchen';
+
+  @override
+  String get errApiKeyRejected => 'API-Schlüssel abgelehnt, prüfe ihn in den Einstellungen';
+
+  @override
+  String get errWebTimetableOnly => 'Webversion: nur Fahrplan';
+
+  @override
+  String get errNoApiKey => 'Kein API-Schlüssel: Fahrplan wird angezeigt';
+
+  @override
+  String get errNoConnectionNoPack => 'Keine Verbindung, und der Fahrplan ist nicht heruntergeladen';
+
+  @override
+  String get errTimeout => 'Der Server hat nicht rechtzeitig geantwortet';
+
+  @override
+  String errNoConnection(String detail) {
+    return 'Keine Verbindung ($detail)';
+  }
+
+  @override
+  String get errTooManyRequests => 'Zu viele Anfragen, versuche es in einer Minute erneut';
+
+  @override
+  String errServer(int code) {
+    return 'Serverfehler $code';
+  }
+
+  @override
+  String errUnreadable(String detail) {
+    return 'Unlesbare Antwort: $detail';
+  }
+
+  @override
+  String errPackUnreadable(String detail) {
+    return 'Der installierte Fahrplan ist nicht lesbar: $detail';
+  }
+
+  @override
+  String errUpdateCheck(String reason) {
+    return 'Konnte nicht nach Updates suchen ($reason).';
+  }
+
+  @override
+  String get noConnection => 'keine Verbindung';
+
+  @override
+  String get errChecksum => 'Prüfsumme stimmt nicht, Download beschädigt';
+
+  @override
+  String errDownload(String detail) {
+    return 'Download fehlgeschlagen: $detail';
+  }
+}

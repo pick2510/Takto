@@ -11,6 +11,8 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoTextField;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 export 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 /// iPhone (and iPad, Mac): the controls look like iOS. Android and the web on
@@ -152,7 +154,7 @@ class StopSearchField extends StatelessWidget {
       return CupertinoSearchTextField(
         controller: controller,
         autofocus: autofocus,
-        placeholder: 'Search a stop',
+        placeholder: t.searchHint,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         onSuffixTap: () {
@@ -166,14 +168,14 @@ class StopSearchField extends StatelessWidget {
       builder: (context, _) => SearchBar(
         controller: controller,
         autoFocus: autofocus,
-        hintText: 'Search a stop',
+        hintText: t.searchHint,
         elevation: const WidgetStatePropertyAll(0),
         leading: const Icon(Icons.search),
         trailing: [
           if (controller.text.trim().isNotEmpty)
             IconButton(
               icon: const Icon(Icons.close),
-              tooltip: 'Clear',
+              tooltip: t.clear,
               onPressed: () {
                 controller.clear();
                 onChanged('');

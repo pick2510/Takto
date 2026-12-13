@@ -9,6 +9,8 @@ It shows departures for any stop in Switzerland:
   of opentransportdata.swiss.
 * **Offline** otherwise: the complete Swiss timetable (about 30 MB download, 94 MB on the
   device) is downloaded once and updated automatically.
+* **In four languages:** German, French, Italian and English, following the phone's language.
+  Texts live in `app/lib/l10n/app_*.arb`; service alerts come from the API in the same language.
 
 ![Departures](docs/screenshots/01_departures.png)
 

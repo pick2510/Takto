@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 
 import 'store/pack_store.dart';
 import 'timetable_db.dart';
+import '../l10n/l10n.dart';
 
 /// Where the manifest written by the pipeline is hosted.
 /// Override at build time: `--dart-define=PACK_MANIFEST_URL=https://...`.
@@ -129,7 +130,7 @@ class PackManager extends ChangeNotifier {
       _db = await _store.open();
       if (_db != null) _state = PackState.installed;
     } catch (e) {
-      _error = 'Installed timetable is unreadable: $e';
+      _error = t.errPackUnreadable('$e');
       _state = PackState.error;
     }
     // Without a download, connect to the server copy in the background.
@@ -147,7 +148,7 @@ class PackManager extends ChangeNotifier {
       _available = packs.firstOrNull;
       _error = null;
     } catch (e) {
-      _error = 'Could not check for updates (${e is PackException ? e.message : 'no connection'}).';
+      _error = t.errUpdateCheck(e is PackException ? e.message : t.noConnection);
     }
     notifyListeners();
     return _available;
@@ -184,7 +185,7 @@ class PackManager extends ChangeNotifier {
       );
       hasher.close();
       if (digestSink.value.toString() != info.sha256) {
-        throw const PackException('checksum mismatch, download corrupted');
+        throw PackException(t.errChecksum);
       }
       await _db?.close();
       _db = null;
@@ -194,7 +195,7 @@ class PackManager extends ChangeNotifier {
       _progress = 1;
     } catch (e) {
       await _store.discard();
-      _error = 'Download failed: $e';
+      _error = t.errDownload('$e');
       if (_db == null) {
         try {
           _db = await _store.open();

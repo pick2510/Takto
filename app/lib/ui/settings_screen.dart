@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app.dart';
 import '../data/pack_manager.dart';
 import 'adaptive.dart';
+import '../l10n/l10n.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -16,7 +18,7 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       // iOS settings: grey background with white rounded groups.
       backgroundColor: apple ? groupedBackground(context) : null,
-      appBar: AppBar(title: const Text('Settings'), backgroundColor: apple ? groupedBackground(context) : null),
+      appBar: AppBar(title: Text(t.tabSettings), backgroundColor: apple ? groupedBackground(context) : null),
       body: ListenableBuilder(
         listenable: Listenable.merge([scope.settings, scope.packs]),
         builder: (context, _) {
@@ -24,28 +26,28 @@ class SettingsScreen extends StatelessWidget {
           return ListView(
             children: [
               SettingsSection(
-                title: 'Offline timetable',
+                title: t.sectionOffline,
                 children: [_PackCard(packs: scope.packs, framed: !apple)],
               ),
               SettingsSection(
-                title: 'Real-time data',
+                title: t.sectionRealtime,
                 children: [
                   if (kIsWeb)
-                    const ListTile(
-                      leading: Icon(Icons.phone_iphone),
-                      title: Text('Only in the app'),
-                      subtitle: Text('The web version shows the timetable. Delays and disruptions need the app.'),
+                    ListTile(
+                      leading: const Icon(Icons.phone_iphone),
+                      title: Text(t.onlyInApp),
+                      subtitle: Text(t.webRealtimeHint),
                     )
                   else
                     ListTile(
                       leading: const Icon(Icons.key_outlined),
-                      title: const Text('opentransportdata.swiss API key'),
+                      title: Text(t.apiKeySetting),
                       subtitle: Text(
                         s.ojpToken.isEmpty
-                            ? 'Not set: only the offline timetable is used'
+                            ? t.keyNotSet
                             : s.hasOwnToken
-                            ? 'Your key •••${s.ojpToken.substring(s.ojpToken.length - 4)}'
-                            : 'Built-in key',
+                            ? t.yourKey(s.ojpToken.substring(s.ojpToken.length - 4))
+                            : t.builtInKey,
                       ),
                       trailing: chevron(context),
                       onTap: () => _editToken(context),
@@ -53,27 +55,24 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
               SettingsSection(
-                title: 'Display',
+                title: t.sectionDisplay,
                 children: [
                   SwitchListTile.adaptive(
                     secondary: const Icon(Icons.timer_outlined),
-                    title: const Text('Show minutes until departure'),
-                    subtitle: const Text('Otherwise show clock times'),
+                    title: Text(t.showMinutesSetting),
+                    subtitle: Text(t.otherwiseClock),
                     value: s.relativeTime,
                     onChanged: (v) => s.relativeTime = v,
                   ),
                 ],
               ),
-              const SettingsSection(
-                title: 'About',
+              SettingsSection(
+                title: t.sectionAbout,
                 children: [
                   ListTile(
-                    leading: Icon(Icons.info_outline),
-                    title: Text('Takto'),
-                    subtitle: Text(
-                      'Departures for Swiss public transport. Timetable and real-time data: opentransportdata.swiss. '
-                      'Maps: © OpenStreetMap contributors.',
-                    ),
+                    leading: const Icon(Icons.info_outline),
+                    title: const Text('Takto'),
+                    subtitle: Text(t.aboutText),
                   ),
                 ],
               ),
@@ -90,30 +89,30 @@ class SettingsScreen extends StatelessWidget {
     final controller = TextEditingController(text: settings.hasOwnToken ? settings.ojpToken : '');
     final result = await showAppDialog<String>(
       context,
-      title: 'API key',
+      title: t.apiKey,
       content: (c) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Create a free key for "OJP 2.0" at api-manager.opentransportdata.swiss and paste it here.'),
+          Text(t.apiKeyHelp),
           dialogLink(
             c,
-            label: 'Open the API manager',
+            label: t.openApiManager,
             onPressed: () => launchUrl(Uri.parse('https://api-manager.opentransportdata.swiss/')),
           ),
-          dialogTextField(c, controller: controller, label: 'Key', obscure: true),
+          dialogTextField(c, controller: controller, label: t.keyLabel, obscure: true),
         ],
       ),
       actions: (c) => [
-        dialogAction(c, label: 'Cancel', onPressed: () => Navigator.pop(c)),
-        dialogAction(c, label: 'Save', primary: true, onPressed: () => Navigator.pop(c, controller.text)),
+        dialogAction(c, label: t.cancel, onPressed: () => Navigator.pop(c)),
+        dialogAction(c, label: t.save, primary: true, onPressed: () => Navigator.pop(c, controller.text)),
       ],
     );
     if (result != null) settings.ojpToken = result;
   }
 }
 
-String _date(DateTime d) => '${d.day}.${d.month}.${d.year}';
+String _date(DateTime d) => DateFormat.yMd(t.localeName).format(d);
 
 class _PackCard extends StatelessWidget {
   const _PackCard({required this.packs, this.framed = true});
@@ -132,17 +131,15 @@ class _PackCard extends StatelessWidget {
     final expired = db != null && !db.covers(now);
     final String status;
     if (packs.state == PackState.downloading) {
-      status = 'Downloading… ${(packs.progress * 100).round()} %';
+      status = t.downloading((packs.progress * 100).round());
     } else if (db != null && !packs.canDownload) {
-      status = 'All of Switzerland, valid until ${_date(db.feedEnd)}. Read from the server as needed.';
+      status = t.packRemote(_date(db.feedEnd));
     } else if (db != null) {
-      status = expired
-          ? 'Expired on ${_date(db.feedEnd)}. Please update.'
-          : 'All of Switzerland, valid until ${_date(db.feedEnd)}';
+      status = expired ? t.packExpired(_date(db.feedEnd)) : t.packValid(_date(db.feedEnd));
     } else if (packs.usingRemote) {
-      status = 'Not downloaded: read from the server as needed. Download it to use Takto without a connection.';
+      status = t.packNotDownloaded;
     } else {
-      status = 'Not installed. Without it, departures need a connection.';
+      status = t.packNotInstalled;
     }
 
     final body = Padding(
@@ -181,26 +178,26 @@ class _PackCard extends StatelessWidget {
                   FilledButton.icon(
                     icon: const Icon(Icons.download),
                     label: Text(
-                      db == null
-                          ? 'Download${avail != null ? ' (${(avail.size / 1e6).round()} MB)' : ''}'
-                          : 'Update${avail != null ? ' (${(avail.size / 1e6).round()} MB)' : ''}',
+                      avail == null
+                          ? (db == null ? t.download : t.update)
+                          : t.withSize(db == null ? t.download : t.update, (avail.size / 1e6).round()),
                     ),
                     onPressed: packs.install,
                   ),
                 if (db != null && packs.state != PackState.downloading)
                   OutlinedButton.icon(
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete'),
+                    label: Text(t.delete),
                     onPressed: () async {
                       final ok = await showAppDialog<bool>(
                         context,
-                        title: 'Delete the offline timetable?',
-                        content: (c) => const Text('Departures will then only be shown with a connection.'),
+                        title: t.deleteTimetableQ,
+                        content: (c) => Text(t.deleteTimetableBody),
                         actions: (c) => [
-                          dialogAction(c, label: 'Cancel', onPressed: () => Navigator.pop(c, false)),
+                          dialogAction(c, label: t.cancel, onPressed: () => Navigator.pop(c, false)),
                           dialogAction(
                             c,
-                            label: 'Delete',
+                            label: t.delete,
                             primary: true,
                             destructive: true,
                             onPressed: () => Navigator.pop(c, true),
@@ -211,7 +208,7 @@ class _PackCard extends StatelessWidget {
                     },
                   ),
                 if (db != null && packs.state != PackState.downloading)
-                  TextButton(onPressed: packs.checkForUpdate, child: const Text('Check for update')),
+                  TextButton(onPressed: packs.checkForUpdate, child: Text(t.checkForUpdate)),
               ],
             ),
           ],

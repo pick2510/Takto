@@ -1,0 +1,660 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_it.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('de'), Locale('en'), Locale('fr'), Locale('it')];
+
+  /// No description provided for @tabFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get tabFavorites;
+
+  /// No description provided for @tabNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby'**
+  String get tabNearby;
+
+  /// No description provided for @tabSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get tabSearch;
+
+  /// No description provided for @tabSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get tabSettings;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a stop'**
+  String get searchHint;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clear;
+
+  /// No description provided for @searchIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the name of a stop, station or place.'**
+  String get searchIntro;
+
+  /// No description provided for @recent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recent;
+
+  /// No description provided for @noStopsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No stops found.'**
+  String get noStopsFound;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @reorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder'**
+  String get reorder;
+
+  /// No description provided for @noFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorite stops yet.\nOpen a stop and tap the star to add it here.'**
+  String get noFavorites;
+
+  /// No description provided for @noTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'No timetable'**
+  String get noTimetable;
+
+  /// No description provided for @useOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Takto without a connection'**
+  String get useOffline;
+
+  /// No description provided for @webTimetableUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The timetable could not be reached. Check your connection and reload the page.'**
+  String get webTimetableUnreachable;
+
+  /// No description provided for @downloadSwissTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the Swiss timetable (about 30 MB) in Settings.'**
+  String get downloadSwissTimetable;
+
+  /// No description provided for @locationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location services are turned off.'**
+  String get locationOff;
+
+  /// No description provided for @locationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Takto may not use your location. Allow it in the system settings.'**
+  String get locationDenied;
+
+  /// No description provided for @list.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get list;
+
+  /// No description provided for @map.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get map;
+
+  /// No description provided for @locateMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate me'**
+  String get locateMe;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @noStopsWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'No stops within {distance}.'**
+  String noStopsWithin(String distance);
+
+  /// No description provided for @noStopsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the timetable or set an API key in Settings.'**
+  String get noStopsHint;
+
+  /// No description provided for @widerRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing within {near}; showing stops within {far}.'**
+  String widerRadius(String near, String far);
+
+  /// No description provided for @osmCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenStreetMap contributors'**
+  String get osmCredit;
+
+  /// No description provided for @showClockTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Show clock times'**
+  String get showClockTimes;
+
+  /// No description provided for @showMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Show minutes'**
+  String get showMinutes;
+
+  /// No description provided for @removeFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get removeFavorite;
+
+  /// No description provided for @addFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get addFavorite;
+
+  /// No description provided for @noDeparturesHours.
+  ///
+  /// In en, this message translates to:
+  /// **'No departures in the next {hours} hours'**
+  String noDeparturesHours(int hours);
+
+  /// No description provided for @showNextHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the next {hours} hours'**
+  String showNextHours(int hours);
+
+  /// No description provided for @departuresFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Departures from {name}'**
+  String departuresFrom(String name);
+
+  /// No description provided for @now.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get now;
+
+  /// No description provided for @platform.
+  ///
+  /// In en, this message translates to:
+  /// **'Pl. {quay}'**
+  String platform(String quay);
+
+  /// No description provided for @bay.
+  ///
+  /// In en, this message translates to:
+  /// **'Bay {quay}'**
+  String bay(String quay);
+
+  /// No description provided for @cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get cancelled;
+
+  /// No description provided for @live.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get live;
+
+  /// No description provided for @offlineNoRealtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline timetable, no real-time data'**
+  String get offlineNoRealtime;
+
+  /// No description provided for @noData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data.'**
+  String get noData;
+
+  /// No description provided for @downloadOfflineInSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the offline timetable in Settings.'**
+  String get downloadOfflineInSettings;
+
+  /// No description provided for @tripUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The stops of this journey are not available.'**
+  String get tripUnavailable;
+
+  /// No description provided for @sectionOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline timetable'**
+  String get sectionOffline;
+
+  /// No description provided for @sectionRealtime.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-time data'**
+  String get sectionRealtime;
+
+  /// No description provided for @onlyInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only in the app'**
+  String get onlyInApp;
+
+  /// No description provided for @webRealtimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The web version shows the timetable. Delays and disruptions need the app.'**
+  String get webRealtimeHint;
+
+  /// No description provided for @apiKeySetting.
+  ///
+  /// In en, this message translates to:
+  /// **'opentransportdata.swiss API key'**
+  String get apiKeySetting;
+
+  /// No description provided for @keyNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set: only the offline timetable is used'**
+  String get keyNotSet;
+
+  /// No description provided for @yourKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Your key •••{suffix}'**
+  String yourKey(String suffix);
+
+  /// No description provided for @builtInKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in key'**
+  String get builtInKey;
+
+  /// No description provided for @sectionDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get sectionDisplay;
+
+  /// No description provided for @showMinutesSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Show minutes until departure'**
+  String get showMinutesSetting;
+
+  /// No description provided for @otherwiseClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Otherwise show clock times'**
+  String get otherwiseClock;
+
+  /// No description provided for @sectionAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get sectionAbout;
+
+  /// No description provided for @aboutText.
+  ///
+  /// In en, this message translates to:
+  /// **'Departures for Swiss public transport. Timetable and real-time data: opentransportdata.swiss. Maps: © OpenStreetMap contributors.'**
+  String get aboutText;
+
+  /// No description provided for @apiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get apiKey;
+
+  /// No description provided for @apiKeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a free key for “OJP 2.0” at api-manager.opentransportdata.swiss and paste it here.'**
+  String get apiKeyHelp;
+
+  /// No description provided for @openApiManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the API manager'**
+  String get openApiManager;
+
+  /// No description provided for @keyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get keyLabel;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent} %'**
+  String downloading(int percent);
+
+  /// No description provided for @packRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'All of Switzerland, valid until {date}. Read from the server as needed.'**
+  String packRemote(String date);
+
+  /// No description provided for @packExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired on {date}. Please update.'**
+  String packExpired(String date);
+
+  /// No description provided for @packValid.
+  ///
+  /// In en, this message translates to:
+  /// **'All of Switzerland, valid until {date}'**
+  String packValid(String date);
+
+  /// No description provided for @packNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded: read from the server as needed. Download it to use Takto without a connection.'**
+  String get packNotDownloaded;
+
+  /// No description provided for @packNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed. Without it, departures need a connection.'**
+  String get packNotInstalled;
+
+  /// No description provided for @download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
+
+  /// No description provided for @update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get update;
+
+  /// No description provided for @withSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} ({mb} MB)'**
+  String withSize(String label, int mb);
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @deleteTimetableQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the offline timetable?'**
+  String get deleteTimetableQ;
+
+  /// No description provided for @deleteTimetableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Departures will then only be shown with a connection.'**
+  String get deleteTimetableBody;
+
+  /// No description provided for @checkForUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for update'**
+  String get checkForUpdate;
+
+  /// No description provided for @errApiKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'API key rejected, check it in Settings'**
+  String get errApiKeyRejected;
+
+  /// No description provided for @errWebTimetableOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Web version: timetable only'**
+  String get errWebTimetableOnly;
+
+  /// No description provided for @errNoApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'No API key set: showing the timetable'**
+  String get errNoApiKey;
+
+  /// No description provided for @errNoConnectionNoPack.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection, and the timetable is not downloaded'**
+  String get errNoConnectionNoPack;
+
+  /// No description provided for @errTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer in time'**
+  String get errTimeout;
+
+  /// No description provided for @errNoConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection ({detail})'**
+  String errNoConnection(String detail);
+
+  /// No description provided for @errTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests, try again in a minute'**
+  String get errTooManyRequests;
+
+  /// No description provided for @errServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server error {code}'**
+  String errServer(int code);
+
+  /// No description provided for @errUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreadable answer: {detail}'**
+  String errUnreadable(String detail);
+
+  /// No description provided for @errPackUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed timetable is unreadable: {detail}'**
+  String errPackUnreadable(String detail);
+
+  /// No description provided for @errUpdateCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates ({reason}).'**
+  String errUpdateCheck(String reason);
+
+  /// No description provided for @noConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'no connection'**
+  String get noConnection;
+
+  /// No description provided for @errChecksum.
+  ///
+  /// In en, this message translates to:
+  /// **'checksum mismatch, download corrupted'**
+  String get errChecksum;
+
+  /// No description provided for @errDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed: {detail}'**
+  String errDownload(String detail);
+}
+
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>['de', 'en', 'fr', 'it'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'it':
+      return AppLocalizationsIt();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

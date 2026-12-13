@@ -4,6 +4,7 @@ import '../app.dart';
 import '../models.dart';
 import 'departures_screen.dart';
 import 'widgets.dart';
+import '../l10n/l10n.dart';
 
 /// All stops of one journey, drawn as a "pearl chain" like the original app.
 class TripScreen extends StatefulWidget {
@@ -55,11 +56,11 @@ class _TripScreenState extends State<TripScreen> {
         builder: (context, snap) {
           if (snap.hasError) return EmptyState(icon: Icons.error_outline, text: '${snap.error}');
           if (!snap.hasData) return const Center(child: CircularProgressIndicator.adaptive());
-          final t = snap.data!;
-          if (t.calls.isEmpty) {
-            return const EmptyState(icon: Icons.route, text: 'The stops of this journey are not available.');
+          final trip = snap.data!;
+          if (trip.calls.isEmpty) {
+            return EmptyState(icon: Icons.route, text: t.tripUnavailable);
           }
-          final here = t.calls.indexWhere((c) => c.stop.ref == widget.from.ref || c.stop.name == widget.from.name);
+          final here = trip.calls.indexWhere((c) => c.stop.ref == widget.from.ref || c.stop.name == widget.from.name);
           if (here > 0) _scrollToCurrent();
           // A journey has at most a few dozen stops: build them all, so the
           // current one can be scrolled to.
@@ -67,16 +68,17 @@ class _TripScreenState extends State<TripScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SourceBanner(source: t.source),
-                for (final s in t.situations) SituationCard(situation: s),
-                for (final (i, c) in t.calls.indexed)
+                SourceBanner(source: trip.source),
+                for (final s in trip.situations) SituationCard(situation: s),
+                for (final (i, c) in trip.calls.indexed)
                   _PearlRow(
+                    mode: widget.departure.mode,
                     // The delay only where it changes (and where you are), not on every stop.
-                    showDelay: i == 0 || i == here || _delay(c) != _delay(t.calls[i - 1]),
+                    showDelay: i == 0 || i == here || _delay(c) != _delay(trip.calls[i - 1]),
                     key: i == here ? _currentKey : null,
                     call: c,
                     first: i == 0,
-                    last: i == t.calls.length - 1,
+                    last: i == trip.calls.length - 1,
                     passed: here >= 0 && i < here,
                     current: i == here,
                     onTap: () =>
@@ -96,6 +98,7 @@ class _PearlRow extends StatelessWidget {
   const _PearlRow({
     super.key,
     required this.call,
+    required this.mode,
     required this.first,
     required this.last,
     required this.passed,
@@ -105,6 +108,9 @@ class _PearlRow extends StatelessWidget {
   });
 
   final TripCall call;
+
+  /// Of the vehicle: trains stop at a platform, trams and buses at a bay.
+  final TransportMode mode;
   final bool showDelay;
   final bool first, last, passed, current;
   final VoidCallback? onTap;
@@ -190,7 +196,7 @@ class _PearlRow extends StatelessWidget {
                       ),
                     ),
                     if (call.quay != null)
-                      Text('Pl. ${call.quay}', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                      Text(quayLabel(mode, call.quay!), style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   ],
                 ),
               ),

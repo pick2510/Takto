@@ -7,6 +7,7 @@ import '../models.dart';
 import 'adaptive.dart';
 import 'departures_screen.dart';
 import 'widgets.dart';
+import '../l10n/l10n.dart';
 
 /// Stop search with autocomplete; shows recently viewed stops when empty.
 class SearchScreen extends StatefulWidget {
@@ -84,7 +85,7 @@ class _SearchScreenState extends State<SearchScreen> {
               builder: (context, _) {
                 final recents = settings.recents;
                 if (recents.isEmpty) {
-                  return const EmptyState(icon: Icons.search, text: 'Type the name of a stop, station or place.');
+                  return EmptyState(icon: Icons.search, text: t.searchIntro);
                 }
                 return ListView(
                   children: [
@@ -92,8 +93,8 @@ class _SearchScreenState extends State<SearchScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
                       child: Row(
                         children: [
-                          Expanded(child: Text('Recent', style: Theme.of(context).textTheme.titleSmall)),
-                          TextButton(onPressed: settings.clearRecents, child: const Text('Clear')),
+                          Expanded(child: Text(t.recent, style: Theme.of(context).textTheme.titleSmall)),
+                          TextButton(onPressed: settings.clearRecents, child: Text(t.clear)),
                         ],
                       ),
                     ),
@@ -108,7 +109,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 if (_searching) const LoadingHint(),
                 Expanded(
                   child: _results.isEmpty && !_searching
-                      ? const EmptyState(icon: Icons.search_off, text: 'No stops found.')
+                      ? EmptyState(icon: Icons.search_off, text: t.noStopsFound)
                       : ListView(
                           children: [for (final s in _results) StopTile(stop: s, onTap: () => _open(s))],
                         ),

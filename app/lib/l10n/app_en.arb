@@ -1,0 +1,230 @@
+{
+  "@@locale": "en",
+  "tabFavorites": "Favorites",
+  "tabNearby": "Nearby",
+  "tabSearch": "Search",
+  "tabSettings": "Settings",
+  "searchHint": "Search a stop",
+  "clear": "Clear",
+  "searchIntro": "Type the name of a stop, station or place.",
+  "recent": "Recent",
+  "noStopsFound": "No stops found.",
+  "done": "Done",
+  "reorder": "Reorder",
+  "noFavorites": "No favorite stops yet.\nOpen a stop and tap the star to add it here.",
+  "noTimetable": "No timetable",
+  "useOffline": "Use Takto without a connection",
+  "webTimetableUnreachable": "The timetable could not be reached. Check your connection and reload the page.",
+  "downloadSwissTimetable": "Download the Swiss timetable (about 30 MB) in Settings.",
+  "locationOff": "Location services are turned off.",
+  "locationDenied": "Takto may not use your location. Allow it in the system settings.",
+  "list": "List",
+  "map": "Map",
+  "locateMe": "Locate me",
+  "tryAgain": "Try again",
+  "noStopsWithin": "No stops within {distance}.",
+  "@noStopsWithin": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "noStopsHint": "Download the timetable or set an API key in Settings.",
+  "widerRadius": "Nothing within {near}; showing stops within {far}.",
+  "@widerRadius": {
+    "placeholders": {
+      "near": {
+        "type": "String"
+      },
+      "far": {
+        "type": "String"
+      }
+    }
+  },
+  "osmCredit": "© OpenStreetMap contributors",
+  "showClockTimes": "Show clock times",
+  "showMinutes": "Show minutes",
+  "removeFavorite": "Remove from favorites",
+  "addFavorite": "Add to favorites",
+  "noDeparturesHours": "No departures in the next {hours} hours",
+  "@noDeparturesHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "showNextHours": "Show the next {hours} hours",
+  "@showNextHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "departuresFrom": "Departures from {name}",
+  "@departuresFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "now": "now",
+  "platform": "Pl. {quay}",
+  "@platform": {
+    "placeholders": {
+      "quay": {
+        "type": "String"
+      }
+    }
+  },
+  "bay": "Bay {quay}",
+  "@bay": {
+    "placeholders": {
+      "quay": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelled": "Cancelled",
+  "live": "Live",
+  "offlineNoRealtime": "Offline timetable, no real-time data",
+  "noData": "No data.",
+  "downloadOfflineInSettings": "Download the offline timetable in Settings.",
+  "tripUnavailable": "The stops of this journey are not available.",
+  "sectionOffline": "Offline timetable",
+  "sectionRealtime": "Real-time data",
+  "onlyInApp": "Only in the app",
+  "webRealtimeHint": "The web version shows the timetable. Delays and disruptions need the app.",
+  "apiKeySetting": "opentransportdata.swiss API key",
+  "keyNotSet": "Not set: only the offline timetable is used",
+  "yourKey": "Your key •••{suffix}",
+  "@yourKey": {
+    "placeholders": {
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "builtInKey": "Built-in key",
+  "sectionDisplay": "Display",
+  "showMinutesSetting": "Show minutes until departure",
+  "otherwiseClock": "Otherwise show clock times",
+  "sectionAbout": "About",
+  "aboutText": "Departures for Swiss public transport. Timetable and real-time data: opentransportdata.swiss. Maps: © OpenStreetMap contributors.",
+  "apiKey": "API key",
+  "apiKeyHelp": "Create a free key for “OJP 2.0” at api-manager.opentransportdata.swiss and paste it here.",
+  "openApiManager": "Open the API manager",
+  "keyLabel": "Key",
+  "cancel": "Cancel",
+  "save": "Save",
+  "downloading": "Downloading… {percent} %",
+  "@downloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "packRemote": "All of Switzerland, valid until {date}. Read from the server as needed.",
+  "@packRemote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "packExpired": "Expired on {date}. Please update.",
+  "@packExpired": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "packValid": "All of Switzerland, valid until {date}",
+  "@packValid": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "packNotDownloaded": "Not downloaded: read from the server as needed. Download it to use Takto without a connection.",
+  "packNotInstalled": "Not installed. Without it, departures need a connection.",
+  "download": "Download",
+  "update": "Update",
+  "withSize": "{label} ({mb} MB)",
+  "@withSize": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "mb": {
+        "type": "int"
+      }
+    }
+  },
+  "delete": "Delete",
+  "deleteTimetableQ": "Delete the offline timetable?",
+  "deleteTimetableBody": "Departures will then only be shown with a connection.",
+  "checkForUpdate": "Check for update",
+  "errApiKeyRejected": "API key rejected, check it in Settings",
+  "errWebTimetableOnly": "Web version: timetable only",
+  "errNoApiKey": "No API key set: showing the timetable",
+  "errNoConnectionNoPack": "No connection, and the timetable is not downloaded",
+  "errTimeout": "The server did not answer in time",
+  "errNoConnection": "No connection ({detail})",
+  "@errNoConnection": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errTooManyRequests": "Too many requests, try again in a minute",
+  "errServer": "Server error {code}",
+  "@errServer": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "errUnreadable": "Unreadable answer: {detail}",
+  "@errUnreadable": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errPackUnreadable": "Installed timetable is unreadable: {detail}",
+  "@errPackUnreadable": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errUpdateCheck": "Could not check for updates ({reason}).",
+  "@errUpdateCheck": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "noConnection": "no connection",
+  "errChecksum": "checksum mismatch, download corrupted",
+  "errDownload": "Download failed: {detail}",
+  "@errDownload": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  }
+}

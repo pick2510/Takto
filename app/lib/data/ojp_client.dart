@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
 import '../models.dart';
+import '../l10n/l10n.dart';
 
 class OjpException implements Exception {
   OjpException(this.message, {this.statusCode});
@@ -30,14 +31,17 @@ class OjpClient {
     http.Client? httpClient,
     this.endpoint = 'https://api.opentransportdata.swiss/ojp20',
     this.requestorRef = 'Takto_prod',
-    this.language = 'de',
+    this.languageOverride,
     this.timeout = const Duration(seconds: 10),
   }) : _http = httpClient ?? http.Client();
 
   final String token;
   final String endpoint;
   final String requestorRef;
-  final String language;
+
+  /// Language of service alerts and names; by default the app's current language.
+  final String? languageOverride;
+  String get language => languageOverride ?? t.localeName;
   final Duration timeout;
   final http.Client _http;
   int _messageCounter = 0;
@@ -131,22 +135,22 @@ $body
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw OjpException('The server did not answer in time');
+      throw OjpException(t.errTimeout);
     } catch (e) {
-      throw OjpException('No connection ($e)');
+      throw OjpException(t.errNoConnection('$e'));
     }
     if (res.statusCode == 429) {
-      throw OjpException('Too many requests, try again in a minute', statusCode: 429);
+      throw OjpException(t.errTooManyRequests, statusCode: 429);
     }
     if (res.statusCode != 200) {
-      throw OjpException('Server error ${res.statusCode}', statusCode: res.statusCode);
+      throw OjpException(t.errServer(res.statusCode), statusCode: res.statusCode);
     }
     try {
       // The server sends "application/xml" without a charset, which package:http
       // would read as Latin-1. XML defaults to UTF-8, and OJP sends UTF-8.
       return XmlDocument.parse(utf8.decode(res.bodyBytes, allowMalformed: true));
     } on XmlException catch (e) {
-      throw OjpException('Unreadable answer: ${e.message}');
+      throw OjpException(t.errUnreadable(e.message));
     }
   }
 }

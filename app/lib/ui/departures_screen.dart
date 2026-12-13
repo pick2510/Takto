@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
 
 import '../app.dart';
 import '../models.dart';
 import 'trip_screen.dart';
 import 'adaptive.dart';
 import 'widgets.dart';
+import '../l10n/l10n.dart';
 
 /// Departure board of one stop. Live data refreshes every 30 s.
 class DeparturesScreen extends StatefulWidget {
@@ -117,12 +119,12 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
             title: Text(widget.stop.name),
             actions: [
               IconButton(
-                tooltip: settings.relativeTime ? 'Show clock times' : 'Show minutes',
+                tooltip: settings.relativeTime ? t.showClockTimes : t.showMinutes,
                 icon: Icon(settings.relativeTime ? Icons.schedule : Icons.timer_outlined),
                 onPressed: () => settings.relativeTime = !settings.relativeTime,
               ),
               IconButton(
-                tooltip: fav ? 'Remove from favorites' : 'Add to favorites',
+                tooltip: fav ? t.removeFavorite : t.addFavorite,
                 icon: Icon(fav ? Icons.star : Icons.star_outline),
                 onPressed: () => settings.toggleFavorite(widget.stop),
               ),
@@ -185,7 +187,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
         if (deps.isEmpty && b.source != DataSource.none)
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('No departures in the next $hours hours', textAlign: TextAlign.center),
+            child: Text(t.noDeparturesHours(hours), textAlign: TextAlign.center),
           ),
         for (final (i, d) in deps.indexed) ...[
           if (i > 0 && !_sameDay(deps[i - 1].planned, d.planned)) _DayDivider(day: d.planned),
@@ -207,7 +209,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
             padding: const EdgeInsets.all(16),
             child: OutlinedButton.icon(
               icon: const Icon(Icons.expand_more),
-              label: Text('Show the next ${_windows[_window + 1].inHours} hours'),
+              label: Text(t.showNextHours(_windows[_window + 1].inHours)),
               onPressed: () {
                 setState(() => _window++);
                 _load();
@@ -229,11 +231,11 @@ class _DayDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Text(
-        '${names[day.weekday - 1]}, ${day.day}.${day.month}.',
+        // "Samstag, 13. Dezember", "samedi 13 décembre", "sabato 13 dicembre", "Saturday, December 13"
+        DateFormat.MMMMEEEEd(t.localeName).format(day),
         style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
       ),
     );
@@ -265,7 +267,7 @@ class _AroundRow extends StatelessWidget {
               child: ActionChip(
                 visualDensity: VisualDensity.compact,
                 label: Text(s.distance == null ? s.name : '${s.name} · ${formatDistance(s.distance!)}'),
-                tooltip: 'Departures from ${s.name}',
+                tooltip: t.departuresFrom(s.name),
                 // Replaces this board, so going back returns to where you came from.
                 onPressed: () =>
                     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: s))),

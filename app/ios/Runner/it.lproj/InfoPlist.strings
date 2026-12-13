@@ -1,0 +1,3 @@
+/* Location permission texts in it; English defaults are in Info.plist. */
+"NSLocationWhenInUseUsageDescription" = "Takto mostra le fermate vicino a te.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Takto mostra le fermate vicino a te. La posizione viene usata solo mentre l’app è aperta.";

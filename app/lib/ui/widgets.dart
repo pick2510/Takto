@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import 'adaptive.dart';
+import '../l10n/l10n.dart';
 
 // ---------------------------------------------------------------- line badge
 
@@ -143,15 +144,21 @@ IconData modeIcon(TransportMode m) => switch (m) {
 
 final _hm = DateFormat('HH:mm');
 
-String formatClock(DateTime t) => _hm.format(t);
+String formatClock(DateTime time) => _hm.format(time);
 
 /// "now", "3'", "58'", then the clock time beyond an hour.
-String formatRelative(DateTime t, DateTime now) {
-  final m = t.difference(now).inSeconds / 60;
-  if (m < 0.5) return 'now';
+String formatRelative(DateTime time, DateTime now) {
+  final m = time.difference(now).inSeconds / 60;
+  if (m < 0.5) return t.now;
   if (m < 60) return "${m.round()}'";
-  return _hm.format(t);
+  return _hm.format(time);
 }
+
+/// "Gl. 7" for trains and the metro, "Kante B" for trams, buses and boats.
+String quayLabel(TransportMode mode, String quay) => switch (mode) {
+  TransportMode.train || TransportMode.suburban || TransportMode.metro => t.platform(quay),
+  _ => t.bay(quay),
+};
 
 String formatDistance(double m) => m < 1000 ? '${m.round()} m' : '${(m / 1000).toStringAsFixed(1)} km';
 
@@ -190,7 +197,7 @@ class DepartureTile extends StatelessWidget {
     if (d.quay != null) {
       sub.add(
         TextSpan(
-          text: 'Pl. ${d.quay}',
+          text: quayLabel(d.mode, d.quay!),
           style: d.quayChanged
               ? TextStyle(color: cs.onErrorContainer, backgroundColor: cs.errorContainer, fontWeight: FontWeight.w700)
               : null,
@@ -201,7 +208,7 @@ class DepartureTile extends StatelessWidget {
       if (sub.isNotEmpty) sub.add(const TextSpan(text: '  ·  '));
       sub.add(
         TextSpan(
-          text: 'Cancelled',
+          text: t.cancelled,
           style: TextStyle(color: cs.error, fontWeight: FontWeight.w700),
         ),
       );
@@ -301,14 +308,14 @@ class SourceBanner extends StatelessWidget {
               decoration: BoxDecoration(color: Colors.green.shade600, shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
-            Text('Live', style: Theme.of(context).textTheme.labelMedium),
+            Text(t.live, style: Theme.of(context).textTheme.labelMedium),
           ],
         ),
       );
     }
     final text = source == DataSource.offline
-        ? 'Offline timetable, no real-time data${reason == null ? '' : '\n$reason'}'
-        : 'No data. ${reason ?? ''}\nDownload the offline timetable in Settings.';
+        ? '${t.offlineNoRealtime}${reason == null ? '' : '\n$reason'}'
+        : '${t.noData} ${reason ?? ''}\n${t.downloadOfflineInSettings}';
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       padding: const EdgeInsets.all(10),

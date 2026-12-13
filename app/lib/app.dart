@@ -9,6 +9,7 @@ import 'ui/favorites_screen.dart';
 import 'ui/nearby_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/settings_screen.dart';
+import 'l10n/l10n.dart';
 
 /// Makes the app's services available to every screen.
 class AppScope extends InheritedWidget {
@@ -93,6 +94,17 @@ class TaktoApp extends StatelessWidget {
     return MaterialApp(
       title: 'Takto',
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      supportedLocales: AppLocalizations.supportedLocales,
+      // The device language if the app has it (de_CH -> de), otherwise English.
+      localeResolutionCallback: (locale, supported) =>
+          supported.firstWhere((l) => l.languageCode == locale?.languageCode, orElse: () => const Locale('en')),
+      builder: (context, child) {
+        final l = AppLocalizations.of(context);
+        setLocalizations(l);
+        // A new language rebuilds every screen, also those that read [t] without a context.
+        return KeyedSubtree(key: ValueKey(l.localeName), child: child!);
+      },
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       home: HomeShell(initialTab: initialTab),
@@ -135,44 +147,44 @@ class _HomeShellState extends State<HomeShell> {
               currentIndex: _tab,
               onTap: _select,
               activeColor: Theme.of(context).colorScheme.primary,
-              items: const [
+              items: [
                 BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.star),
-                  activeIcon: Icon(CupertinoIcons.star_fill),
-                  label: 'Favorites',
+                  icon: const Icon(CupertinoIcons.star),
+                  activeIcon: const Icon(CupertinoIcons.star_fill),
+                  label: t.tabFavorites,
                 ),
                 BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.location),
-                  activeIcon: Icon(CupertinoIcons.location_fill),
-                  label: 'Nearby',
+                  icon: const Icon(CupertinoIcons.location),
+                  activeIcon: const Icon(CupertinoIcons.location_fill),
+                  label: t.tabNearby,
                 ),
-                BottomNavigationBarItem(icon: Icon(CupertinoIcons.search), label: 'Search'),
+                BottomNavigationBarItem(icon: const Icon(CupertinoIcons.search), label: t.tabSearch),
                 BottomNavigationBarItem(
-                  icon: Icon(CupertinoIcons.gear),
-                  activeIcon: Icon(CupertinoIcons.gear_solid),
-                  label: 'Settings',
+                  icon: const Icon(CupertinoIcons.gear),
+                  activeIcon: const Icon(CupertinoIcons.gear_solid),
+                  label: t.tabSettings,
                 ),
               ],
             )
           : NavigationBar(
               selectedIndex: _tab,
               onDestinationSelected: _select,
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.star_outline),
-                  selectedIcon: Icon(Icons.star),
-                  label: 'Favorites',
+                  icon: const Icon(Icons.star_outline),
+                  selectedIcon: const Icon(Icons.star),
+                  label: t.tabFavorites,
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.near_me_outlined),
-                  selectedIcon: Icon(Icons.near_me),
-                  label: 'Nearby',
+                  icon: const Icon(Icons.near_me_outlined),
+                  selectedIcon: const Icon(Icons.near_me),
+                  label: t.tabNearby,
                 ),
-                NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+                NavigationDestination(icon: const Icon(Icons.search), label: t.tabSearch),
                 NavigationDestination(
-                  icon: Icon(Icons.tune_outlined),
-                  selectedIcon: Icon(Icons.tune),
-                  label: 'Settings',
+                  icon: const Icon(Icons.tune_outlined),
+                  selectedIcon: const Icon(Icons.tune),
+                  label: t.tabSettings,
                 ),
               ],
             ),
