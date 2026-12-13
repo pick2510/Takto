@@ -338,4 +338,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get glassHint => 'Transparence de la barre d’onglets et des boutons';
+
+  @override
+  String get pickTime => 'Date et heure';
+
+  @override
+  String get timeNow => 'Maintenant';
+
+  @override
+  String departuresAt(String when) {
+    return 'Départs dès $when';
+  }
 }

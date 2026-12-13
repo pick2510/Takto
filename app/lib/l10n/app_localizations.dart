@@ -663,6 +663,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How see-through the tab bar and buttons are'**
   String get glassHint;
+
+  /// No description provided for @pickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get pickTime;
+
+  /// No description provided for @timeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get timeNow;
+
+  /// No description provided for @departuresAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Departures from {when}'**
+  String departuresAt(String when);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

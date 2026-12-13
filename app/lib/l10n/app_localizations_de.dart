@@ -338,4 +338,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get glassHint => 'Wie durchsichtig Tableiste und Knöpfe sind';
+
+  @override
+  String get pickTime => 'Datum und Zeit';
+
+  @override
+  String get timeNow => 'Jetzt';
+
+  @override
+  String departuresAt(String when) {
+    return 'Abfahrten ab $when';
+  }
 }

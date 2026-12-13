@@ -337,4 +337,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get glassHint => 'Quanto sono trasparenti barra delle schede e pulsanti';
+
+  @override
+  String get pickTime => 'Data e ora';
+
+  @override
+  String get timeNow => 'Adesso';
+
+  @override
+  String departuresAt(String when) {
+    return 'Partenze dalle $when';
+  }
 }

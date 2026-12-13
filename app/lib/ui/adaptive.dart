@@ -4,6 +4,9 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoAlertDialog,
         CupertinoButton,
         CupertinoColors,
+        CupertinoDatePicker,
+        CupertinoDatePickerMode,
+        showCupertinoModalPopup,
         CupertinoDialogAction,
         CupertinoListSection,
         CupertinoListTileChevron,
@@ -213,3 +216,64 @@ Color groupedBackground(BuildContext context) => CupertinoColors.systemGroupedBa
 
 /// White (dark grey in dark mode) of a group on that grey.
 Color groupColor(BuildContext context) => CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
+
+/// Lets the user pick a date and time, from yesterday up to a year ahead: the
+/// iOS wheel in a sheet on Apple platforms, the calendar and the clock dialog
+/// elsewhere. Null when cancelled.
+Future<DateTime?> pickDateTime(BuildContext context, {required DateTime initial, required DateTime now}) async {
+  final first = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+  final last = now.add(const Duration(days: 365));
+  var start = DateTime(initial.year, initial.month, initial.day, initial.hour, initial.minute);
+  if (start.isBefore(first)) start = first;
+  if (start.isAfter(last)) start = last;
+  if (isApple(context)) {
+    var picked = start;
+    final ok = await showCupertinoModalPopup<bool>(
+      context: context,
+      builder: (c) {
+        final cs = Theme.of(c).colorScheme;
+        return Container(
+          height: 320,
+          color: cs.surfaceContainerLow,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    CupertinoButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
+                    const Spacer(),
+                    CupertinoButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: Text(t.done, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.dateAndTime,
+                    use24hFormat: true,
+                    initialDateTime: start,
+                    minimumDate: first,
+                    maximumDate: last,
+                    onDateTimeChanged: (v) => picked = v,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    return ok == true ? picked : null;
+  }
+  final day = await showDatePicker(context: context, initialDate: start, firstDate: first, lastDate: last);
+  if (day == null || !context.mounted) return null;
+  final time = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.fromDateTime(start),
+    builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: child!),
+  );
+  if (time == null) return null;
+  return DateTime(day.year, day.month, day.day, time.hour, time.minute);
+}

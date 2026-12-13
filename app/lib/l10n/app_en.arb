@@ -240,5 +240,15 @@
   "glassClear": "Clear",
   "glassTinted": "Tinted",
   "glassFrosted": "Frosted",
-  "glassHint": "How see-through the tab bar and buttons are"
+  "glassHint": "How see-through the tab bar and buttons are",
+  "pickTime": "Date and time",
+  "timeNow": "Now",
+  "departuresAt": "Departures from {when}",
+  "@departuresAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  }
 }

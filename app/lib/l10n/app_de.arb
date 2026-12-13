@@ -94,5 +94,8 @@
   "glassClear": "Klar",
   "glassTinted": "Getönt",
   "glassFrosted": "Milchglas",
-  "glassHint": "Wie durchsichtig Tableiste und Knöpfe sind"
+  "glassHint": "Wie durchsichtig Tableiste und Knöpfe sind",
+  "pickTime": "Datum und Zeit",
+  "timeNow": "Jetzt",
+  "departuresAt": "Abfahrten ab {when}"
 }

@@ -94,5 +94,8 @@
   "glassClear": "Clair",
   "glassTinted": "Teinté",
   "glassFrosted": "Dépoli",
-  "glassHint": "Transparence de la barre d’onglets et des boutons"
+  "glassHint": "Transparence de la barre d’onglets et des boutons",
+  "pickTime": "Date et heure",
+  "timeNow": "Maintenant",
+  "departuresAt": "Départs dès {when}"
 }

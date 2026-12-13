@@ -94,5 +94,8 @@
   "glassClear": "Trasparente",
   "glassTinted": "Colorato",
   "glassFrosted": "Smerigliato",
-  "glassHint": "Quanto sono trasparenti barra delle schede e pulsanti"
+  "glassHint": "Quanto sono trasparenti barra delle schede e pulsanti",
+  "pickTime": "Data e ora",
+  "timeNow": "Adesso",
+  "departuresAt": "Partenze dalle {when}"
 }

@@ -336,4 +336,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get glassHint => 'How see-through the tab bar and buttons are';
+
+  @override
+  String get pickTime => 'Date and time';
+
+  @override
+  String get timeNow => 'Now';
+
+  @override
+  String departuresAt(String when) {
+    return 'Departures from $when';
+  }
 }

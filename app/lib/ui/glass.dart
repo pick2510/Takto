@@ -236,3 +236,47 @@ class GlassLookTile extends StatelessWidget {
     );
   }
 }
+
+/// One action of a [BarButtonGroup].
+class BarAction {
+  const BarAction({required this.icon, required this.appleIcon, required this.tooltip, required this.onPressed});
+
+  final IconData icon;
+  final IconData appleIcon;
+  final String tooltip;
+  final VoidCallback onPressed;
+}
+
+/// Related top bar buttons: on Apple platforms one glass capsule with several
+/// icons (as iOS 26 groups bar buttons), elsewhere plain icon buttons.
+class BarButtonGroup extends StatelessWidget {
+  const BarButtonGroup({super.key, required this.actions});
+
+  final List<BarAction> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isApple(context)) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (final a in actions) IconButton(tooltip: a.tooltip, icon: Icon(a.icon), onPressed: a.onPressed)],
+      );
+    }
+    final color = Theme.of(context).colorScheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: lg.GlassButtonGroup.icons(
+        iconSize: 22,
+        itemPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+        items: [
+          for (final a in actions)
+            lg.GlassButtonGroupItem(
+              icon: Icon(a.appleIcon, color: color),
+              label: a.tooltip,
+              onTap: a.onPressed,
+            ),
+        ],
+      ),
+    );
+  }
+}

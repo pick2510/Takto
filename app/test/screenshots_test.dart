@@ -114,13 +114,30 @@ class FakeRepository implements TransitRepository {
     bool refresh = false,
   }) async {
     lastFrom = from;
+    // A later day (picked date) gets the same timetable, moved to that day.
+    final days = from == null ? 0 : DateTime(from.year, from.month, from.day).difference(DateTime(2026, 12, 14)).inDays;
+    Departure moved(Departure d) => days == 0
+        ? d
+        : Departure(
+            line: d.line,
+            mode: d.mode,
+            destination: d.destination,
+            planned: d.planned.add(Duration(days: days)),
+            estimated: d.estimated?.add(Duration(days: days)),
+            plannedQuay: d.plannedQuay,
+            estimatedQuay: d.estimatedQuay,
+            cancelled: d.cancelled,
+            realtime: d.realtime,
+            situations: d.situations,
+            operator: d.operator,
+          );
     final deps = [
       for (final d in switch (stop.ref) {
         'ch:1:sloid:3000' => hbDeps,
         'ch:1:sloid:91377' => bellevueDeps,
         _ => stauffacherDeps,
       })
-        if (from == null || !d.effective.isBefore(from)) d,
+        if (from == null || !moved(d).effective.isBefore(from)) moved(d),
     ];
     return DepartureBoard(
       stop: stop,
@@ -468,4 +485,55 @@ void main() {
     expect(scope().reduceTransparency, isNull);
     expect(find.byType(lg.GlassTheme), findsWidgets);
   });
+
+  testWidgets(
+    'departures at a chosen time',
+    (t) => shot(
+      t,
+      'ios_09_departures_at',
+      DeparturesScreen(stop: stauffacher, now: now, at: DateTime(2026, 12, 15, 8, 3)),
+      platform: ios,
+    ),
+  );
+
+  for (final (name, platform) in [('iPhone', ios), ('Android', TargetPlatform.android)]) {
+    testWidgets('$name: pick a date and time, then back to now', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+      final repo = FakeRepository();
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          await app(
+            DeparturesScreen(stop: stauffacher, now: now),
+            platform: platform,
+            repository: repo,
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+      expect(repo.lastFrom, now.subtract(const Duration(minutes: 1)));
+
+      final button = platform == ios ? find.bySemanticsLabel('Date and time') : find.byTooltip('Date and time');
+      await tester.tap(button.first);
+      await tester.pumpAndSettle();
+      if (platform == ios) {
+        await tester.tap(find.text('Done'));
+      } else {
+        await tester.tap(find.text('OK')); // the day
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK')); // the time
+      }
+      await tester.pumpAndSettle();
+      // The picker starts at now: departures from 08:00, clock times, a way back.
+      expect(repo.lastFrom, DateTime(2026, 12, 14, 8, 0));
+      expect(find.text('Departures from 08:00'), findsOneWidget);
+
+      await tester.tap(find.text('From now'));
+      await tester.pumpAndSettle();
+      expect(repo.lastFrom, now.subtract(const Duration(minutes: 1)));
+      expect(find.textContaining('Departures from'), findsNothing);
+    });
+  }
 }

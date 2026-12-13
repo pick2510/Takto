@@ -146,6 +146,12 @@ final _hm = DateFormat('HH:mm');
 
 String formatClock(DateTime time) => _hm.format(time);
 
+/// "08:15" today, otherwise with the day: "Mon, 14 Dec 08:15" (in the app's language).
+String formatDayTime(DateTime time, DateTime now) {
+  final sameDay = time.year == now.year && time.month == now.month && time.day == now.day;
+  return sameDay ? formatClock(time) : '${DateFormat.MMMEd(t.localeName).format(time)} ${formatClock(time)}';
+}
+
 /// "now", "3'", "58'", then the clock time beyond an hour.
 String formatRelative(DateTime time, DateTime now) {
   final m = time.difference(now).inSeconds / 60;
