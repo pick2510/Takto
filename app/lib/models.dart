@@ -71,7 +71,13 @@ class Departure {
     this.offlineTrip,
     this.situations = const [],
     this.category,
+    this.operator,
   });
+
+  /// Operator: the OJP / GTFS agency id ("849") for live data, the agency
+  /// name ("Verkehrsbetriebe Zürich") from the offline timetable. Picks the
+  /// line colours.
+  final String? operator;
 
   /// Published line name: "4", "S12", "IC 5".
   final String line;
@@ -112,6 +118,7 @@ class Departure {
     offlineTrip: offlineTrip,
     situations: s,
     category: category,
+    operator: operator,
   );
 
   /// Delay in whole minutes, rounded down; 0 when on time or unknown.

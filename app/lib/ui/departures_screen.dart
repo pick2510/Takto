@@ -127,7 +127,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
       if (_error != null) return EmptyState(icon: Icons.error_outline, text: '$_error');
       return const Center(child: CircularProgressIndicator());
     }
-    final lines = <String, TransportMode>{for (final d in b.departures) d.line: d.mode};
+    final lines = <String, Departure>{for (final d in b.departures) d.line: d};
     final deps = _lineFilter == null ? b.departures : b.departures.where((d) => d.line == _lineFilter).toList();
     final now = _now;
     final hours = _windows[_window].inHours;
@@ -151,7 +151,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
                       opacity: _lineFilter == null || _lineFilter == e.key ? 1 : 0.35,
                       child: InkWell(
                         onTap: () => _toggleLine(e.key),
-                        child: LineBadge(line: e.key, mode: e.value, compact: true),
+                        child: LineBadge(line: e.key, mode: e.value.mode, operator: e.value.operator, compact: true),
                       ),
                     ),
                   ),

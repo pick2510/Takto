@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -5,58 +7,68 @@ import '../models.dart';
 
 // ---------------------------------------------------------------- line badge
 
-/// Distinct colours for tram and bus lines, so lines are easy to tell apart
-/// (the original app coloured line numbers too). Chosen by a stable hash.
-const _linePalette = [
-  Color(0xFFD32F2F),
-  Color(0xFF388E3C),
-  Color(0xFF1565C0),
-  Color(0xFF6D4C41),
-  Color(0xFFEF6C00),
-  Color(0xFF8E24AA),
-  Color(0xFF00838F),
-  Color(0xFFC2185B),
-  Color(0xFF37474F),
-  Color(0xFF283593),
-  Color(0xFF9E9D24),
-  Color(0xFF9A7B00),
-  Color(0xFF00695C),
-  Color(0xFF5E35B1),
-  Color(0xFFBF360C),
-  Color(0xFF33691E),
-];
+/// Official line colours (pipeline/make_line_colors.py), by operator id and
+/// line name. Loaded once at startup; empty in widget tests.
+class LineColors {
+  LineColors._(this._lines, this._names);
 
-/// Numbered lines get consecutive palette colours, so neighbouring line
-/// numbers never share one; other names use a stable hash.
-Color _lineColor(String line) {
-  final n = int.tryParse(line);
-  if (n != null) return _linePalette[n % _linePalette.length];
-  var h = 0;
-  for (final c in line.codeUnits) {
-    h = (h * 31 + c) & 0x7fffffff;
+  static LineColors current = LineColors._(const {}, const {});
+
+  final Map<String, Map<String, (Color, Color, Color?)>> _lines;
+  final Map<String, String> _names;
+
+  static LineColors fromJson(Map<String, Object?> j) {
+    Color c(Object? hex) => Color(0xFF000000 | int.parse(hex as String, radix: 16));
+    return LineColors._({
+      for (final MapEntry(key: op, value: lines) in (j['lines'] as Map<String, Object?>).entries)
+        op: {
+          for (final MapEntry(key: line, value: v) in (lines as Map<String, Object?>).entries)
+            line: (c((v as List)[0]), c(v[1]), v[2] == null ? null : c(v[2])),
+        },
+    }, (j['names'] as Map<String, Object?>).cast<String, String>());
   }
-  return _linePalette[h % _linePalette.length];
+
+  static Future<void> load(AssetBundle bundle) async {
+    try {
+      current = fromJson(jsonDecode(await bundle.loadString('assets/line_colors.json')) as Map<String, Object?>);
+    } catch (_) {
+      // no colours: neutral badges
+    }
+  }
+
+  /// (background, text, border) of [line], if the operator publishes colours.
+  /// [operator] is an id ("849") or an agency name.
+  (Color, Color, Color?)? of(String line, String? operator) {
+    if (operator == null) return null;
+    final id = _lines.containsKey(operator) ? operator : _names[operator];
+    return _lines[id]?[line];
+  }
 }
 
 class LineBadge extends StatelessWidget {
-  const LineBadge({super.key, required this.line, required this.mode, this.compact = false});
+  const LineBadge({super.key, required this.line, required this.mode, this.operator, this.compact = false});
 
   final String line;
   final TransportMode mode;
+  final String? operator;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg, border) = switch (mode) {
-      TransportMode.train => (const Color(0xFFEB0000), Colors.white, null),
-      TransportMode.suburban => (Colors.white, Colors.black, Colors.black),
-      TransportMode.tram => (_lineColor(line), Colors.white, null),
-      TransportMode.bus => (Colors.white, _lineColor(line), _lineColor(line)),
-      TransportMode.metro => (const Color(0xFF37474F), Colors.white, null),
-      TransportMode.ship => (const Color(0xFF0277BD), Colors.white, null),
-      TransportMode.cableway => (const Color(0xFF546E7A), Colors.white, null),
-      TransportMode.other => (const Color(0xFF616161), Colors.white, null),
-    };
+    // Lines without published colours get a neutral badge rather than an
+    // invented colour that could be mistaken for the real one.
+    final (bg, fg, border) =
+        LineColors.current.of(line, operator) ??
+        switch (mode) {
+          TransportMode.train => (const Color(0xFFEB0000), Colors.white, null),
+          TransportMode.suburban => (Colors.white, Colors.black, Colors.black),
+          TransportMode.tram => (const Color(0xFF37474F), Colors.white, null),
+          TransportMode.bus => (Colors.white, const Color(0xFF37474F), const Color(0xFF37474F)),
+          TransportMode.metro => (const Color(0xFF37474F), Colors.white, null),
+          TransportMode.ship => (const Color(0xFF0277BD), Colors.white, null),
+          TransportMode.cableway => (const Color(0xFF546E7A), Colors.white, null),
+          TransportMode.other => (const Color(0xFF616161), Colors.white, null),
+        };
     return Container(
       constraints: BoxConstraints(minWidth: compact ? 32 : 44),
       padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 2 : 5),
@@ -166,7 +178,7 @@ class DepartureTile extends StatelessWidget {
           children: [
             GestureDetector(
               onTap: onLineTap,
-              child: LineBadge(line: d.line, mode: d.mode),
+              child: LineBadge(line: d.line, mode: d.mode, operator: d.operator),
             ),
             const SizedBox(width: 14),
             Expanded(

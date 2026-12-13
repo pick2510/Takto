@@ -7,6 +7,7 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -24,6 +25,7 @@ import 'package:wemlin/ui/favorites_screen.dart';
 import 'package:wemlin/ui/nearby_screen.dart';
 import 'package:wemlin/ui/search_screen.dart';
 import 'package:wemlin/ui/trip_screen.dart';
+import 'package:wemlin/ui/widgets.dart';
 
 final now = DateTime(2026, 12, 14, 8, 0, 20);
 DateTime at(int h, int m) => DateTime(2026, 12, 14, h, m);
@@ -59,6 +61,7 @@ Departure dep(
   cancelled: cancelled,
   realtime: true,
   situations: sits,
+  operator: '849', // VBZ, as OJP reports it
 );
 
 final stauffacherDeps = <Departure>[
@@ -214,7 +217,12 @@ Future<Widget> app(Widget home, {Brightness brightness = Brightness.light}) asyn
 }
 
 void main() {
-  setUpAll(loadFonts);
+  setUpAll(() async {
+    await loadFonts();
+    LineColors.current = LineColors.fromJson(
+      jsonDecode(File('assets/line_colors.json').readAsStringSync()) as Map<String, Object?>,
+    );
+  });
 
   Future<void> shot(WidgetTester tester, String name, Widget home, {Brightness b = Brightness.light}) async {
     tester.view.physicalSize = const Size(1080, 2340);

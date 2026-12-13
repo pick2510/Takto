@@ -101,6 +101,14 @@ flutter drive --driver=test_driver/integration_test.dart \
 This walks through the real app, downloading the timetable if needed, and saves screenshots to
 `app/build/device_screenshots/`.
 
+## Line colours
+
+Line badges use the operators' official colours from
+[Traewelling/line-colors](https://github.com/Traewelling/line-colors) (`line-colors-CH.csv`, CC0),
+collected from the network maps (e.g. ZVV Netzplan Stadt Zürich 2026). `pipeline/make_line_colors.py`
+turns it into `app/assets/line_colors.json`, keyed by operator id (the GTFS agency id, which OJP also
+uses: `ojp:849` is VBZ) and line. Lines without published colours get a neutral badge.
+
 ## Without the download
 
 The apps work before the timetable is downloaded: they read the same server copy as the web

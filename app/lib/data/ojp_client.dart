@@ -295,6 +295,7 @@ Departure _parseService(XmlElement service, XmlElement call, Map<String, Situati
     journeyRef: service.txt('JourneyRef'),
     operatingDay: service.txt('OperatingDayRef'),
     situations: _serviceSituations(service, sits),
+    operator: service.txt('OperatorRef')?.replaceFirst('ojp:', ''),
   );
 }
 

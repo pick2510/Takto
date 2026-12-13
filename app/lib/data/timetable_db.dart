@@ -212,7 +212,7 @@ class TimetableDb {
 
   static const _departuresSql = '''
 SELECT t.start + ps.dep AS dep, t.start AS start, t.service_id AS service_id, ps.pattern_id AS pattern_id,
-       r.short_name AS line, r.category AS category, r.type AS type, p.headsign AS headsign
+       r.short_name AS line, r.category AS category, r.type AS type, p.headsign AS headsign, r.agency AS agency
 FROM stops s
 JOIN pattern_stops ps ON ps.stop_id = s.id
 JOIN patterns p ON p.id = ps.pattern_id
@@ -244,6 +244,7 @@ ORDER BY dep''';
           Departure(
             line: r['line'] as String? ?? '',
             category: r['category'] as String?,
+            operator: r['agency'] as String?,
             mode: modeForRoute(r['type'] as int? ?? 3, r['category'] as String?),
             destination: r['headsign'] as String? ?? '',
             planned: _at(day, secs),
@@ -298,6 +299,7 @@ ORDER BY dep''';
               line: e[2] as String? ?? '',
               category: category,
               mode: modeForRoute(e[4] as int? ?? 3, category),
+              operator: e.length > 8 ? e[8] as String? : null,
               destination: e[5] as String? ?? '',
               planned: _at(day, secs),
               offlineTrip: OfflineTripRef(patternId: e[0] as int, tripStart: start, serviceDay: day),

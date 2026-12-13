@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'ui/widgets.dart';
 import 'data/pack_manager.dart';
 import 'data/repository.dart';
 import 'data/settings_store.dart';
@@ -17,6 +19,7 @@ Future<void> main() async {
 /// The app with its data sources, as started on a device. Also used by the
 /// integration test.
 Future<(Widget, PackManager)> buildApp() async {
+  await LineColors.load(rootBundle);
   final settings = await SettingsStore.load();
   final packs = PackManager();
   await packs.load();

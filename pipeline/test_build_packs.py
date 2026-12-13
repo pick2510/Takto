@@ -119,7 +119,7 @@ class BuildPacksTest(unittest.TestCase):
             (sid,) = web.execute("SELECT id FROM stops WHERE ref = ?", (ref,)).fetchone()
             row = web.execute("SELECT data FROM stop_departures WHERE id = ?", (sid,)).fetchone()
             got = []
-            for _pid, dep, line, _cat, _typ, head, deltas, svcs in (json.loads(zlib.decompress(row[0])) if row else []):
+            for _pid, dep, line, _cat, _typ, head, deltas, svcs, _agency in (json.loads(zlib.decompress(row[0])) if row else []):
                 start = 0
                 for d, svc in zip(deltas, svcs):
                     start += d

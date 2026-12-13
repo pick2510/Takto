@@ -44,7 +44,7 @@ class _TripScreenState extends State<TripScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            LineBadge(line: d.line, mode: d.mode, compact: true),
+            LineBadge(line: d.line, mode: d.mode, operator: d.operator, compact: true),
             const SizedBox(width: 10),
             Expanded(child: Text(d.destination, overflow: TextOverflow.ellipsis)),
           ],

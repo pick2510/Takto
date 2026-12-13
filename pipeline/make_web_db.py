@@ -95,11 +95,12 @@ def build(source: Path, out_dir: Path) -> dict:
                 db.execute("INSERT INTO stop_words VALUES (?, ?, ?, ?, ?, ?)", (word, len(norm), ref, name, lat, lon))
             db.execute("INSERT INTO stop_geo VALUES (?, ?, ?, ?, ?)", (geo_cell(lat, lon), ref, name, lat, lon))
 
-        # What a departure shows: line, category, type, destination.
+        # What a departure shows: line, category, type, destination, operator (for line colours).
         label = {
-            pid: (short, cat, typ, head)
-            for pid, short, cat, typ, head in src.execute(
-                "SELECT p.id, r.short_name, r.category, r.type, p.headsign FROM patterns p JOIN routes r ON r.id = p.route_id"
+            pid: (short, cat, typ, head, agency)
+            for pid, short, cat, typ, head, agency in src.execute(
+                "SELECT p.id, r.short_name, r.category, r.type, p.headsign, r.agency"
+                " FROM patterns p JOIN routes r ON r.id = p.route_id"
             )
         }
 
@@ -131,9 +132,9 @@ def build(source: Path, out_dir: Path) -> dict:
         ):
             if seq >= last_seq[pid] or pid not in trips:
                 continue
-            short, cat, typ, head = label[pid]
+            short, cat, typ, head, agency = label[pid]
             deltas, svcs = trips[pid]
-            per_stop.setdefault(sid, []).append([pid, dep, short, cat, typ, head, deltas, svcs])
+            per_stop.setdefault(sid, []).append([pid, dep, short, cat, typ, head, deltas, svcs, agency])
         db.executemany("INSERT INTO stop_departures VALUES (?, ?)", ((sid, pack(e)) for sid, e in sorted(per_stop.items())))
 
         # All service calendars in one block: fixed-length bitsets, concatenated.
