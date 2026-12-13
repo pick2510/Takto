@@ -24,7 +24,7 @@ What the original app could do and how it maps to this one: [docs/FEATURES.md](d
 |---|---|
 | `app/` | Flutter app (Android + iOS) |
 | `pipeline/` | Python (stdlib only): national GTFS → compact SQLite pack + `manifest.json` |
-| `.github/workflows/timetable.yml` | Rebuilds and publishes the pack twice a week as a GitHub release |
+| `.github/workflows/timetable.yml` | Checks daily for a new GTFS feed; only then builds and publishes the pack as a GitHub release |
 | `docs/` | Feature inventory of the original app, screenshots |
 
 ## How it works
