@@ -108,9 +108,14 @@ class DefaultRepository implements TransitRepository {
       final key = '${stop.ref}|$count|${from?.toIso8601String() ?? 'now'}';
       if (refresh) _boards.invalidate(key);
       try {
-        final r = await _boards.get(key, () {
+        final r = await _boards.get(key, () async {
           apiCalls++;
-          return ojp.departures(stop.ref, from: start, limit: count);
+          final first = await ojp.departures(stop.ref, from: start, limit: count);
+          // A dispatch copy can only be matched to its trip by the trip's planned start,
+          // which comes with the previous stops: ask once more, only for such boards.
+          if (!first.departures.any(isDispatchCopy)) return first;
+          apiCalls++;
+          return ojp.departures(stop.ref, from: start, limit: count, withStart: true);
         });
         var deps = dropDuplicateTrips(r.departures)
             .where((d) => !d.effective.isBefore(start) && !d.planned.isAfter(end))
@@ -265,37 +270,76 @@ class DefaultRepository implements TransitRepository {
 /// The server attaches some alerts to every departure of a stop (seen at
 /// Zürich HB). An alert on at least half of the departures, or on none of
 /// them, concerns the stop: it is shown once at the top instead of on each row.
+/// A copy of a trip from the operator's dispatch system (PostAuto): live times,
+/// but no run number and a journey id of its own.
+bool isDispatchCopy(Departure d) => (d.journeyRef ?? '').contains('itcs-dispo');
+
 /// OJP may list one trip several times, from different sources: the timetable
 /// (journey id with ":plan:"), the operator, and the operator's dispatch system
 /// (":itcs-dispo:", the one with the live time), e.g. PostAuto 217 at Merenschwand
-/// after the December 2026 timetable change. Copies are the same line to the same
-/// place (text before the comma), planned at most 2 minutes apart, from different
-/// sources; of these only the best is kept: one with a live time, then dispatch,
-/// operator, timetable. Two buses of one source close together stay separate.
+/// after the December 2026 timetable change. Of each trip only the best copy is
+/// kept (a live time first, then dispatch, operator, timetable); it remembers
+/// the others in [Departure.copyRefs].
+///
+/// Which copies are one trip is decided without a time window, since the copies'
+/// planned times at a stop drift apart along the route (Muri AG, Egg: 18:29:12
+/// against 18:31:24), and never with estimated times:
+/// * same line, start and end station and planned start time ([Departure.startTime],
+///   only planned, so a delay changes nothing): one trip, exactly;
+/// * otherwise same line and run number (TrainNumber; dispatch copies have none);
+/// * copies with neither: same line and destination place, other source,
+///   planned at most 2 minutes apart.
 List<Departure> dropDuplicateTrips(List<Departure> deps) {
   int source(Departure d) {
     final ref = d.journeyRef ?? '';
     if (ref.contains(':plan:')) return 2;
-    if (ref.contains('dispo')) return 0;
+    if (isDispatchCopy(d)) return 0;
     return 1;
   }
 
   int rank(Departure d) => (d.estimated == null ? 10 : 0) + source(d);
   String place(String d) => normalizeName(d.split(',').first);
-  // The operator's copy may give the planned time to the second (12:23:54 vs 12:23).
-  bool copies(Departure a, Departure b) =>
-      source(a) != source(b) &&
-      a.line == b.line &&
-      place(a.destination) == place(b.destination) &&
-      a.planned.difference(b.planned).inSeconds.abs() <= 120;
-  final kept = <Departure>[];
+  String? startKey(Departure d) =>
+      d.startTime == null || d.route == null ? null : '${d.line}|${d.route}|${d.startTime!.toUtc().toIso8601String()}';
+  String? runKey(Departure d) => d.trainNumber == null ? null : '${d.line}|${d.trainNumber}';
+
+  final trips = <List<Departure>>[];
+  final byStart = <String, List<Departure>>{};
+  final byRun = <String, List<Departure>>{};
+  bool free(List<Departure> trip, Departure d) => !trip.any((o) => source(o) == source(d));
   for (final d in deps) {
-    if (deps.any((o) => copies(o, d) && rank(o) < rank(d))) continue;
-    final others = deps.where((o) => copies(o, d)).toList()..sort((a, b) => rank(a).compareTo(rank(b)));
-    final refs = [for (final o in others) ?o.journeyRef];
-    kept.add(refs.isEmpty ? d : d.withCopies(refs));
+    final sk = startKey(d), rk = runKey(d);
+    var trip = sk == null ? null : byStart[sk];
+    if (trip == null || !free(trip, d)) trip = rk == null ? null : byRun[rk];
+    if (trip == null || !free(trip, d)) {
+      trip = trips.where((t) {
+        final h = t.first;
+        // The time rule only where the exact keys cannot decide.
+        if (startKey(h) != null && sk != null) return false;
+        if (runKey(h) != null && rk != null) return false;
+        return h.line == d.line &&
+            place(h.destination) == place(d.destination) &&
+            free(t, d) &&
+            h.planned.difference(d.planned).inSeconds.abs() <= 120;
+      }).firstOrNull;
+    }
+    final joined = trip ?? [];
+    if (trip == null) trips.add(joined);
+    joined.add(d);
+    if (sk != null) byStart.putIfAbsent(sk, () => joined);
+    if (rk != null) byRun.putIfAbsent(rk, () => joined);
   }
-  return kept;
+
+  // Best copy first; keep the board's order.
+  final heads = <Departure, List<String>>{};
+  for (final t in trips) {
+    t.sort((a, b) => rank(a).compareTo(rank(b)));
+    heads[t.first] = [for (final o in t.skip(1)) ?o.journeyRef];
+  }
+  return [
+    for (final d in deps)
+      if (heads[d] case final refs?) refs.isEmpty ? d : d.withCopies(refs),
+  ];
 }
 
 /// A copy's journey carries no live times: gives the stops from where [d]

@@ -70,7 +70,10 @@ class OjpClient {
   }
 
   /// Next departures at [stopRef] from [from], with real-time data.
-  Future<StopEventResult> departures(String stopRef, {DateTime? from, int limit = 40}) async {
+  ///
+  /// [withStart] adds the previous stops to the request, to learn each trip's
+  /// planned start ([Departure.startTime]); the answer is several times larger.
+  Future<StopEventResult> departures(String stopRef, {DateTime? from, int limit = 40, bool withStart = false}) async {
     final when = (from ?? DateTime.now()).toUtc().toIso8601String();
     final doc = await _post('OJPStopEventRequest', '''
 <Location>
@@ -80,11 +83,11 @@ class OjpClient {
 <Params>
   <NumberOfResults>$limit</NumberOfResults>
   <StopEventType>departure</StopEventType>
-  <IncludePreviousCalls>false</IncludePreviousCalls>
+  <IncludePreviousCalls>$withStart</IncludePreviousCalls>
   <IncludeOnwardCalls>false</IncludeOnwardCalls>
   <UseRealtimeData>explanatory</UseRealtimeData>
 </Params>''');
-    return parseStopEvents(doc);
+    return parseStopEvents(doc, withStart: withStart);
   }
 
   /// The journey [journeyRef] as seen from [stopRef] around [planned]: its
@@ -293,7 +296,7 @@ TransportMode modeOf(String? ptMode, {String? submode, String? category}) {
   return TransportMode.other;
 }
 
-Departure _parseService(XmlElement service, XmlElement call, Map<String, Situation> sits) {
+Departure _parseService(XmlElement service, XmlElement call, Map<String, Situation> sits, {DateTime? startTime}) {
   final category = service.txt('ProductCategory/ShortName/Text') ?? service.txt('ProductCategory/ShortName');
   final mode = service.el('Mode');
   final submode = mode?.children.whereType<XmlElement>().where((e) => e.localName.endsWith('Submode')).firstOrNull;
@@ -320,10 +323,17 @@ Departure _parseService(XmlElement service, XmlElement call, Map<String, Situati
     operatingDay: service.txt('OperatingDayRef'),
     situations: _serviceSituations(service, sits),
     operator: service.txt('OperatorRef')?.replaceFirst('ojp:', ''),
+    trainNumber: (service.txt('TrainNumber') ?? '').isEmpty ? null : service.txt('TrainNumber'),
+    route: switch ((service.txt('OriginStopPointRef'), service.txt('DestinationStopPointRef'))) {
+      (final String o, final String d) => '${_stationOf(o)}>${_stationOf(d)}',
+      _ => null,
+    },
+    startTime: startTime,
   );
 }
 
-StopEventResult parseStopEvents(XmlDocument doc) {
+/// [withStart]: the answer includes previous calls, so each trip's planned start is known.
+StopEventResult parseStopEvents(XmlDocument doc, {bool withStart = false}) {
   final delivery = _delivery(doc, 'OJPStopEventDelivery');
   if (delivery == null) return const StopEventResult([], {});
   final sits = _parseSituations(delivery.el('StopEventResponseContext'));
@@ -333,7 +343,13 @@ StopEventResult parseStopEvents(XmlDocument doc) {
     final call = ev?.el('ThisCall/CallAtStop');
     final service = ev?.el('Service');
     if (call == null || service == null) continue;
-    out.add(_parseService(service, call, sits));
+    DateTime? start;
+    if (withStart) {
+      // The planned (never the estimated) departure at the first stop; at the first stop itself, this one.
+      final first = ev!.children.whereType<XmlElement>().where((e) => e.localName == 'PreviousCall').firstOrNull;
+      start = _time((first?.el('CallAtStop') ?? call).txt('ServiceDeparture/TimetabledTime'));
+    }
+    out.add(_parseService(service, call, sits, startTime: start));
   }
   out.sort((a, b) => a.effective.compareTo(b.effective));
   return StopEventResult(out, sits);

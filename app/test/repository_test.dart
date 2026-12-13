@@ -194,37 +194,57 @@ void main() {
     ]);
   });
 
-  test('of three copies of a trip, the live one stays (Merenschwand, 13 Dec 2026)', () {
-    Departure dep(String ref, DateTime planned, {DateTime? estimated}) => Departure(
+  test('copies of a trip are matched by planned start, not by time at the stop (PostAuto 217, 13 Dec 2026)', () {
+    const toMuri = 'ch:1:sloid:73178>ch:1:sloid:72744';
+    Departure dep(String ref, DateTime planned, {DateTime? estimated, String? run, DateTime? start}) => Departure(
       line: '217',
       destination: 'Muri AG, Bahnhof',
       mode: TransportMode.bus,
       planned: planned,
       estimated: estimated,
-      journeyRef: ref,
+      journeyRef: 'ch:1:sjyid:100602:$ref',
+      trainNumber: run,
+      route: toMuri,
+      startTime: start,
+    );
+    DateTime at(int h, int m, [int s = 0]) => DateTime(2026, 12, 13, h, m, s);
+    final deps = dropDuplicateTrips([
+      // Merenschwand: three copies, planned times close together.
+      dep('plan:9467', at(17, 23), run: '21723', start: at(17, 10)),
+      dep('7c83', at(17, 23, 54), run: '21723', start: at(17, 10)),
+      dep('itcs-dispo:75f7', at(17, 22, 30), estimated: at(17, 27, 18), start: at(17, 10)),
+      // Muri AG, Egg: the dispatch copy's planned time 2:12 off, and the bus left
+      // its first stop late (estimated): only the planned start counts.
+      dep('plan:c1', at(18, 31), run: '21725', start: at(18, 10)),
+      dep('c2', at(18, 31, 24), run: '21725', start: at(18, 10)),
+      dep('itcs-dispo:c3', at(18, 29, 12), estimated: at(18, 33, 42), start: at(18, 10)),
+      // The next hour, no dispatch copy: timetable and operator by run number, even without start times.
+      dep('plan:bcff', at(19, 31), run: '21727'),
+      dep('0d26', at(19, 31, 24), run: '21727'),
+      // Two buses a minute apart with their own run numbers are two buses.
+      dep('aaaa', at(20, 31), run: '21729'),
+      dep('bbbb', at(20, 32), run: '21731'),
+    ]);
+    expect(deps.map((d) => d.journeyRef!.substring(18)), ['itcs-dispo:75f7', 'itcs-dispo:c3', '0d26', 'aaaa', 'bbbb']);
+    expect(deps.first.copyRefs.map((r) => r.substring(18)), ['7c83', 'plan:9467']);
+    expect(deps[1].copyRefs.map((r) => r.substring(18)), ['c2', 'plan:c1']);
+  });
+
+  test('a dispatch copy with another planned start stays a row of its own', () {
+    Departure dep(String ref, DateTime start) => Departure(
+      line: '217',
+      destination: 'Muri AG, Bahnhof',
+      mode: TransportMode.bus,
+      planned: start.add(const Duration(minutes: 19)),
+      journeyRef: 'ch:1:sjyid:100602:$ref',
+      route: 'a>b',
+      startTime: start,
     );
     final deps = dropDuplicateTrips([
-      dep('ch:1:sjyid:100602:plan:9467', DateTime(2026, 12, 13, 17, 23)),
-      dep('ch:1:sjyid:100602:7c83', DateTime(2026, 12, 13, 17, 23, 54)),
-      dep(
-        'ch:1:sjyid:100602:itcs-dispo:75f7',
-        DateTime(2026, 12, 13, 17, 22, 30),
-        estimated: DateTime(2026, 12, 13, 17, 27, 18),
-      ),
-      // The next hour: timetable and operator copy, no live time yet.
-      dep('ch:1:sjyid:100602:plan:bcff', DateTime(2026, 12, 13, 18, 23)),
-      dep('ch:1:sjyid:100602:0d26', DateTime(2026, 12, 13, 18, 23, 54)),
-      // Two buses of the same source a minute apart are two buses.
-      dep('ch:1:sjyid:100602:aaaa', DateTime(2026, 12, 13, 19, 23)),
-      dep('ch:1:sjyid:100602:bbbb', DateTime(2026, 12, 13, 19, 24)),
+      dep('plan:1', DateTime(2026, 12, 13, 18, 10)),
+      dep('itcs-dispo:2', DateTime(2026, 12, 13, 18, 11)),
     ]);
-    expect(deps.first.copyRefs, ['ch:1:sjyid:100602:7c83', 'ch:1:sjyid:100602:plan:9467']);
-    expect(deps.map((d) => d.journeyRef), [
-      'ch:1:sjyid:100602:itcs-dispo:75f7',
-      'ch:1:sjyid:100602:0d26',
-      'ch:1:sjyid:100602:aaaa',
-      'ch:1:sjyid:100602:bbbb',
-    ]);
+    expect(deps.length, 2);
   });
 
   test("the live copy of a trip has no stops: they come from a merged copy, with its delay", () async {

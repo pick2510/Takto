@@ -73,7 +73,23 @@ class Departure {
     this.category,
     this.operator,
     this.copyRefs = const [],
+    this.trainNumber,
+    this.route,
+    this.startTime,
   });
+
+  /// Planned departure at the trip's first stop; only known when the departures
+  /// were asked with previous calls. With [route] it identifies a trip exactly,
+  /// whatever the delay: all copies of a trip share it.
+  final DateTime? startTime;
+
+  /// The run number (OJP TrainNumber, e.g. "21725"): the same for the timetable's
+  /// and the operator's copy of a trip; dispatch copies have none.
+  final String? trainNumber;
+
+  /// Start and end station of the trip ("ch:1:sloid:73178>ch:1:sloid:72744"),
+  /// to match a dispatch copy to its trip.
+  final String? route;
 
   /// Journey ids of other copies of this trip that were merged into this one
   /// (see dropDuplicateTrips), best first. The live dispatch copy has no stop
@@ -130,6 +146,9 @@ class Departure {
     category: category,
     operator: operator,
     copyRefs: copyRefs ?? this.copyRefs,
+    trainNumber: trainNumber,
+    route: route,
+    startTime: startTime,
   );
 
   /// Delay in whole minutes, rounded down; 0 when on time or unknown.
