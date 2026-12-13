@@ -47,7 +47,8 @@ Before you finish a change, all of these must hold:
   `--dart-define-from-file=secrets.json`. Never paste the key into code, tests, logs or commit
   messages.
 - Before every commit, check that no key is tracked:
-  `git grep -l "eyJvcmciOi" || echo "key not tracked"`.
+  `git grep -l "eyJvcmciOi" -- ':!AGENTS.md' || echo "key not tracked"`. The pattern is the
+  generic start of such a key (`{"org":` in base64), which is why this file is excluded.
 - Apple and App Store secrets are GitHub repository secrets. The maintainer sets them with
   `gh secret set`. Never ask for them in chat and never write them to files.
 
