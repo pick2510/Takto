@@ -178,8 +178,13 @@ class DepartureTile extends StatelessWidget {
     required this.now,
     this.onTap,
     this.onLineTap,
+    this.onTimeTap,
     this.at,
   });
+
+  /// Tapping the time switches between minutes and clock times (null: the
+  /// time belongs to the row's tap).
+  final VoidCallback? onTimeTap;
 
   final Departure d;
   final bool relative;
@@ -261,28 +266,32 @@ class DepartureTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  timeText,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    decoration: strike,
-                    color: late ? cs.error : null,
-                  ),
-                ),
-                if (!relative && delay > 0)
-                  Text('+$delay', style: theme.textTheme.labelMedium?.copyWith(color: late ? cs.error : cs.primary))
-                else if (relative && delay > 0)
+            _TimeTapTarget(
+              onTap: onTimeTap,
+              hint: relative ? t.showClockTimes : t.showMinutes,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
                   Text(
-                    '${formatClock(d.planned)} +$delay',
-                    style: theme.textTheme.labelSmall?.copyWith(color: late ? cs.error : cs.primary),
-                  )
-                else if (d.realtime && d.estimated != null)
-                  Icon(Icons.sensors, size: 14, color: cs.primary),
-              ],
+                    timeText,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      decoration: strike,
+                      color: late ? cs.error : null,
+                    ),
+                  ),
+                  if (!relative && delay > 0)
+                    Text('+$delay', style: theme.textTheme.labelMedium?.copyWith(color: late ? cs.error : cs.primary))
+                  else if (relative && delay > 0)
+                    Text(
+                      '${formatClock(d.planned)} +$delay',
+                      style: theme.textTheme.labelSmall?.copyWith(color: late ? cs.error : cs.primary),
+                    )
+                  else if (d.realtime && d.estimated != null)
+                    Icon(Icons.sensors, size: 14, color: cs.primary),
+                ],
+              ),
             ),
           ],
         ),
@@ -420,6 +429,30 @@ class EmptyState extends StatelessWidget {
             if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The time column of a departure: its own tap target (minutes / clock times),
+/// a bit larger than the text so it is easy to hit.
+class _TimeTapTarget extends StatelessWidget {
+  const _TimeTapTarget({required this.onTap, required this.hint, required this.child});
+
+  final VoidCallback? onTap;
+  final String hint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return Semantics(
+      button: true,
+      onTapHint: hint,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(padding: const EdgeInsets.only(left: 12), child: child),
       ),
     );
   }

@@ -536,4 +536,32 @@ void main() {
       expect(find.textContaining('Departures from'), findsNothing);
     });
   }
+
+  testWidgets('tapping a time switches minutes and clock times; the rest of the row opens the journey', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        await app(
+          DeparturesScreen(stop: stauffacher, now: now),
+          platform: ios,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text("1'"), findsOneWidget);
+    await tester.tap(find.text("1'"));
+    await tester.pumpAndSettle();
+    expect(find.text("1'"), findsNothing);
+    expect(find.text('08:01'), findsOneWidget);
+    await tester.tap(find.text('08:01'));
+    await tester.pumpAndSettle();
+    expect(find.text("1'"), findsOneWidget);
+    // The destination still opens the journey.
+    await tester.tap(find.text('Zürich, Klusplatz'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TripScreen), findsOneWidget);
+  });
 }

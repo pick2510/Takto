@@ -146,6 +146,11 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
     }
   }
 
+  void _toggleRelative() {
+    final settings = AppScope.of(context).settings;
+    settings.relativeTime = !settings.relativeTime;
+  }
+
   void _toggleLine(String line) => setState(() => _lineFilter = _lineFilter == line ? null : line);
 
   @override
@@ -165,22 +170,11 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
             titleTextStyle: pushedTitleStyle(context),
             title: Text(widget.stop.name),
             actions: [
-              // Both about time: one glass capsule on the iPhone.
-              BarButtonGroup(
-                actions: [
-                  BarAction(
-                    tooltip: t.pickTime,
-                    icon: Icons.event,
-                    appleIcon: CupertinoIcons.calendar,
-                    onPressed: _pickTime,
-                  ),
-                  BarAction(
-                    tooltip: settings.relativeTime ? t.showClockTimes : t.showMinutes,
-                    icon: settings.relativeTime ? Icons.schedule : Icons.timer_outlined,
-                    appleIcon: settings.relativeTime ? CupertinoIcons.clock : CupertinoIcons.timer,
-                    onPressed: () => settings.relativeTime = !settings.relativeTime,
-                  ),
-                ],
+              BarButton(
+                tooltip: t.pickTime,
+                icon: Icons.event,
+                appleIcon: CupertinoIcons.calendar,
+                onPressed: _pickTime,
               ),
               BarButton(
                 tooltip: fav ? t.removeFavorite : t.addFavorite,
@@ -266,6 +260,9 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
             relative: relative,
             now: now,
             onLineTap: () => _toggleLine(d.line),
+            // Tap a time: minutes <-> clock times. From a picked time or an arrival
+            // it is always clock times ("3'" would read as from now).
+            onTimeTap: _start == null ? _toggleRelative : null,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => TripScreen(departure: d, from: widget.stop),
