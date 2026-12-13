@@ -99,6 +99,7 @@ final bellevueDeps = [
 class FakeRepository implements TransitRepository {
   /// The start of the last departures request (null: now).
   DateTime? lastFrom;
+  int departureCalls = 0;
 
   @override
   Future<List<Stop>> around(Stop stop, {double radius = 400}) async => const [];
@@ -114,6 +115,7 @@ class FakeRepository implements TransitRepository {
     bool refresh = false,
   }) async {
     lastFrom = from;
+    departureCalls++;
     // A later day (picked date) gets the same timetable, moved to that day.
     final days = from == null ? 0 : DateTime(from.year, from.month, from.day).difference(DateTime(2026, 12, 14)).inDays;
     Departure moved(Departure d) => days == 0
@@ -604,4 +606,36 @@ void main() {
       expect(checked, greaterThan(2));
     });
   }
+
+  testWidgets('favourites: previews refresh every 30 s while visible, and on coming back', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed); // as in the running app
+    final repo = FakeRepository();
+    // Built outside runAsync, so the screen's timers run on the test's fake clock.
+    final shell = (await tester.runAsync(() => app(const HomeShell(initialTab: 0), repository: repo)))!;
+    await tester.pumpWidget(shell);
+    await tester.pump();
+    final first = repo.departureCalls;
+    expect(first, greaterThan(0));
+
+    await tester.pump(const Duration(seconds: 16));
+    expect(repo.departureCalls, first, reason: 'not yet after 15 s');
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    final second = repo.departureCalls;
+    expect(second, greaterThan(first), reason: 'fetched again after 30 s');
+
+    // Another tab: nothing is fetched in the background.
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 60));
+    expect(repo.departureCalls, second);
+
+    // Back on Favorites: the stale previews are fetched straight away.
+    await tester.tap(find.text('Favorites'));
+    await tester.pumpAndSettle();
+    expect(repo.departureCalls, greaterThan(second));
+  });
 }

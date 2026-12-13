@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,10 +28,59 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   /// Previews use one API request each; only the first few stops get one.
   static const _maxPreviews = 8;
 
-  Future<DepartureBoard> _preview(Stop s) => _previews.putIfAbsent(
-    s.ref,
-    () => AppScope.of(context).repository.departures(s, from: widget.now, window: const Duration(hours: 2)),
-  );
+  Future<DepartureBoard> _preview(Stop s) => _previews.putIfAbsent(s.ref, () {
+    _ticksSinceFetch = 0;
+    return AppScope.of(context).repository.departures(s, from: widget.now, window: const Duration(hours: 2));
+  });
+
+  /// 15-second ticks since the previews were fetched; they keep counting in the background.
+  int _ticksSinceFetch = 0;
+  Timer? _tick;
+  AppLifecycleListener? _lifecycle;
+
+  /// Like the departure board: minutes repaint every 15 s, the previews are
+  /// fetched again every 30 s (the repository's live cache), but only while
+  /// this tab is on screen and the app is in the foreground.
+  static const _refreshAfterTicks = 2;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.now != null) return; // fixed clock in tests
+    _tick = Timer.periodic(const Duration(seconds: 15), (_) {
+      _ticksSinceFetch++;
+      _update();
+    });
+    _lifecycle = AppLifecycleListener(onResume: _update);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Called when the tab becomes visible again (TickerMode changes).
+    if (widget.now == null) WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
+  bool get _visible =>
+      mounted &&
+      TickerMode.valuesOf(context).enabled &&
+      (ModalRoute.of(context)?.isCurrent ?? true) &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+  void _update() {
+    if (!_visible) return;
+    setState(() {
+      // The old preview stays on screen until the new one arrives (FutureBuilder keeps its data).
+      if (_ticksSinceFetch >= _refreshAfterTicks) _previews.clear();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

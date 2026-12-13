@@ -172,7 +172,12 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: [for (final (i, p) in _pages.indexed) _opened.contains(i) ? p : const SizedBox.shrink()],
+        // Hidden tabs keep their state but are switched off: no animations, and
+        // screens that refresh themselves check TickerMode before fetching.
+        children: [
+          for (final (i, p) in _pages.indexed)
+            TickerMode(enabled: i == _tab, child: _opened.contains(i) ? p : const SizedBox.shrink()),
+        ],
       ),
       // iOS: the glass tab bar floats over the content, which scrolls on beneath it.
       extendBody: isApple(context),
