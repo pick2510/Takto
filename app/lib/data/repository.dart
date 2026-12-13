@@ -153,14 +153,17 @@ class DefaultRepository implements TransitRepository {
   Future<TripDetails> trip(Departure d) async {
     final ojp = _ojp;
     if (ojp != null && d.journeyRef != null && d.operatingDay != null) {
-      try {
-        final t = await _trips.get('${d.journeyRef}|${d.operatingDay}', () {
-          apiCalls++;
-          return ojp.tripInfo(d.journeyRef!, d.operatingDay!);
-        });
-        if (t.calls.isNotEmpty) return t;
-      } on OjpException {
-        // fall through to offline
+      // The live dispatch copy of a trip has no stops: then the merged copies.
+      for (final (i, ref) in [d.journeyRef!, ...d.copyRefs].indexed) {
+        try {
+          final t = await _trips.get('$ref|${d.operatingDay}', () {
+            apiCalls++;
+            return ojp.tripInfo(ref, d.operatingDay!);
+          });
+          if (t.calls.isNotEmpty) return i == 0 ? t : withDelay(t, d);
+        } on OjpException {
+          // next copy, then offline
+        }
       }
     }
     final db = await packs.timetable();
@@ -266,10 +269,42 @@ List<Departure> dropDuplicateTrips(List<Departure> deps) {
       a.line == b.line &&
       place(a.destination) == place(b.destination) &&
       a.planned.difference(b.planned).inSeconds.abs() <= 120;
-  return [
-    for (final d in deps)
-      if (!deps.any((o) => copies(o, d) && rank(o) < rank(d))) d,
-  ];
+  final kept = <Departure>[];
+  for (final d in deps) {
+    if (deps.any((o) => copies(o, d) && rank(o) < rank(d))) continue;
+    final others = deps.where((o) => copies(o, d)).toList()..sort((a, b) => rank(a).compareTo(rank(b)));
+    final refs = [for (final o in others) ?o.journeyRef];
+    kept.add(refs.isEmpty ? d : d.withCopies(refs));
+  }
+  return kept;
+}
+
+/// A copy's journey carries no live times: gives the stops from where [d]
+/// departs on its delay, where the copy has no prediction of its own.
+TripDetails withDelay(TripDetails trip, Departure d) {
+  final est = d.estimated;
+  if (est == null) return trip;
+  final delay = est.difference(d.planned);
+  final from = d.planned.subtract(const Duration(minutes: 2));
+  DateTime? shift(DateTime? t) => t?.add(delay);
+  return TripDetails(
+    source: trip.source,
+    situations: trip.situations,
+    calls: [
+      for (final c in trip.calls)
+        c.estimated != null || c.planned == null || c.planned!.isBefore(from)
+            ? c
+            : TripCall(
+                stop: c.stop,
+                plannedArrival: c.plannedArrival,
+                plannedDeparture: c.plannedDeparture,
+                estimatedArrival: shift(c.plannedArrival),
+                estimatedDeparture: shift(c.plannedDeparture),
+                quay: c.quay,
+                cancelled: c.cancelled,
+              ),
+    ],
+  );
 }
 
 DepartureBoard boardWithSituations(Stop stop, List<Departure> deps, Iterable<Situation> all) {

@@ -72,7 +72,13 @@ class Departure {
     this.situations = const [],
     this.category,
     this.operator,
+    this.copyRefs = const [],
   });
+
+  /// Journey ids of other copies of this trip that were merged into this one
+  /// (see dropDuplicateTrips), best first. The live dispatch copy has no stop
+  /// list, so the journey is loaded from one of these.
+  final List<String> copyRefs;
 
   /// Operator: the OJP / GTFS agency id ("849") for live data, the agency
   /// name ("Verkehrsbetriebe Zürich") from the offline timetable. Picks the
@@ -103,7 +109,11 @@ class Departure {
 
   DateTime get effective => estimated ?? planned;
 
-  Departure withSituations(List<Situation> s) => Departure(
+  Departure withSituations(List<Situation> s) => _copy(situations: s);
+
+  Departure withCopies(List<String> refs) => _copy(copyRefs: refs);
+
+  Departure _copy({List<Situation>? situations, List<String>? copyRefs}) => Departure(
     line: line,
     mode: mode,
     destination: destination,
@@ -116,9 +126,10 @@ class Departure {
     journeyRef: journeyRef,
     operatingDay: operatingDay,
     offlineTrip: offlineTrip,
-    situations: s,
+    situations: situations ?? this.situations,
     category: category,
     operator: operator,
+    copyRefs: copyRefs ?? this.copyRefs,
   );
 
   /// Delay in whole minutes, rounded down; 0 when on time or unknown.

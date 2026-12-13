@@ -218,11 +218,54 @@ void main() {
       dep('ch:1:sjyid:100602:aaaa', DateTime(2026, 12, 13, 19, 23)),
       dep('ch:1:sjyid:100602:bbbb', DateTime(2026, 12, 13, 19, 24)),
     ]);
+    expect(deps.first.copyRefs, ['ch:1:sjyid:100602:7c83', 'ch:1:sjyid:100602:plan:9467']);
     expect(deps.map((d) => d.journeyRef), [
       'ch:1:sjyid:100602:itcs-dispo:75f7',
       'ch:1:sjyid:100602:0d26',
       'ch:1:sjyid:100602:aaaa',
       'ch:1:sjyid:100602:bbbb',
     ]);
+  });
+
+  test("the live copy of a trip has no stops: they come from a merged copy, with its delay", () async {
+    SharedPreferences.setMockInitialValues({'ojpToken': 'key'});
+    final asked = <String>[];
+    String call(String name, String time) =>
+        '<OnwardCall><siri:StopPointRef>$name</siri:StopPointRef><StopPointName><Text>$name</Text></StopPointName>'
+        '<ServiceDeparture><TimetabledTime>$time</TimetabledTime></ServiceDeparture></OnwardCall>';
+    final client = MockClient((req) async {
+      final dispo = req.body.contains('itcs-dispo');
+      asked.add(dispo ? 'dispo' : 'operator');
+      final calls = dispo
+          ? ''
+          : call('Merenschwand, Zentrum', '2026-12-13T16:23:54Z') + call('Muri AG, Bahnhof', '2026-12-13T16:35:00Z');
+      return http.Response(
+        '<OJP xmlns="http://www.vdv.de/ojp" xmlns:siri="http://www.siri.org.uk/siri" version="2.0"><OJPResponse>'
+        '<siri:ServiceDelivery><OJPTripInfoDelivery><TripInfoResult>$calls</TripInfoResult></OJPTripInfoDelivery>'
+        '</siri:ServiceDelivery></OJPResponse></OJP>',
+        200,
+        headers: {'content-type': 'application/xml; charset=utf-8'},
+      );
+    });
+    final r = DefaultRepository(
+      FakePacks(null),
+      await SettingsStore.load(),
+      clientFactory: (t) => OjpClient(token: t, httpClient: client),
+    );
+    final live = Departure(
+      line: '217',
+      mode: TransportMode.bus,
+      destination: 'Muri AG, Bahnhof',
+      planned: DateTime.utc(2026, 12, 13, 16, 22, 30).toLocal(),
+      estimated: DateTime.utc(2026, 12, 13, 16, 27, 18).toLocal(),
+      journeyRef: 'ch:1:sjyid:100602:itcs-dispo:75f7',
+      operatingDay: '2026-12-13',
+      copyRefs: const ['ch:1:sjyid:100602:7c83'],
+    );
+    final t = await r.trip(live);
+    expect(asked, ['dispo', 'operator']);
+    expect(t.calls.map((c) => c.stop.name), ['Merenschwand, Zentrum', 'Muri AG, Bahnhof']);
+    // The live delay (4:48) carried on to the stops ahead.
+    expect(t.calls.last.estimated, DateTime.utc(2026, 12, 13, 16, 39, 48).toLocal());
   });
 }
