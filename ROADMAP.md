@@ -37,7 +37,8 @@ Status as of 13 December 2026. The feature inventory of the original app is in
 - [x] In-app timetable download tested on the emulator: 30 MB from the GitHub release,
       checksum verified, installed and used.
 - [x] Web version (timetable only) on GitHub Pages: https://pick2510.github.io/WemlinReloaded/,
-      queried over HTTP range requests, no download.
+      queried over HTTP range requests, no download. The apps read the same copy until
+      the timetable is downloaded.
 - [ ] Try it on a real phone.
 - [ ] iOS: build on a Mac, or set up a macOS CI runner (GitHub Actions or Codemagic).
 

@@ -137,6 +137,8 @@ class _PackCard extends StatelessWidget {
       status = expired
           ? 'Expired on ${_date(db.feedEnd)}. Please update.'
           : 'All of Switzerland, valid until ${_date(db.feedEnd)}';
+    } else if (packs.usingRemote) {
+      status = 'Not downloaded: read from the server as needed. Download it to use Wemlin without a connection.';
     } else {
       status = 'Not installed. Without it, departures need a connection.';
     }

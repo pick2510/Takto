@@ -34,6 +34,10 @@ class RemotePackStore implements PackStore {
 
   @override
   Future<void> delete() async {}
+
+  // open() already reads from the server.
+  @override
+  Future<TimetableDb?> openRemote() async => null;
 }
 
 JSObject get _wemlinDb => globalContext.getProperty<JSObject>('wemlinDb'.toJS);

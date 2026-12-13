@@ -23,6 +23,9 @@ class FakePacks extends PackManager {
 
   @override
   TimetableDb? get db => _fakeDb;
+
+  @override
+  Future<TimetableDb?> timetable() async => _fakeDb;
 }
 
 /// An OJP answer with [n] tram departures every minute from 07:00 on Tue 8 Dec 2026.

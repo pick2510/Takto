@@ -6,14 +6,24 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../timetable_db.dart';
 import 'pack_store.dart';
+import 'remote_timetable_io.dart';
 
-PackStore createPackStore() => FilePackStore();
+PackStore createPackStore() => FilePackStore(null, getApplicationCacheDirectory);
 
 /// Keeps the pack as `<app support>/timetable/switzerland.sqlite`.
 class FilePackStore implements PackStore {
-  FilePackStore([Future<Directory> Function()? dir]) : _dir = dir ?? getApplicationSupportDirectory;
+  /// Without [remoteCache], no timetable is read from the server (tests).
+  FilePackStore([Future<Directory> Function()? dir, this._remoteCache]) : _dir = dir ?? getApplicationSupportDirectory;
 
   final Future<Directory> Function() _dir;
+  final Future<Directory> Function()? _remoteCache;
+
+  @override
+  Future<TimetableDb?> openRemote() async {
+    final cache = _remoteCache;
+    if (cache == null) return null;
+    return RemoteTimetable.open(cacheRoot: await cache());
+  }
 
   @override
   bool get canDownload => true;

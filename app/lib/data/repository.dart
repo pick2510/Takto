@@ -90,7 +90,7 @@ class DefaultRepository implements TransitRepository {
   }) async {
     final start = from ?? _clock().subtract(const Duration(minutes: 1));
     final end = start.add(window);
-    final db = packs.db;
+    final db = await packs.timetable();
     String? onlineError;
     final ojp = _ojp;
     if (ojp != null) {
@@ -123,12 +123,22 @@ class DefaultRepository implements TransitRepository {
     if (db == null) {
       return DepartureBoard(stop: stop, departures: const [], source: DataSource.none, onlineError: onlineError);
     }
-    return DepartureBoard(
-      stop: stop,
-      departures: await db.departures(stop.ref, start, end),
-      source: DataSource.offline,
-      onlineError: onlineError,
-    );
+    try {
+      return DepartureBoard(
+        stop: stop,
+        departures: await db.departures(stop.ref, start, end),
+        source: DataSource.offline,
+        onlineError: onlineError,
+      );
+    } catch (_) {
+      // Only the server copy fails like this: not downloaded and no connection.
+      return DepartureBoard(
+        stop: stop,
+        departures: const [],
+        source: DataSource.none,
+        onlineError: 'No connection, and the timetable is not downloaded',
+      );
+    }
   }
 
   @override
@@ -145,18 +155,28 @@ class DefaultRepository implements TransitRepository {
         // fall through to offline
       }
     }
-    final db = packs.db;
-    if (d.offlineTrip != null && db != null) return db.trip(d.offlineTrip!);
+    final db = await packs.timetable();
+    if (d.offlineTrip != null && db != null) {
+      try {
+        return await db.trip(d.offlineTrip!);
+      } catch (_) {
+        // server copy unreachable
+      }
+    }
     return const TripDetails(calls: [], source: DataSource.none);
   }
 
   /// Offline search is instant and free; OJP is only the fallback.
   @override
   Future<List<Stop>> search(String query) async {
-    final db = packs.db;
+    final db = await packs.timetable();
     if (db != null) {
-      final r = await db.search(query);
-      if (r.isNotEmpty) return r;
+      try {
+        final r = await db.search(query);
+        if (r.isNotEmpty) return r;
+      } catch (_) {
+        // server copy unreachable: try OJP
+      }
     }
     final ojp = _ojp;
     if (ojp == null) return const [];
@@ -172,8 +192,14 @@ class DefaultRepository implements TransitRepository {
 
   @override
   Future<List<Stop>> nearby(double lat, double lon, {double radius = 500}) async {
-    final db = packs.db;
-    if (db != null) return db.nearby(lat, lon, radius: radius);
+    final db = await packs.timetable();
+    if (db != null) {
+      try {
+        return await db.nearby(lat, lon, radius: radius);
+      } catch (_) {
+        // server copy unreachable: try OJP
+      }
+    }
     final ojp = _ojp;
     if (ojp == null) return const [];
     // Positions rounded to about 100 m share a cache entry.

@@ -75,7 +75,44 @@ class PackManager extends ChangeNotifier {
   double _progress = 0;
   String? _error;
 
+  /// The downloaded timetable (on the web: the one on the server).
   TimetableDb? get db => _db;
+
+  /// Phones without a download read the timetable from the server as needed.
+  TimetableDb? _remote;
+  Future<TimetableDb?>? _remoteOpening;
+  DateTime? _remoteFailedAt;
+
+  /// True while the timetable comes from the server rather than a download.
+  bool get usingRemote => _db == null && _remote != null;
+
+  /// The timetable to query: the download, else the server copy. Tries to
+  /// reach the server again (at most every 30 s) when it was unreachable.
+  Future<TimetableDb?> timetable() async {
+    if (_db != null) return _db;
+    if (_remote != null) return _remote;
+    final failed = _remoteFailedAt;
+    if (failed != null && DateTime.now().difference(failed) < const Duration(seconds: 30)) return null;
+    return _openRemote();
+  }
+
+  Future<TimetableDb?> _openRemote() => _remoteOpening ??= () async {
+    try {
+      _remote = await _store.openRemote();
+    } catch (_) {
+      _remote = null;
+    }
+    _remoteFailedAt = _remote == null ? DateTime.now() : null;
+    _remoteOpening = null;
+    notifyListeners();
+    return _remote;
+  }();
+
+  Future<void> _closeRemote() async {
+    final r = _remote;
+    _remote = null;
+    await r?.close();
+  }
 
   /// False on the web, where the timetable is read from the server instead.
   bool get canDownload => _store.canDownload;
@@ -95,6 +132,8 @@ class PackManager extends ChangeNotifier {
       _error = 'Installed timetable is unreadable: $e';
       _state = PackState.error;
     }
+    // Without a download, connect to the server copy in the background.
+    if (_db == null) unawaited(_openRemote());
     notifyListeners();
   }
 
@@ -150,6 +189,7 @@ class PackManager extends ChangeNotifier {
       await _db?.close();
       _db = null;
       _db = await _store.commit();
+      await _closeRemote();
       _state = PackState.installed;
       _progress = 1;
     } catch (e) {
@@ -170,6 +210,7 @@ class PackManager extends ChangeNotifier {
     _db = null;
     await _store.delete();
     _state = PackState.notInstalled;
+    unawaited(_openRemote());
     notifyListeners();
   }
 }

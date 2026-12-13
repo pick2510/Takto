@@ -25,4 +25,8 @@ abstract class PackStore {
 
   /// Removes the installed timetable.
   Future<void> delete();
+
+  /// Phones: the timetable read from the server as needed, for use while
+  /// none is downloaded. Null when unavailable.
+  Future<TimetableDb?> openRemote() async => null;
 }

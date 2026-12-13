@@ -101,6 +101,13 @@ flutter drive --driver=test_driver/integration_test.dart \
 This walks through the real app, downloading the timetable if needed, and saves screenshots to
 `app/build/device_screenshots/`.
 
+## Without the download
+
+The apps work before the timetable is downloaded: they read the same server copy as the web
+version, block by block (16 KB) with HTTP range requests, and keep what they fetched in the cache
+directory (`lib/data/store/remote_timetable_io.dart`). Boards opened once then also work offline.
+Downloading the timetable in Settings (about 30 MB) makes everything work offline.
+
 ## Web version
 
 <https://pick2510.github.io/WemlinReloaded/> shows the timetable in the browser, without real-time
