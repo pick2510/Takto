@@ -69,12 +69,13 @@ jobs:
           echo "$P8" > "$RUNNER_TEMP/AuthKey.p8"
           echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
       - run: flutter pub get
+      # Only writes the build settings; signing happens in "Archive" through the API key.
       - name: Flutter build settings
         env:
           OJP_TOKEN: ${{ secrets.OJP_TOKEN }}
         run: |
           printf '{"OJP_TOKEN": "%s"}' "$OJP_TOKEN" > "$RUNNER_TEMP/defines.json"
-          flutter build ios --config-only --release \
+          flutter build ios --config-only --release --no-codesign \
             --build-number=${{ github.run_number }} \
             --dart-define-from-file="$RUNNER_TEMP/defines.json"
       - name: Archive
