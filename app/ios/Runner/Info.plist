@@ -10,6 +10,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Wemlin shows the stops near you.</string>
+	<!-- Required by App Store Connect because the location plugin contains the
+	     background API; Wemlin only asks for access while it is in use. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Wemlin shows the stops near you. It uses your location only while the app is open.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Wemlin</string>
 	<key>CFBundleExecutable</key>
