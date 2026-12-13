@@ -110,7 +110,7 @@ class DefaultRepository implements TransitRepository {
           apiCalls++;
           return ojp.departures(stop.ref, from: start, limit: count);
         });
-        var deps = dropPlanCopies(r.departures)
+        var deps = dropDuplicateTrips(r.departures)
             .where((d) => !d.effective.isBefore(start) && !d.planned.isAfter(end))
             .toList();
         // Fill the rest of the window from the timetable, without another request.
@@ -243,23 +243,32 @@ class DefaultRepository implements TransitRepository {
 /// The server attaches some alerts to every departure of a stop (seen at
 /// Zürich HB). An alert on at least half of the departures, or on none of
 /// them, concerns the stop: it is shown once at the top instead of on each row.
-/// OJP sometimes lists a trip twice: once from the timetable (journey id with
-/// ":plan:") and once from the operator, e.g. PostAuto 217 at Merenschwand
-/// after the December 2026 timetable change. Keeps the operator's copy when
-/// line and destination place (text before the comma) match and the planned
-/// times are at most 2 minutes apart.
-List<Departure> dropPlanCopies(List<Departure> deps) {
-  bool isPlan(Departure d) => (d.journeyRef ?? '').contains(':plan:');
+/// OJP may list one trip several times, from different sources: the timetable
+/// (journey id with ":plan:"), the operator, and the operator's dispatch system
+/// (":itcs-dispo:", the one with the live time), e.g. PostAuto 217 at Merenschwand
+/// after the December 2026 timetable change. Copies are the same line to the same
+/// place (text before the comma), planned at most 2 minutes apart, from different
+/// sources; of these only the best is kept: one with a live time, then dispatch,
+/// operator, timetable. Two buses of one source close together stay separate.
+List<Departure> dropDuplicateTrips(List<Departure> deps) {
+  int source(Departure d) {
+    final ref = d.journeyRef ?? '';
+    if (ref.contains(':plan:')) return 2;
+    if (ref.contains('dispo')) return 0;
+    return 1;
+  }
+
+  int rank(Departure d) => (d.estimated == null ? 10 : 0) + source(d);
   String place(String d) => normalizeName(d.split(',').first);
   // The operator's copy may give the planned time to the second (12:23:54 vs 12:23).
-  bool same(Departure a, Departure b) =>
+  bool copies(Departure a, Departure b) =>
+      source(a) != source(b) &&
       a.line == b.line &&
       place(a.destination) == place(b.destination) &&
       a.planned.difference(b.planned).inSeconds.abs() <= 120;
-  final operated = deps.where((d) => !isPlan(d)).toList();
   return [
     for (final d in deps)
-      if (!isPlan(d) || !operated.any((o) => same(o, d))) d,
+      if (!deps.any((o) => copies(o, d) && rank(o) < rank(d))) d,
   ];
 }
 

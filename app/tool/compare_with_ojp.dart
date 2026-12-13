@@ -75,7 +75,7 @@ void main() {
       } finally {
         await Future<void>.delayed(const Duration(milliseconds: 1200)); // stay well under the rate limit
       }
-      final theirs = dropPlanCopies(r.departures).where((d) => !d.planned.isBefore(from)).toList();
+      final theirs = dropDuplicateTrips(r.departures).where((d) => !d.planned.isBefore(from)).toList();
       if (theirs.isEmpty) {
         final mine = await db.departures(ref, from, from.add(const Duration(hours: 2)));
         if (mine.isNotEmpty) {

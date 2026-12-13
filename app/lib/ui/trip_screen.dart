@@ -87,7 +87,8 @@ class _TripScreenState extends State<TripScreen> {
                     // A stop still ahead opens with the departures after you get there.
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => DeparturesScreen(stop: c.stop, now: widget.now, after: i > here ? _arrival(c) : null),
+                        builder: (_) =>
+                            DeparturesScreen(stop: c.stop, now: widget.now, after: i > here ? _arrival(c) : null),
                       ),
                     ),
                   ),

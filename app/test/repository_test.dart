@@ -181,7 +181,7 @@ void main() {
       planned: DateTime(2026, 12, 13, 12, min),
       journeyRef: ref,
     );
-    final deps = dropPlanCopies([
+    final deps = dropDuplicateTrips([
       dep('Affoltern a.A., Bhf.', 'ch:1:sjyid:100602:546d'),
       dep('Affoltern a.A., Bahnhof', 'ch:1:sjyid:100602:plan:afd0'),
       dep('Muri AG, Bahnhof', 'ch:1:sjyid:100602:plan:111a'), // no operator copy: kept
@@ -191,6 +191,38 @@ void main() {
       'ch:1:sjyid:100602:546d',
       'ch:1:sjyid:100602:plan:111a',
       'ch:1:sjyid:100602:4667',
+    ]);
+  });
+
+  test('of three copies of a trip, the live one stays (Merenschwand, 13 Dec 2026)', () {
+    Departure dep(String ref, DateTime planned, {DateTime? estimated}) => Departure(
+      line: '217',
+      destination: 'Muri AG, Bahnhof',
+      mode: TransportMode.bus,
+      planned: planned,
+      estimated: estimated,
+      journeyRef: ref,
+    );
+    final deps = dropDuplicateTrips([
+      dep('ch:1:sjyid:100602:plan:9467', DateTime(2026, 12, 13, 17, 23)),
+      dep('ch:1:sjyid:100602:7c83', DateTime(2026, 12, 13, 17, 23, 54)),
+      dep(
+        'ch:1:sjyid:100602:itcs-dispo:75f7',
+        DateTime(2026, 12, 13, 17, 22, 30),
+        estimated: DateTime(2026, 12, 13, 17, 27, 18),
+      ),
+      // The next hour: timetable and operator copy, no live time yet.
+      dep('ch:1:sjyid:100602:plan:bcff', DateTime(2026, 12, 13, 18, 23)),
+      dep('ch:1:sjyid:100602:0d26', DateTime(2026, 12, 13, 18, 23, 54)),
+      // Two buses of the same source a minute apart are two buses.
+      dep('ch:1:sjyid:100602:aaaa', DateTime(2026, 12, 13, 19, 23)),
+      dep('ch:1:sjyid:100602:bbbb', DateTime(2026, 12, 13, 19, 24)),
+    ]);
+    expect(deps.map((d) => d.journeyRef), [
+      'ch:1:sjyid:100602:itcs-dispo:75f7',
+      'ch:1:sjyid:100602:0d26',
+      'ch:1:sjyid:100602:aaaa',
+      'ch:1:sjyid:100602:bbbb',
     ]);
   });
 }
