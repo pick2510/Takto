@@ -1,5 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show LiquidGlassWidgets;
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -10,8 +11,10 @@ import 'data/settings_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Liquid Glass shaders, loaded before the first frame.
+  await LiquidGlassWidgets.initialize();
   final (app, packs) = await buildApp();
-  runApp(app);
+  runApp(LiquidGlassWidgets.wrap(brightnessResolver: Theme.maybeBrightnessOf, child: app));
   // Look for a newer timetable in the background, at start and whenever the app
   // comes back; installed on Wi-Fi without asking. Never blocks startup. The web
   // version always reads the current one from the server.

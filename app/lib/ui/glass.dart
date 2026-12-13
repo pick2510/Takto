@@ -1,8 +1,10 @@
-// iOS 26 style "Liquid Glass", drawn by Flutter: blurred, lightly tinted
-// surfaces with a bright rim, floating above the content. Only used on Apple
-// platforms; Android keeps Material.
+// iOS 26/27 "Liquid Glass" on Apple platforms, from liquid_glass_widgets
+// (Flutter shaders: refraction, specular rim, liquid touch lenses). Android
+// keeps Material. The rest of the app only uses the names in this file, so the
+// glass library stays replaceable.
 import 'dart:ui' show ImageFilter;
 
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 import 'package:material_ui/material_ui.dart';
 
 import 'adaptive.dart';
@@ -66,8 +68,8 @@ class GlassTab {
   final String label;
 }
 
-/// The iOS 26 tab bar: a glass capsule floating above the content, the
-/// selected tab on a tinted pill that slides between tabs.
+/// The iOS tab bar: a floating Liquid Glass capsule; the selected tab sits on a
+/// glass lens that slides and stretches between tabs.
 class GlassTabBar extends StatelessWidget {
   const GlassTabBar({super.key, required this.tabs, required this.current, required this.onTap});
 
@@ -75,93 +77,15 @@ class GlassTabBar extends StatelessWidget {
   final int current;
   final ValueChanged<int> onTap;
 
-  static const height = 64.0;
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      // On phones with a home indicator the bar sits just above it.
-      padding: EdgeInsets.fromLTRB(20, 0, 20, bottom > 0 ? bottom - 6 : 12),
-      child: Glass(
-        child: SizedBox(
-          height: height,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final w = box.maxWidth / tabs.length;
-                return Stack(
-                  children: [
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutBack,
-                      left: w * current,
-                      top: 0,
-                      bottom: 0,
-                      width: w,
-                      child: DecoratedBox(
-                        decoration: ShapeDecoration(
-                          shape: const StadiumBorder(),
-                          color: cs.primary.withValues(
-                            alpha: Theme.of(context).brightness == Brightness.dark ? 0.28 : 0.13,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        for (final (i, tab) in tabs.indexed)
-                          Expanded(
-                            child: _TabButton(tab: tab, selected: i == current, onTap: () => onTap(i)),
-                          ),
-                      ],
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TabButton extends StatelessWidget {
-  const _TabButton({required this.tab, required this.selected, required this.onTap});
-
-  final GlassTab tab;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = selected ? cs.primary : cs.onSurface;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: tab.label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(selected ? tab.activeIcon : tab.icon, color: color, size: 24),
-            const SizedBox(height: 2),
-            Text(
-              tab.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: color, fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
-            ),
-          ],
-        ),
-      ),
+    return lg.GlassTabBar.bottom(
+      selectedIndex: current,
+      onTabSelected: onTap,
+      selectedIconColor: cs.primary,
+      selectedLabelColor: cs.primary,
+      tabs: [for (final t in tabs) lg.GlassTab(icon: Icon(t.icon), activeIcon: Icon(t.activeIcon), label: t.label)],
     );
   }
 }
@@ -192,8 +116,8 @@ class BarButton extends StatelessWidget {
   }
 }
 
-/// A 44 pt round glass button, the size of iOS 26 bar buttons.
-class GlassCircleButton extends StatefulWidget {
+/// A 44 pt round Liquid Glass button, the size of iOS bar buttons.
+class GlassCircleButton extends StatelessWidget {
   const GlassCircleButton({super.key, required this.icon, required this.tooltip, required this.onPressed});
 
   final IconData icon;
@@ -201,39 +125,16 @@ class GlassCircleButton extends StatefulWidget {
   final VoidCallback? onPressed;
 
   @override
-  State<GlassCircleButton> createState() => _GlassCircleButtonState();
-}
-
-class _GlassCircleButtonState extends State<GlassCircleButton> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      enabled: widget.onPressed != null,
-      label: widget.tooltip,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onPressed,
-        // Glass swells slightly under the finger, as on iOS 26.
-        child: AnimatedScale(
-          scale: _down ? 1.12 : 1,
-          duration: const Duration(milliseconds: 140),
-          curve: Curves.easeOut,
-          child: Glass(
-            shape: const CircleBorder(),
-            shadow: false,
-            child: SizedBox.square(dimension: 44, child: Icon(widget.icon, size: 22, color: cs.onSurface)),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    excludeFromSemantics: true,
+    child: lg.GlassIconButton(
+      icon: Icon(icon, size: 22, color: Theme.of(context).colorScheme.onSurface),
+      onPressed: onPressed,
+      buttonSize: lg.GlassButtonSize.large,
+      semanticLabel: tooltip,
+    ),
+  );
 }
 
 /// The back button of pushed screens on Apple platforms: a glass circle with a
