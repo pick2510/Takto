@@ -89,5 +89,10 @@
   "errChecksum": "Prüfsumme stimmt nicht, Download beschädigt",
   "errDownload": "Download fehlgeschlagen: {detail}",
   "afterArrival": "Nach deiner Ankunft um {time}",
-  "fromNow": "Ab jetzt"
+  "fromNow": "Ab jetzt",
+  "glassSetting": "Glas",
+  "glassClear": "Klar",
+  "glassTinted": "Getönt",
+  "glassFrosted": "Milchglas",
+  "glassHint": "Wie durchsichtig Tableiste und Knöpfe sind"
 }

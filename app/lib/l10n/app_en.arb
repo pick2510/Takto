@@ -235,5 +235,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "glassSetting": "Glass",
+  "glassClear": "Clear",
+  "glassTinted": "Tinted",
+  "glassFrosted": "Frosted",
+  "glassHint": "How see-through the tab bar and buttons are"
 }

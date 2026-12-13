@@ -27,6 +27,13 @@ class SettingsStore extends ChangeNotifier {
   List<Stop> get favorites => List.unmodifiable(_favorites);
   List<Stop> get recents => List.unmodifiable(_recents);
 
+  /// How see-through the iOS glass is (tab bar, bar buttons).
+  GlassLook get glassLook => GlassLook.values.asNameMap()[_prefs.getString('glassLook')] ?? GlassLook.clear;
+  set glassLook(GlassLook v) {
+    _prefs.setString('glassLook', v.name);
+    notifyListeners();
+  }
+
   bool get relativeTime => _prefs.getBool('relativeTime') ?? true;
   set relativeTime(bool v) {
     _prefs.setBool('relativeTime', v);
@@ -96,3 +103,8 @@ class SettingsStore extends ChangeNotifier {
     notifyListeners();
   }
 }
+
+/// The iOS glass: [clear] Liquid Glass as the system draws it (still frosted
+/// with the system's Increase Contrast), [tinted] more colour and less see-through
+/// (like iOS 26's Tinted), [frosted] almost opaque (like Reduce Transparency).
+enum GlassLook { clear, tinted, frosted }

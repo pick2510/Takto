@@ -89,5 +89,10 @@
   "errChecksum": "checksum errato, download danneggiato",
   "errDownload": "Download non riuscito: {detail}",
   "afterArrival": "Dopo il tuo arrivo alle {time}",
-  "fromNow": "Da adesso"
+  "fromNow": "Da adesso",
+  "glassSetting": "Vetro",
+  "glassClear": "Trasparente",
+  "glassTinted": "Colorato",
+  "glassFrosted": "Smerigliato",
+  "glassHint": "Quanto sono trasparenti barra delle schede e pulsanti"
 }

@@ -7,6 +7,8 @@ import 'dart:ui' show ImageFilter;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 import 'package:material_ui/material_ui.dart';
 
+import '../data/settings_store.dart' show GlassLook;
+import '../l10n/l10n.dart';
 import 'adaptive.dart';
 
 /// A glass surface in [shape] (a capsule by default) around [child].
@@ -172,3 +174,65 @@ TextStyle? pushedTitleStyle(BuildContext context) => isApple(context)
         letterSpacing: 0,
       )
     : null;
+
+/// Applies the user's [GlassLook] to every glass widget below, live.
+Widget glassAppearance({required GlassLook look, required Widget child}) {
+  final tinted = look == GlassLook.tinted
+      ? lg.GlassTheme(
+          data: lg.GlassThemeData(
+            light: lg.GlassThemeVariant(
+              settings: lg.GlassThemeSettings.ios27Light.copyWith(
+                glassColor: const Color(0xD9F2F2F7),
+                frost: 14,
+                frostOpacity: 0.8,
+              ),
+            ),
+            dark: lg.GlassThemeVariant(
+              settings: lg.GlassThemeSettings.ios27Dark.copyWith(
+                glassColor: const Color(0xCC2C2C2E),
+                frost: 14,
+                frostOpacity: 0.8,
+              ),
+            ),
+          ),
+          child: child,
+        )
+      : child;
+  // null: follow the system (Increase Contrast).
+  return lg.GlassAccessibilityScope(reduceTransparency: look == GlassLook.frosted ? true : null, child: tinted);
+}
+
+/// Settings row on Apple platforms: clear, tinted or frosted glass, switched live.
+class GlassLookTile extends StatelessWidget {
+  const GlassLookTile({super.key, required this.value, required this.onChanged});
+
+  final GlassLook value;
+  final ValueChanged<GlassLook> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = {GlassLook.clear: t.glassClear, GlassLook.tinted: t.glassTinted, GlassLook.frosted: t.glassFrosted};
+    return ListTile(
+      leading: settingsIcon(context, Icons.blur_on, CupertinoIcons.drop, CupertinoColors.systemTeal),
+      title: Text(t.glassSetting),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(t.glassHint),
+            const SizedBox(height: 10),
+            lg.GlassSegmentedControl(
+              segments: [for (final l in GlassLook.values) lg.GlassSegment(label: labels[l]!)],
+              selectedIndex: value.index,
+              onSegmentSelected: (i) => onChanged(GlassLook.values[i]),
+              // The app's font (system font on the iPhone) instead of the package's own style.
+              selectedTextStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+              unselectedTextStyle: Theme.of(context).textTheme.labelLarge,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

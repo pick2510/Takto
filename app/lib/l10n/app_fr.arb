@@ -89,5 +89,10 @@
   "errChecksum": "somme de contrôle incorrecte, téléchargement corrompu",
   "errDownload": "Échec du téléchargement : {detail}",
   "afterArrival": "Après votre arrivée à {time}",
-  "fromNow": "Dès maintenant"
+  "fromNow": "Dès maintenant",
+  "glassSetting": "Verre",
+  "glassClear": "Clair",
+  "glassTinted": "Teinté",
+  "glassFrosted": "Dépoli",
+  "glassHint": "Transparence de la barre d’onglets et des boutons"
 }

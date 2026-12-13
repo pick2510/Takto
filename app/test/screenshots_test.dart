@@ -27,6 +27,8 @@ import 'package:takto/ui/search_screen.dart';
 import 'package:takto/ui/trip_screen.dart';
 import 'package:takto/ui/widgets.dart';
 import 'package:takto/l10n/l10n.dart';
+import 'package:takto/ui/glass.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 
 final now = DateTime(2026, 12, 14, 8, 0, 20);
 DateTime at(int h, int m) => DateTime(2026, 12, 14, h, m);
@@ -253,7 +255,11 @@ Future<Widget> app(
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) {
         setLocalizations(AppLocalizations.of(context));
-        return child!;
+        // As in TaktoApp: the glass setting applies live.
+        return ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => glassAppearance(look: settings.glassLook, child: child!),
+        );
       },
       home: home,
     ),
@@ -443,4 +449,23 @@ void main() {
       expect(tester.widget<EditableText>(find.byType(EditableText, skipOffstage: false)).controller.text, '');
     });
   }
+
+  testWidgets('iPhone: the glass setting switches live', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(await app(const HomeShell(initialTab: 3), platform: ios));
+    });
+    await tester.pumpAndSettle();
+    lg.GlassAccessibilityScope scope() => tester.widget(find.byType(lg.GlassAccessibilityScope).first);
+    expect(scope().reduceTransparency, isNull); // clear: follows the system
+    await tester.tap(find.text('Frosted'));
+    await tester.pumpAndSettle();
+    expect(scope().reduceTransparency, isTrue);
+    await tester.tap(find.text('Tinted'));
+    await tester.pumpAndSettle();
+    expect(scope().reduceTransparency, isNull);
+    expect(find.byType(lg.GlassTheme), findsWidgets);
+  });
 }

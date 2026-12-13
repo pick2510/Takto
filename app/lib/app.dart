@@ -120,7 +120,12 @@ class TaktoApp extends StatelessWidget {
         final l = AppLocalizations.of(context);
         setLocalizations(l);
         // A new language rebuilds every screen, also those that read [t] without a context.
-        return KeyedSubtree(key: ValueKey(l.localeName), child: child!);
+        final screens = KeyedSubtree(key: ValueKey(l.localeName), child: child!);
+        final settings = AppScope.of(context).settings;
+        return ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => glassAppearance(look: settings.glassLook, child: screens),
+        );
       },
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

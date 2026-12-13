@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app.dart';
 import '../data/pack_manager.dart';
 import 'adaptive.dart';
+import 'glass.dart';
 import '../l10n/l10n.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -79,6 +80,8 @@ class SettingsScreen extends StatelessWidget {
                     value: s.relativeTime,
                     onChanged: (v) => s.relativeTime = v,
                   ),
+                  // Only the iPhone has the glass.
+                  if (apple) GlassLookTile(value: s.glassLook, onChanged: (v) => s.glassLook = v),
                 ],
               ),
               SettingsSection(
