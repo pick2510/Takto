@@ -71,6 +71,8 @@ class _TripScreenState extends State<TripScreen> {
                 for (final s in t.situations) SituationCard(situation: s),
                 for (final (i, c) in t.calls.indexed)
                   _PearlRow(
+                    // The delay only where it changes (and where you are), not on every stop.
+                    showDelay: i == 0 || i == here || _delay(c) != _delay(t.calls[i - 1]),
                     key: i == here ? _currentKey : null,
                     call: c,
                     first: i == 0,
@@ -98,10 +100,12 @@ class _PearlRow extends StatelessWidget {
     required this.last,
     required this.passed,
     required this.current,
+    this.showDelay = true,
     this.onTap,
   });
 
   final TripCall call;
+  final bool showDelay;
   final bool first, last, passed, current;
   final VoidCallback? onTap;
 
@@ -111,8 +115,7 @@ class _PearlRow extends StatelessWidget {
     final theme = Theme.of(context);
     final lineColor = passed ? cs.outlineVariant : cs.primary;
     final planned = call.planned;
-    final est = call.estimated;
-    final delay = planned != null && est != null ? est.difference(planned).inMinutes : 0;
+    final delay = _delay(call);
     final muted = passed ? cs.outline : null;
 
     return InkWell(
@@ -137,7 +140,7 @@ class _PearlRow extends StatelessWidget {
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                    if (delay > 0)
+                    if (delay > 0 && showDelay)
                       Text(
                         '+$delay',
                         style: theme.textTheme.labelSmall?.copyWith(color: delay >= 3 ? cs.error : cs.primary),
@@ -197,4 +200,10 @@ class _PearlRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Minutes late at [c]; 0 when on time or unknown.
+int _delay(TripCall c) {
+  final planned = c.planned, est = c.estimated;
+  return planned != null && est != null ? est.difference(planned).inMinutes : 0;
 }

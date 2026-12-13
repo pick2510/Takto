@@ -37,11 +37,35 @@ const _seed = Color(0xFF0B6E99);
 
 ThemeData buildTheme(Brightness b) {
   final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b);
-  return ThemeData(
-    colorScheme: scheme,
-    useMaterial3: true,
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+  return base.copyWith(
+    textTheme: _noTracking(base.textTheme),
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
     appBarTheme: AppBarTheme(backgroundColor: scheme.surface, scrolledUnderElevation: 2),
+  );
+}
+
+/// Material adds letter spacing (0.1 to 0.5 pt) made for Roboto. Apple's
+/// system font spaces itself, so on the iPhone the extra looked spread out
+/// and busy; without it text is calmer on both platforms.
+TextTheme _noTracking(TextTheme t) {
+  TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0);
+  return t.copyWith(
+    displayLarge: z(t.displayLarge),
+    displayMedium: z(t.displayMedium),
+    displaySmall: z(t.displaySmall),
+    headlineLarge: z(t.headlineLarge),
+    headlineMedium: z(t.headlineMedium),
+    headlineSmall: z(t.headlineSmall),
+    titleLarge: z(t.titleLarge),
+    titleMedium: z(t.titleMedium),
+    titleSmall: z(t.titleSmall),
+    bodyLarge: z(t.bodyLarge),
+    bodyMedium: z(t.bodyMedium),
+    bodySmall: z(t.bodySmall),
+    labelLarge: z(t.labelLarge),
+    labelMedium: z(t.labelMedium),
+    labelSmall: z(t.labelSmall),
   );
 }
 
