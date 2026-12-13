@@ -8,7 +8,9 @@ It shows departures for any stop in Switzerland:
   service alerts from the [OJP 2.0 API](https://opentransportdata.swiss/en/cookbook/open-journey-planner-ojp-landing-page/)
   of opentransportdata.swiss.
 * **Offline** otherwise: the complete Swiss timetable (about 30 MB download, 94 MB on the
-  device) is downloaded once and updated automatically.
+  device) is downloaded once; new versions are installed automatically on Wi-Fi (on mobile
+  data, Settings offers them). A new pack is only published when opentransportdata.swiss
+  publishes new data.
 * **In four languages:** German, French, Italian and English, following the phone's language.
   Texts live in `app/lib/l10n/app_*.arb`; service alerts come from the API in the same language.
 

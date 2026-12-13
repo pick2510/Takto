@@ -138,6 +138,28 @@ class PackManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  DateTime? _lastAutoCheck;
+
+  /// How often [autoUpdate] looks for a new pack; the manifest is a few hundred bytes.
+  static const autoCheckInterval = Duration(hours: 6);
+
+  /// Keeps an installed pack current without asking: at start and whenever the
+  /// app comes back, at most every [autoCheckInterval], looks for a newer pack
+  /// and installs it in the background, but only when [onWifi] says the phone is
+  /// on Wi-Fi (a pack is about 30 MB). On mobile data the update waits and
+  /// Settings offers it. The first download stays the user's decision.
+  Future<void> autoUpdate({required Future<bool> Function() onWifi, DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    if (!canDownload || _db == null || _state == PackState.downloading) return;
+    final last = _lastAutoCheck;
+    if (last != null && at.difference(last) < autoCheckInterval) return;
+    _lastAutoCheck = at;
+    await checkForUpdate();
+    if (!updateAvailable || _db == null) return;
+    if (!await onWifi()) return;
+    await install();
+  }
+
   /// Fetches the manifest to learn whether a newer pack exists.
   Future<PackInfo?> checkForUpdate() async {
     try {

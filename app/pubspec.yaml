@@ -8,6 +8,7 @@ environment:
 
 dependencies:
   archive: ^4.7.1
+  connectivity_plus: ^7.3.1
   crypto: ^3.0.8
   cupertino_icons: ^1.0.9
   cupertino_ui: ^1.1.8

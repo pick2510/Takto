@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,9 +12,28 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final (app, packs) = await buildApp();
   runApp(app);
-  // Look for a newer timetable in the background; never blocks startup. The
-  // web version always reads the current one from the server.
-  if (packs.canDownload) packs.checkForUpdate();
+  // Look for a newer timetable in the background, at start and whenever the app
+  // comes back; installed on Wi-Fi without asking. Never blocks startup. The web
+  // version always reads the current one from the server.
+  if (packs.canDownload) {
+    void update() => packs.autoUpdate(onWifi: _onWifi);
+    if (packs.db == null) {
+      packs.checkForUpdate(); // only to offer the first download in Settings
+    } else {
+      update();
+    }
+    AppLifecycleListener(onResume: update);
+  }
+}
+
+/// Wi-Fi or cable: a 30 MB timetable update costs no mobile data.
+Future<bool> _onWifi() async {
+  try {
+    final kinds = await Connectivity().checkConnectivity();
+    return kinds.contains(ConnectivityResult.wifi) || kinds.contains(ConnectivityResult.ethernet);
+  } catch (_) {
+    return false;
+  }
 }
 
 /// The app with its data sources, as started on a device. Also used by the
