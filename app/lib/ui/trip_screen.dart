@@ -54,7 +54,7 @@ class _TripScreenState extends State<TripScreen> {
         future: _trip,
         builder: (context, snap) {
           if (snap.hasError) return EmptyState(icon: Icons.error_outline, text: '${snap.error}');
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator.adaptive());
           final t = snap.data!;
           if (t.calls.isEmpty) {
             return const EmptyState(icon: Icons.route, text: 'The stops of this journey are not available.');

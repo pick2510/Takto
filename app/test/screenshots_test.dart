@@ -187,9 +187,29 @@ Future<void> loadFonts() async {
         ..addFont(f('Roboto-Black.ttf')))
       .load();
   await (FontLoader('MaterialIcons')..addFont(f('MaterialIcons-Regular.otf'))).load();
+  // iPhone screenshots: Roboto stands in for Apple's system font, which tests cannot load.
+  for (final family in ['CupertinoSystemText', 'CupertinoSystemDisplay']) {
+    await (FontLoader(family)
+          ..addFont(f('Roboto-Regular.ttf'))
+          ..addFont(f('Roboto-Medium.ttf'))
+          ..addFont(f('Roboto-Bold.ttf')))
+        .load();
+  }
+  final icons = Directory('${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev')
+      .listSync()
+      .whereType<Directory>()
+      .where((d) => d.path.contains('/cupertino_icons-1.'))
+      .map((d) => File('${d.path}/assets/CupertinoIcons.ttf'))
+      .where((f) => f.existsSync())
+      .firstOrNull;
+  if (icons != null) {
+    await (FontLoader(
+      'packages/cupertino_icons/CupertinoIcons',
+    )..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())))).load();
+  }
 }
 
-Future<Widget> app(Widget home, {Brightness brightness = Brightness.light}) async {
+Future<Widget> app(Widget home, {Brightness brightness = Brightness.light, TargetPlatform? platform}) async {
   SharedPreferences.setMockInitialValues({});
   final settings = await SettingsStore.load();
   for (final s in [stauffacher, hb, bellevue]) {
@@ -211,8 +231,8 @@ Future<Widget> app(Widget home, {Brightness brightness = Brightness.light}) asyn
     locator: () async => (47.3734, 8.5293),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildTheme(Brightness.light, platform: platform),
+      darkTheme: buildTheme(Brightness.dark, platform: platform),
       themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       home: home,
     ),
@@ -227,12 +247,18 @@ void main() {
     );
   });
 
-  Future<void> shot(WidgetTester tester, String name, Widget home, {Brightness b = Brightness.light}) async {
+  Future<void> shot(
+    WidgetTester tester,
+    String name,
+    Widget home, {
+    Brightness b = Brightness.light,
+    TargetPlatform? platform,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
-      await tester.pumpWidget(await app(home, brightness: b));
+      await tester.pumpWidget(await app(home, brightness: b, platform: platform));
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();
@@ -270,5 +296,36 @@ void main() {
       DeparturesScreen(stop: stauffacher, now: now),
       b: Brightness.dark,
     ),
+  );
+
+  // The same screens as they look on the iPhone.
+  const ios = TargetPlatform.iOS;
+  testWidgets(
+    'ios departures',
+    (t) => shot(
+      t,
+      'ios_01_departures',
+      DeparturesScreen(stop: stauffacher, now: now),
+      platform: ios,
+    ),
+  );
+  testWidgets('ios favorites', (t) => shot(t, 'ios_02_favorites', const HomeShell(initialTab: 0), platform: ios));
+  testWidgets(
+    'ios trip',
+    (t) => shot(
+      t,
+      'ios_03_trip',
+      TripScreen(departure: stauffacherDeps.firstWhere((d) => d.line == '2'), from: stauffacher),
+      platform: ios,
+    ),
+  );
+  testWidgets(
+    'ios search',
+    (t) => shot(t, 'ios_05_search', const SearchScreen(initialQuery: 'zürich st'), platform: ios),
+  );
+  testWidgets('ios settings', (t) => shot(t, 'ios_06_settings', const HomeShell(initialTab: 3), platform: ios));
+  testWidgets(
+    'ios settings dark',
+    (t) => shot(t, 'ios_07_settings_dark', const HomeShell(initialTab: 3), platform: ios, b: Brightness.dark),
   );
 }

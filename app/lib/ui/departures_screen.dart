@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../models.dart';
 import 'trip_screen.dart';
+import 'adaptive.dart';
 import 'widgets.dart';
 
 /// Departure board of one stop. Live data refreshes every 30 s.
@@ -127,7 +128,10 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
               ),
             ],
           ),
-          body: RefreshIndicator(onRefresh: () => _load(refresh: true), child: _body(context, settings.relativeTime)),
+          body: RefreshIndicator.adaptive(
+            onRefresh: () => _load(refresh: true),
+            child: _body(context, settings.relativeTime),
+          ),
         );
       },
     );
@@ -137,7 +141,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
     final b = _board;
     if (b == null) {
       if (_error != null) return EmptyState(icon: Icons.error_outline, text: '$_error');
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator.adaptive());
     }
     final lines = <String, Departure>{for (final d in b.departures) d.line: d};
     final deps = _lineFilter == null ? b.departures : b.departures.where((d) => d.line == _lineFilter).toList();
@@ -177,7 +181,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
               ],
             ),
           ),
-        if (_loading) const LinearProgressIndicator(minHeight: 2),
+        if (_loading) const LoadingHint(),
         if (deps.isEmpty && b.source != DataSource.none)
           Padding(
             padding: const EdgeInsets.all(24),

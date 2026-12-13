@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../models.dart';
+import 'adaptive.dart';
 
 // ---------------------------------------------------------------- line badge
 
@@ -374,7 +375,7 @@ class StopTile extends StatelessWidget {
       leading: leading ?? const Icon(Icons.place_outlined),
       title: Text(stop.name),
       subtitle: stop.distance == null ? null : Text(formatDistance(stop.distance!)),
-      trailing: trailing,
+      trailing: trailing ?? (onTap != null ? chevron(context) : null),
       onTap: onTap,
     );
   }

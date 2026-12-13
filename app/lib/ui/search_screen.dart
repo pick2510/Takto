@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../models.dart';
+import 'adaptive.dart';
 import 'departures_screen.dart';
 import 'widgets.dart';
 
@@ -70,22 +71,9 @@ class _SearchScreenState extends State<SearchScreen> {
     final query = _controller.text.trim();
     return Scaffold(
       appBar: AppBar(
-        title: SearchBar(
+        title: StopSearchField(
           controller: _controller,
-          autoFocus: widget.initialQuery.isEmpty,
-          hintText: 'Search a stop',
-          elevation: const WidgetStatePropertyAll(0),
-          leading: const Icon(Icons.search),
-          trailing: [
-            if (query.isNotEmpty)
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () {
-                  _controller.clear();
-                  _onChanged('');
-                },
-              ),
-          ],
+          autofocus: widget.initialQuery.isEmpty,
           onChanged: _onChanged,
           onSubmitted: _search,
         ),
@@ -117,7 +105,7 @@ class _SearchScreenState extends State<SearchScreen> {
             )
           : Column(
               children: [
-                if (_searching) const LinearProgressIndicator(minHeight: 2),
+                if (_searching) const LoadingHint(),
                 Expanded(
                   child: _results.isEmpty && !_searching
                       ? const EmptyState(icon: Icons.search_off, text: 'No stops found.')

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../models.dart';
 import 'departures_screen.dart';
+import 'adaptive.dart';
 import 'widgets.dart';
 
 /// Favorite stops (reorderable), each with a preview of its next departures.
@@ -35,8 +36,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       listenable: Listenable.merge([scope.settings, scope.packs]),
       builder: (context, _) {
         final favs = scope.settings.favorites;
+        final apple = isApple(context);
         return Scaffold(
+          // iOS: white rounded groups on grey, like the system apps.
+          backgroundColor: apple ? groupedBackground(context) : null,
           appBar: AppBar(
+            backgroundColor: apple ? groupedBackground(context) : null,
             title: const Text('Favorites'),
             actions: [
               if (favs.length > 1)
@@ -72,7 +77,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                             ),
                         ],
                       )
-                    : RefreshIndicator(
+                    : RefreshIndicator.adaptive(
                         onRefresh: () async => setState(_previews.clear),
                         child: ListView(
                           children: [
@@ -106,9 +111,19 @@ class _FavoriteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card.outlined(
-      margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+    final apple = isApple(context);
+    final margin = EdgeInsets.fromLTRB(apple ? 16 : 12, 6, apple ? 16 : 12, 6);
+    return Card(
+      margin: margin,
       clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      color: apple ? groupColor(context) : theme.colorScheme.surface,
+      shape: apple
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: theme.colorScheme.outlineVariant),
+            ),
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: stop))),
         child: Padding(
@@ -128,7 +143,7 @@ class _FavoriteCard extends StatelessWidget {
                   builder: (context, snap) {
                     final deps = snap.data?.departures.take(3).toList() ?? const <Departure>[];
                     if (!snap.hasData) {
-                      return const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator());
+                      return const Padding(padding: EdgeInsets.only(top: 8), child: LoadingHint());
                     }
                     if (deps.isEmpty) return const SizedBox.shrink();
                     return Padding(

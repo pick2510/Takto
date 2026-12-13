@@ -113,7 +113,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
       );
     }
     final stops = _stops;
-    if (stops == null) return const Center(child: CircularProgressIndicator());
+    if (stops == null) return const Center(child: CircularProgressIndicator.adaptive());
     if (stops.isEmpty) {
       return EmptyState(
         icon: Icons.wrong_location_outlined,

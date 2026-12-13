@@ -1,8 +1,10 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTabBar, CupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
 
 import 'data/pack_manager.dart';
 import 'data/repository.dart';
 import 'data/settings_store.dart';
+import 'ui/adaptive.dart';
 import 'ui/favorites_screen.dart';
 import 'ui/nearby_screen.dart';
 import 'ui/search_screen.dart';
@@ -35,13 +37,25 @@ class AppScope extends InheritedWidget {
 
 const _seed = Color(0xFF0B6E99);
 
-ThemeData buildTheme(Brightness b) {
+ThemeData buildTheme(Brightness b, {TargetPlatform? platform}) {
   final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b);
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true);
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true, platform: platform);
+  final apple = base.platform == TargetPlatform.iOS || base.platform == TargetPlatform.macOS;
   return base.copyWith(
     textTheme: _noTracking(base.textTheme),
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
     appBarTheme: AppBarTheme(backgroundColor: scheme.surface, scrolledUnderElevation: 2),
+    // iPhone: rows grey briefly when tapped instead of the spreading ripple;
+    // chips are plain filled capsules; Cupertino controls use the app colour.
+    splashFactory: apple ? NoSplash.splashFactory : null,
+    chipTheme: apple
+        ? ChipThemeData(
+            side: BorderSide.none,
+            shape: const StadiumBorder(),
+            backgroundColor: scheme.surfaceContainerHigh,
+          )
+        : null,
+    cupertinoOverrideTheme: CupertinoThemeData(primaryColor: scheme.primary, brightness: b),
   );
 }
 
@@ -104,6 +118,11 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _pages = [FavoritesScreen(), NearbyScreen(), SearchScreen(), SettingsScreen()];
 
+  void _select(int i) => setState(() {
+    _tab = i;
+    _opened.add(i);
+  });
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -111,19 +130,52 @@ class _HomeShellState extends State<HomeShell> {
         index: _tab,
         children: [for (final (i, p) in _pages.indexed) _opened.contains(i) ? p : const SizedBox.shrink()],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() {
-          _tab = i;
-          _opened.add(i);
-        }),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.star_outline), selectedIcon: Icon(Icons.star), label: 'Favorites'),
-          NavigationDestination(icon: Icon(Icons.near_me_outlined), selectedIcon: Icon(Icons.near_me), label: 'Nearby'),
-          NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-          NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: 'Settings'),
-        ],
-      ),
+      bottomNavigationBar: isApple(context)
+          ? CupertinoTabBar(
+              currentIndex: _tab,
+              onTap: _select,
+              activeColor: Theme.of(context).colorScheme.primary,
+              items: const [
+                BottomNavigationBarItem(
+                  icon: Icon(CupertinoIcons.star),
+                  activeIcon: Icon(CupertinoIcons.star_fill),
+                  label: 'Favorites',
+                ),
+                BottomNavigationBarItem(
+                  icon: Icon(CupertinoIcons.location),
+                  activeIcon: Icon(CupertinoIcons.location_fill),
+                  label: 'Nearby',
+                ),
+                BottomNavigationBarItem(icon: Icon(CupertinoIcons.search), label: 'Search'),
+                BottomNavigationBarItem(
+                  icon: Icon(CupertinoIcons.gear),
+                  activeIcon: Icon(CupertinoIcons.gear_solid),
+                  label: 'Settings',
+                ),
+              ],
+            )
+          : NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: _select,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.star_outline),
+                  selectedIcon: Icon(Icons.star),
+                  label: 'Favorites',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.near_me_outlined),
+                  selectedIcon: Icon(Icons.near_me),
+                  label: 'Nearby',
+                ),
+                NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+                NavigationDestination(
+                  icon: Icon(Icons.tune_outlined),
+                  selectedIcon: Icon(Icons.tune),
+                  label: 'Settings',
+                ),
+              ],
+            ),
     );
   }
 }

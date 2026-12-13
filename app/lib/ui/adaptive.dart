@@ -1,0 +1,194 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoActivityIndicator,
+        CupertinoAlertDialog,
+        CupertinoButton,
+        CupertinoColors,
+        CupertinoDialogAction,
+        CupertinoListSection,
+        CupertinoListTileChevron,
+        CupertinoSearchTextField,
+        CupertinoTextField;
+import 'package:material_ui/material_ui.dart';
+
+export 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+
+/// iPhone (and iPad, Mac): the controls look like iOS. Android and the web on
+/// other systems keep Material.
+bool isApple(BuildContext context) {
+  final p = Theme.of(context).platform;
+  return p == TargetPlatform.iOS || p == TargetPlatform.macOS;
+}
+
+/// A slim "loading" hint above a list: a bar on Android, the iOS spinner on Apple.
+class LoadingHint extends StatelessWidget {
+  const LoadingHint({super.key});
+
+  @override
+  Widget build(BuildContext context) => isApple(context)
+      ? const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: CupertinoActivityIndicator())
+      : const LinearProgressIndicator(minHeight: 2);
+}
+
+/// The iOS chevron at the end of a row that opens another screen; nothing on Android.
+Widget? chevron(BuildContext context) => isApple(context) ? const CupertinoListTileChevron() : null;
+
+/// A group of settings: inset rounded group (iOS) or a coloured header (Material).
+class SettingsSection extends StatelessWidget {
+  const SettingsSection({super.key, required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (isApple(context)) {
+      return CupertinoListSection.insetGrouped(
+        // Small grey capitals above the group, as in the Settings app.
+        header: Text(
+          title.toUpperCase(),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+            color: CupertinoColors.secondaryLabel.resolveFrom(context),
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        decoration: BoxDecoration(color: groupColor(context), borderRadius: BorderRadius.circular(10)),
+        // Material list tiles inside need a Material to paint their highlight on.
+        children: [for (final c in children) Material(type: MaterialType.transparency, child: c)],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+          child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
+        ),
+        ...children,
+      ],
+    );
+  }
+}
+
+/// A dialog button: iOS dialog action or Material text / filled button.
+Widget dialogAction(
+  BuildContext context, {
+  required String label,
+  required VoidCallback onPressed,
+  bool primary = false,
+  bool destructive = false,
+}) {
+  if (isApple(context)) {
+    return CupertinoDialogAction(
+      onPressed: onPressed,
+      isDefaultAction: primary,
+      isDestructiveAction: destructive,
+      child: Text(label),
+    );
+  }
+  return primary
+      ? FilledButton(onPressed: onPressed, child: Text(label))
+      : TextButton(onPressed: onPressed, child: Text(label));
+}
+
+/// A text link inside a dialog.
+Widget dialogLink(BuildContext context, {required String label, required VoidCallback onPressed}) => isApple(context)
+    ? CupertinoButton(padding: const EdgeInsets.symmetric(vertical: 8), onPressed: onPressed, child: Text(label))
+    : TextButton(onPressed: onPressed, child: Text(label));
+
+/// A text field inside a dialog. The iOS alert has no Material underneath.
+Widget dialogTextField(
+  BuildContext context, {
+  required TextEditingController controller,
+  required String label,
+  bool obscure = false,
+}) => isApple(context)
+    ? CupertinoTextField(controller: controller, placeholder: label, obscureText: obscure, autocorrect: false)
+    : TextField(
+        controller: controller,
+        obscureText: obscure,
+        autocorrect: false,
+        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+      );
+
+/// The iOS alert on Apple, a Material dialog elsewhere.
+Future<T?> showAppDialog<T>(
+  BuildContext context, {
+  required String title,
+  required Widget Function(BuildContext) content,
+  required List<Widget> Function(BuildContext) actions,
+}) => showAdaptiveDialog<T>(
+  context: context,
+  builder: (c) => isApple(c)
+      ? CupertinoAlertDialog(
+          title: Text(title),
+          content: Padding(padding: const EdgeInsets.only(top: 8), child: content(c)),
+          actions: actions(c),
+        )
+      : AlertDialog(title: Text(title), content: content(c), actions: actions(c)),
+);
+
+/// The search field: iOS search field (with its own clear button) or a Material search bar.
+class StopSearchField extends StatelessWidget {
+  const StopSearchField({
+    super.key,
+    required this.controller,
+    required this.autofocus,
+    required this.onChanged,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final bool autofocus;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isApple(context)) {
+      return CupertinoSearchTextField(
+        controller: controller,
+        autofocus: autofocus,
+        placeholder: 'Search a stop',
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        onSuffixTap: () {
+          controller.clear();
+          onChanged('');
+        },
+      );
+    }
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => SearchBar(
+        controller: controller,
+        autoFocus: autofocus,
+        hintText: 'Search a stop',
+        elevation: const WidgetStatePropertyAll(0),
+        leading: const Icon(Icons.search),
+        trailing: [
+          if (controller.text.trim().isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Clear',
+              onPressed: () {
+                controller.clear();
+                onChanged('');
+              },
+            ),
+        ],
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+      ),
+    );
+  }
+}
+
+/// Grey of iOS grouped screens (Settings), adapted to light and dark.
+Color groupedBackground(BuildContext context) => CupertinoColors.systemGroupedBackground.resolveFrom(context);
+
+/// White (dark grey in dark mode) of a group on that grey.
+Color groupColor(BuildContext context) => CupertinoColors.secondarySystemGroupedBackground.resolveFrom(context);
