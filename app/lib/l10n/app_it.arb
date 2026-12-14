@@ -97,5 +97,6 @@
   "glassHint": "Quanto sono trasparenti barra delle schede e pulsanti",
   "pickTime": "Data e ora",
   "timeNow": "Adesso",
-  "departuresAt": "Partenze dalle {when}"
+  "departuresAt": "Partenze dalle {when}",
+  "moreLines": "{count, plural, =1{e 1 altra linea} other{e altre {count} linee}}"
 }

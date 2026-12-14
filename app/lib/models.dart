@@ -34,6 +34,40 @@ class Stop {
 /// Kind of vehicle, used for the line badge colour and icon.
 enum TransportMode { train, suburban, tram, bus, ship, cableway, metro, other }
 
+/// A line that departs from a stop, as the journey view lists it next to each stop.
+class StopLine {
+  const StopLine({required this.line, required this.mode, this.operator});
+
+  final String line;
+  final TransportMode mode;
+
+  /// GTFS agency id, for the line colours.
+  final String? operator;
+
+  /// Trains first, then by mode as a traveller ranks them; within a mode 2 before 14, and 14 before 14E.
+  static int compare(StopLine a, StopLine b) {
+    final byMode = _modeRank.indexOf(a.mode).compareTo(_modeRank.indexOf(b.mode));
+    if (byMode != 0) return byMode;
+    final na = int.tryParse(RegExp(r'\d+').firstMatch(a.line)?.group(0) ?? '');
+    final nb = int.tryParse(RegExp(r'\d+').firstMatch(b.line)?.group(0) ?? '');
+    final prefix = a.line.replaceAll(RegExp(r'\d.*'), '').compareTo(b.line.replaceAll(RegExp(r'\d.*'), ''));
+    if (prefix != 0) return prefix;
+    if (na != null && nb != null && na != nb) return na.compareTo(nb);
+    return a.line.compareTo(b.line);
+  }
+
+  static const _modeRank = [
+    TransportMode.train,
+    TransportMode.suburban,
+    TransportMode.metro,
+    TransportMode.tram,
+    TransportMode.bus,
+    TransportMode.ship,
+    TransportMode.cableway,
+    TransportMode.other,
+  ];
+}
+
 /// A service alert (SIRI situation).
 class Situation {
   const Situation({required this.id, required this.summary, this.detail, this.severe = false});

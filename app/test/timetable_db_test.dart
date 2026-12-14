@@ -71,6 +71,17 @@ void main() {
         expect(r.where((d) => d.line == '9').map((d) => d.planned.minute), [3, 23, 43]);
       });
 
+      test('lines at stops: only where they depart, sorted, unknown stops left out', () async {
+        final r = await db.linesAt([hb, 'ch:1:sloid:91002', '8001093', 'nowhere']);
+        expect(r[hb]!.map((l) => l.line), ['4', '9']);
+        expect(r[hb]!.first.mode, TransportMode.tram);
+        expect(r['8001093']!.single.line, '32');
+        expect(r['8001093']!.single.mode, TransportMode.bus);
+        // Every line ends at Tiefenbrunnen or may not be boarded there: nothing to change to.
+        expect(r.containsKey('ch:1:sloid:91002'), isFalse);
+        expect(r.containsKey('nowhere'), isFalse);
+      });
+
       test('offline trip lists all stops with times', () async {
         final d = (await db.departures(central, DateTime(2026, 12, 8, 8), DateTime(2026, 12, 8, 8, 5))).single;
         final t = await db.trip(d.offlineTrip!);

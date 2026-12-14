@@ -97,5 +97,6 @@
   "glassHint": "Wie durchsichtig Tableiste und Knöpfe sind",
   "pickTime": "Datum und Zeit",
   "timeNow": "Jetzt",
-  "departuresAt": "Abfahrten ab {when}"
+  "departuresAt": "Abfahrten ab {when}",
+  "moreLines": "{count, plural, =1{und 1 weitere Linie} other{und {count} weitere Linien}}"
 }

@@ -10,6 +10,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -183,6 +184,38 @@ class FakeRepository implements TransitRepository {
       ],
     );
   }
+
+  /// Lines at the stops of the sample journey (tram 2), by stop name; the 2 itself is left out by the screen.
+  static const _lines = {
+    'Zürich, Farbhof': ['2', '78', '80', '89'],
+    'Zürich, Letzigrund': ['2'],
+    'Zürich, Lochergut': ['2', '3', '32'],
+    'Zürich, Stauffacher': ['2', '3', '8', '9', '14', '17', '31'],
+    'Zürich, Sihlstrasse': ['2', '9'],
+    'Zürich, Paradeplatz': ['2', '6', '7', '8', '9', '10', '11', '13'],
+    'Zürich, Bürkliplatz': ['2', '5', '8', '9', '11', '161', '165'],
+    'Zürich, Bellevue': ['2', '4', '5', '8', '9', '11', '15', '912'],
+    'Zürich, Kreuzstrasse': ['2', '4'],
+    'Zürich, Feldeggstrasse': ['2', '4'],
+    'Zürich, Tiefenbrunnen': ['2', '4', '912', 'S6', 'S7', 'S16'],
+  };
+
+  @override
+  Future<Map<String, List<StopLine>>> linesAt(List<Stop> stops) async => {
+    for (final s in stops)
+      s.ref: [
+        for (final l in _lines[s.name] ?? const <String>[])
+          StopLine(
+            line: l,
+            mode: l.startsWith('S')
+                ? TransportMode.suburban
+                : int.parse(l) < 30
+                ? TransportMode.tram
+                : TransportMode.bus,
+            operator: '849',
+          ),
+      ]..sort(StopLine.compare),
+  };
 
   @override
   Future<List<Stop>> search(String query) async => const [
@@ -595,12 +628,14 @@ void main() {
         if (dot.evaluate().isEmpty) continue;
         final c = tester.getCenter(dot.first);
         final name = find
-            .descendant(of: find.byWidget(row.widget), matching: find.byType(Text))
+            .descendant(of: find.byWidget(row.widget), matching: find.byType(RichText))
             .evaluate()
-            .map((e) => tester.getRect(find.byWidget(e.widget)))
-            .firstWhere((r) => r.left > c.dx);
-        // The sample names fit on one line, so the line's middle is the text's middle.
-        expect((c.dy - name.center.dy).abs(), lessThan(1.5), reason: 'dot at ${c.dy}, name at ${name.center.dy}');
+            .map((e) => e.renderObject! as RenderParagraph)
+            .firstWhere((p) => p.localToGlobal(Offset.zero).dx > c.dx);
+        // Names next to many connecting lines can wrap: the dot belongs on the middle of the first line.
+        final firstLine = name.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: 1)).first;
+        final middle = name.localToGlobal(Offset.zero).dy + (firstLine.top + firstLine.bottom) / 2;
+        expect((c.dy - middle).abs(), lessThan(1.5), reason: 'dot at ${c.dy}, first line at $middle');
         checked++;
       }
       expect(checked, greaterThan(2));

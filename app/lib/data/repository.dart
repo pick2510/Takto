@@ -14,6 +14,7 @@ import 'cache.dart';
 import 'ojp_client.dart';
 import 'pack_manager.dart';
 import 'settings_store.dart';
+import 'timetable_db.dart';
 import '../util/text.dart';
 import '../l10n/l10n.dart';
 
@@ -29,6 +30,9 @@ abstract class TransitRepository {
   /// Other stops within [radius] of [stop], nearest first: where to change,
   /// e.g. from the bus stop "Winterthur, Hauptbahnhof" to the station "Winterthur".
   Future<List<Stop>> around(Stop stop, {double radius});
+
+  /// The lines departing from each of [stops], keyed by stop ref; empty without an offline timetable.
+  Future<Map<String, List<StopLine>>> linesAt(List<Stop> stops);
   bool get hasOfflineData;
 }
 
@@ -223,6 +227,41 @@ class DefaultRepository implements TransitRepository {
     } on OjpException {
       return const [];
     }
+  }
+
+  /// Lines per stop ref, for as long as the same timetable is open (a new pack starts afresh).
+  final Map<String, List<StopLine>> _stopLines = {};
+  TimetableDb? _stopLinesDb;
+
+  @override
+  Future<Map<String, List<StopLine>>> linesAt(List<Stop> stops) async {
+    final TimetableDb? db;
+    try {
+      db = await packs.timetable();
+    } catch (_) {
+      return const {};
+    }
+    if (db == null) return const {};
+    if (!identical(db, _stopLinesDb)) {
+      _stopLines.clear();
+      _stopLinesDb = db;
+    }
+    final missing = [
+      for (final s in stops)
+        if (!_stopLines.containsKey(s.ref)) s.ref,
+    ];
+    if (missing.isNotEmpty) {
+      try {
+        final found = await db.linesAt(missing);
+        if (_stopLines.length > 2000) _stopLines.clear();
+        for (final ref in missing) {
+          _stopLines[ref] = found[ref] ?? const [];
+        }
+      } catch (_) {
+        return const {}; // web copy unreachable, or a pack from before stop_lines existed
+      }
+    }
+    return {for (final s in stops) s.ref: _stopLines[s.ref] ?? const []};
   }
 
   @override

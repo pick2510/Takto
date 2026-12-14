@@ -10,6 +10,8 @@ screen needs into one contiguous place:
   departs there (Zürich HB, the largest, is about 30 KB);
 - pattern_calls: one block per trip pattern with its stops and times, for the
   journey view;
+- stop_lines: per stop, the lines that depart there (line, category, type,
+  operator), for the connections the journey view shows at each stop;
 - stop_words: one row per word of a stop name, carrying the stop itself, so a
   search reads one index range and nothing else;
 - stop_geo: stops clustered by 0.02° map squares for "nearby";
@@ -54,6 +56,7 @@ CREATE TABLE stop_geo(cell INTEGER NOT NULL, ref TEXT NOT NULL, name TEXT NOT NU
                       lat REAL NOT NULL, lon REAL NOT NULL, PRIMARY KEY(cell, ref)) WITHOUT ROWID;
 CREATE TABLE stop_departures(id INTEGER PRIMARY KEY, data BLOB NOT NULL);
 CREATE TABLE pattern_calls(id INTEGER PRIMARY KEY, data BLOB NOT NULL);
+CREATE TABLE stop_lines(id INTEGER PRIMARY KEY, data BLOB NOT NULL);
 CREATE TABLE blobs(name TEXT PRIMARY KEY, data BLOB NOT NULL);
 """
 
@@ -136,6 +139,16 @@ def build(source: Path, out_dir: Path) -> dict:
             deltas, svcs = trips[pid]
             per_stop.setdefault(sid, []).append([pid, dep, short, cat, typ, head, deltas, svcs, agency])
         db.executemany("INSERT INTO stop_departures VALUES (?, ?)", ((sid, pack(e)) for sid, e in sorted(per_stop.items())))
+
+        # Lines per stop for the journey view: a few bytes each, so all stops of a journey sit on a
+        # few pages instead of one departures block each.
+        lines = {
+            sid: sorted({(e[2], e[3], e[4], e[8]) for e in entries}, key=repr)  # the app sorts; this keeps builds stable
+            for sid, entries in per_stop.items()
+        }
+        db.executemany(
+            "INSERT INTO stop_lines VALUES (?, ?)", ((sid, pack([list(x) for x in l])) for sid, l in sorted(lines.items()))
+        )
 
         # All service calendars in one block: fixed-length bitsets, concatenated.
         services = list(src.execute("SELECT id, bits FROM services ORDER BY id"))

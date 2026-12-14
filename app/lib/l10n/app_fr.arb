@@ -97,5 +97,6 @@
   "glassHint": "Transparence de la barre d’onglets et des boutons",
   "pickTime": "Date et heure",
   "timeNow": "Maintenant",
-  "departuresAt": "Départs dès {when}"
+  "departuresAt": "Départs dès {when}",
+  "moreLines": "{count, plural, =1{et 1 autre ligne} other{et {count} autres lignes}}"
 }

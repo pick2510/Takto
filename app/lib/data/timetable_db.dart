@@ -312,6 +312,60 @@ ORDER BY dep''';
     return out.take(limit).toList();
   }
 
+  /// The lines that depart from each of [refs] (keyed by stop ref), sorted with [StopLine.compare].
+  ///
+  /// Over the whole timetable period, not one day: the journey view shows where you can change,
+  /// as on a network map, and must not drop the night lines on a daytime journey.
+  Future<Map<String, List<StopLine>>> linesAt(Iterable<String> refs) async {
+    final wanted = refs.toSet().toList();
+    if (wanted.isEmpty) return const {};
+    final marks = List.filled(wanted.length, '?').join(',');
+    final rows = <(String, String?, String?, int?, String?)>[];
+    if (webLayout) {
+      final found = await _db.query(
+        'SELECT s.ref AS ref, l.data AS data FROM stops s JOIN stop_lines l ON l.id = s.id WHERE s.ref IN ($marks)',
+        wanted,
+      );
+      for (final r in found) {
+        for (final e in (_unpack(r['data']) as List<Object?>).cast<List<Object?>>()) {
+          rows.add((r['ref'] as String, e[0] as String?, e[1] as String?, e[2] as int?, e[3] as String?));
+        }
+      }
+    } else {
+      // The same departures the board lists: boarding allowed, not the last stop, and the pattern runs.
+      final found = await _db.query('''
+SELECT DISTINCT s.ref AS ref, r.short_name AS line, r.category AS category, r.type AS type, r.agency AS agency
+FROM stops s
+JOIN pattern_stops ps ON ps.stop_id = s.id
+JOIN patterns p ON p.id = ps.pattern_id
+JOIN routes r ON r.id = p.route_id
+WHERE s.ref IN ($marks) AND ps.board = 1
+  AND ps.seq < (SELECT MAX(seq) FROM pattern_stops x WHERE x.pattern_id = ps.pattern_id)
+  AND EXISTS (SELECT 1 FROM trips t WHERE t.pattern_id = ps.pattern_id)''', wanted);
+      for (final r in found) {
+        rows.add((
+          r['ref'] as String,
+          r['line'] as String?,
+          r['category'] as String?,
+          r['type'] as int?,
+          r['agency'] as String?,
+        ));
+      }
+    }
+    final out = <String, List<StopLine>>{};
+    final seen = <String>{};
+    for (final (ref, line, category, type, agency) in rows) {
+      if (line == null || line.isEmpty || !seen.add('$ref|$line|$agency')) continue;
+      out
+          .putIfAbsent(ref, () => [])
+          .add(StopLine(line: line, mode: modeForRoute(type ?? 3, category), operator: agency));
+    }
+    for (final l in out.values) {
+      l.sort(StopLine.compare);
+    }
+    return out;
+  }
+
   /// All stops of an offline trip.
   Future<TripDetails> trip(OfflineTripRef t) async {
     if (webLayout) {
