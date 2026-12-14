@@ -8,6 +8,11 @@ import '../models.dart';
 import 'adaptive.dart';
 import '../l10n/l10n.dart';
 
+/// Late departures in a signal red: the theme's error colour, derived from the blue seed, is too
+/// muted to catch the eye on a board. Both shades stay above 4.5:1 contrast on the surface.
+Color lateRed(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFF453A) : const Color(0xFFD70015);
+
 // ---------------------------------------------------------------- line badge
 
 typedef BadgeColors = (Color, Color, Color?);
@@ -278,15 +283,18 @@ class DepartureTile extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],
                       decoration: strike,
-                      color: late ? cs.error : null,
+                      color: late ? lateRed(context) : null,
                     ),
                   ),
                   if (!relative && delay > 0)
-                    Text('+$delay', style: theme.textTheme.labelMedium?.copyWith(color: late ? cs.error : cs.primary))
+                    Text(
+                      '+$delay',
+                      style: theme.textTheme.labelMedium?.copyWith(color: late ? lateRed(context) : cs.primary),
+                    )
                   else if (relative && delay > 0)
                     Text(
                       '${formatClock(d.planned)} +$delay',
-                      style: theme.textTheme.labelSmall?.copyWith(color: late ? cs.error : cs.primary),
+                      style: theme.textTheme.labelSmall?.copyWith(color: late ? lateRed(context) : cs.primary),
                     )
                   else if (d.realtime && d.estimated != null)
                     Icon(Icons.sensors, size: 14, color: cs.primary),

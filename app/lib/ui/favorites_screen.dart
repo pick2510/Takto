@@ -214,7 +214,7 @@ class _FavoriteCard extends StatelessWidget {
                                     relative ? formatRelative(d.effective, now) : formatClock(d.effective),
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       fontWeight: FontWeight.w700,
-                                      color: d.delayMinutes >= 3 ? theme.colorScheme.error : null,
+                                      color: d.delayMinutes >= 3 ? lateRed(context) : null,
                                       decoration: d.cancelled ? TextDecoration.lineThrough : null,
                                     ),
                                   ),

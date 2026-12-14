@@ -179,7 +179,7 @@ class _PearlRow extends StatelessWidget {
                     if (delay > 0 && showDelay)
                       Text(
                         '+$delay',
-                        style: theme.textTheme.labelSmall?.copyWith(color: delay >= 3 ? cs.error : cs.primary),
+                        style: theme.textTheme.labelSmall?.copyWith(color: delay >= 3 ? lateRed(context) : cs.primary),
                       ),
                   ],
                 ),
