@@ -394,6 +394,12 @@ abstract class AppLocalizations {
   /// **'Built-in key'**
   String get builtInKey;
 
+  /// No description provided for @liveViaServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed: live data comes from Takto\'s server'**
+  String get liveViaServer;
+
   /// No description provided for @sectionDisplay.
   ///
   /// In en, this message translates to:

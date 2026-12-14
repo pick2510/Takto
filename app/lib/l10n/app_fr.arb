@@ -50,6 +50,7 @@
   "keyNotSet": "Non définie : seul l’horaire hors ligne est utilisé",
   "yourKey": "Votre clé •••{suffix}",
   "builtInKey": "Clé intégrée",
+  "liveViaServer": "Pas nécessaire : les données en temps réel viennent du serveur Takto",
   "sectionDisplay": "Affichage",
   "showMinutesSetting": "Afficher les minutes avant le départ",
   "otherwiseClock": "Sinon, afficher l’heure",

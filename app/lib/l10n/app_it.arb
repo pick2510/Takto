@@ -50,6 +50,7 @@
   "keyNotSet": "Non impostata: viene usato solo l’orario offline",
   "yourKey": "La tua chiave •••{suffix}",
   "builtInKey": "Chiave integrata",
+  "liveViaServer": "Non necessaria: i dati in tempo reale arrivano dal server Takto",
   "sectionDisplay": "Visualizzazione",
   "showMinutesSetting": "Mostra i minuti alla partenza",
   "otherwiseClock": "Altrimenti mostra l’orario",

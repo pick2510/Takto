@@ -1,0 +1,190 @@
+// Takto's OJP proxy: a Cloudflare Worker between the app and OJP 2.0 (opentransportdata.swiss).
+//
+// The app sends the same OJP requests it would send to the API, without a key. The worker adds
+// the key (a Worker secret, so it never ships in the app) and keeps each answer briefly, so
+// everyone looking at the same stop shares one API request: the free plan's limit (50 a minute,
+// 20 000 a day per key) then depends on how many stops are looked at, not on how many people.
+//
+// Only the three requests the app makes are passed on, and only small ones: the worker is no
+// open gateway to the API on the key's quota.
+
+export const UPSTREAM = 'https://api.opentransportdata.swiss/ojp20';
+
+/** Seconds an answer is served from the cache, per request type (as long as the app's own caches). */
+export const TTL = {
+  OJPStopEventRequest: 30,
+  OJPTripInfoRequest: 60,
+  OJPLocationInformationRequest: 3600,
+};
+
+/** Seconds an expired answer is kept to stand in when OJP refuses (too many requests, outage). */
+export const STALE = 600;
+
+/** The app's requests are about 1 KB; anything much larger is not from the app. */
+const MAX_BODY = 16 * 1024;
+
+/** Departures per request: the app asks for 40, or 120 for a long window without the timetable. */
+const MAX_RESULTS = 200;
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '86400',
+};
+
+/**
+ * The request with what differs between otherwise equal requests taken out: timestamps and
+ * message ids, and the departure time rounded down to the minute ("now" is a different second
+ * on every phone). Rounding down only adds departures, which the app drops itself.
+ */
+export function normalize(xml) {
+  return xml
+    .replace(/<siri:RequestTimestamp>[^<]*<\/siri:RequestTimestamp>/g, '<siri:RequestTimestamp/>')
+    .replace(/<siri:MessageIdentifier>[^<]*<\/siri:MessageIdentifier>/g, '<siri:MessageIdentifier/>')
+    .replace(
+      /<DepArrTime>(\d{4}-\d\d-\d\dT\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)?<\/DepArrTime>/g,
+      (_, minute, zone) => `<DepArrTime>${minute}:00${zone ?? 'Z'}</DepArrTime>`,
+    );
+}
+
+/** What is sent to OJP: the normalized request with the time it is sent. */
+export function forwarded(normalizedXml, now) {
+  const stamp = new Date(now).toISOString();
+  let n = 0;
+  return normalizedXml
+    .replace(/<siri:RequestTimestamp\/>/g, `<siri:RequestTimestamp>${stamp}</siri:RequestTimestamp>`)
+    .replace(/<siri:MessageIdentifier\/>/g, () => `<siri:MessageIdentifier>takto-${++n}</siri:MessageIdentifier>`);
+}
+
+/** The request type, if it is one the app makes; null otherwise. */
+export function requestType(xml) {
+  const m = xml.match(/<(OJP(?:StopEvent|TripInfo|LocationInformation)Request)>/);
+  const others = xml.match(/<OJP\w+Request>/g) ?? [];
+  return m && others.length === 1 ? m[1] : null;
+}
+
+async function sha256(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function reply(body, status, extra = {}) {
+  return new Response(body, {
+    status,
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', ...CORS, ...extra },
+  });
+}
+
+/** Answers kept in this Worker instance: always works, also where the Cache API stores nothing. */
+const memory = new Map();
+/** Requests to OJP under way, so simultaneous equal requests share one. */
+const inFlight = new Map();
+const MEMORY_ENTRIES = 500;
+
+function remember(key, entry) {
+  memory.delete(key);
+  memory.set(key, entry);
+  if (memory.size > MEMORY_ENTRIES) memory.delete(memory.keys().next().value);
+}
+
+/** For tests: starts with empty caches. */
+export function resetForTests() {
+  memory.clear();
+  inFlight.clear();
+}
+
+/**
+ * Handles one request. [deps] replaces the platform in tests: fetch, the Cache API's cache
+ * (null where there is none), the clock and ctx.waitUntil.
+ */
+export async function handle(request, env, deps) {
+  const { fetch: fetchUpstream, cache, now, waitUntil } = deps;
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (request.method !== 'POST') return reply('POST an OJP 2.0 request', 405, { Allow: 'POST, OPTIONS' });
+  if (!env.OJP_TOKEN) return reply('OJP_TOKEN is not set on the worker', 500);
+
+  const length = Number(request.headers.get('Content-Length') ?? 0);
+  if (length > MAX_BODY) return reply('request too large', 413);
+  const xml = await request.text();
+  if (xml.length > MAX_BODY) return reply('request too large', 413);
+  const type = requestType(xml);
+  if (!type) return reply('only StopEvent, TripInfo and LocationInformation requests', 400);
+  const results = Number(xml.match(/<NumberOfResults>(\d+)<\/NumberOfResults>/)?.[1] ?? 0);
+  if (results > MAX_RESULTS) return reply(`at most ${MAX_RESULTS} results`, 400);
+
+  const ttl = TTL[type];
+  const normal = normalize(xml);
+  const key = await sha256(normal);
+  const cacheUrl = `https://ojp-cache.takto.invalid/${key}`;
+  const t = now();
+
+  // 1. This instance's memory, 2. the data centre's cache.
+  let kept = memory.get(key);
+  if (!kept && cache) {
+    const hit = await cache.match(cacheUrl);
+    if (hit) {
+      kept = { body: await hit.text(), storedAt: Number(hit.headers.get('X-Stored-At')) };
+      remember(key, kept);
+    }
+  }
+  const age = kept ? (t - kept.storedAt) / 1000 : Infinity;
+  if (kept && age < ttl) return reply(kept.body, 200, { 'X-Takto-Cache': 'HIT', Age: String(Math.floor(age)) });
+
+  // 3. OJP, once for all equal requests arriving meanwhile.
+  let pending = inFlight.get(key);
+  if (!pending) {
+    pending = (async () => {
+      const res = await fetchUpstream(UPSTREAM, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.OJP_TOKEN}`,
+          'Content-Type': 'application/xml; charset=utf-8',
+          'User-Agent': 'Takto-proxy/1.0',
+        },
+        body: forwarded(normal, t),
+      });
+      const body = await res.text();
+      if (res.ok) {
+        const entry = { body, storedAt: t };
+        remember(key, entry);
+        if (cache) {
+          const stored = new Response(body, {
+            headers: {
+              'Content-Type': 'application/xml; charset=utf-8',
+              'Cache-Control': `public, max-age=${ttl + STALE}`,
+              'X-Stored-At': String(t),
+            },
+          });
+          waitUntil(cache.put(cacheUrl, stored));
+        }
+      }
+      return { status: res.status, body, retryAfter: res.headers.get('Retry-After') };
+    })().finally(() => inFlight.delete(key));
+    inFlight.set(key, pending);
+  }
+
+  let res;
+  try {
+    res = await pending;
+  } catch (e) {
+    res = { status: 502, body: `OJP unreachable: ${e}` };
+  }
+  if (res.status === 200) return reply(res.body, 200, { 'X-Takto-Cache': 'MISS' });
+  // Refused or failed: an answer up to STALE seconds old beats an error.
+  if (kept && age < ttl + STALE) {
+    return reply(kept.body, 200, { 'X-Takto-Cache': 'STALE', Age: String(Math.floor(age)) });
+  }
+  return reply(res.body, res.status, res.retryAfter ? { 'Retry-After': res.retryAfter } : {});
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    return handle(request, env, {
+      fetch: (url, init) => fetch(url, init),
+      cache: typeof caches === 'undefined' ? null : caches.default,
+      now: () => Date.now(),
+      waitUntil: (p) => ctx.waitUntil(p),
+    });
+  },
+};

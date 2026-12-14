@@ -150,7 +150,8 @@ $body
           .post(
             Uri.parse(endpoint),
             headers: {
-              'Authorization': 'Bearer $token',
+              // Through the proxy, which adds the key itself, there is none.
+              if (token.isNotEmpty) 'Authorization': 'Bearer $token',
               'Content-Type': 'application/xml; charset=utf-8',
               'User-Agent': 'Takto/1.0',
             },

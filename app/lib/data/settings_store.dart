@@ -9,6 +9,11 @@ import '../models.dart';
 /// the settings screen takes precedence.
 const _buildToken = String.fromEnvironment('OJP_TOKEN');
 
+/// Address of Takto's OJP proxy (`proxy/` in the repository), compiled in with
+/// `--dart-define=OJP_PROXY=https://...`. The proxy holds the key and shares its answers
+/// between users, so the app ships without a key and one key's quota serves everyone.
+const _buildProxy = String.fromEnvironment('OJP_PROXY');
+
 /// Favorites, recently viewed stops and preferences, persisted locally.
 class SettingsStore extends ChangeNotifier {
   SettingsStore(this._prefs) {
@@ -54,6 +59,19 @@ class SettingsStore extends ChangeNotifier {
   }
 
   bool get hasOwnToken => (_prefs.getString('ojpToken') ?? '').isNotEmpty;
+
+  @visibleForTesting
+  String proxy = _buildProxy;
+
+  /// Where live data comes from, or null for the timetable only. A key entered in the settings
+  /// goes straight to OJP; otherwise the proxy, which needs no key; the built-in key last.
+  ({String token, String? endpoint})? get liveSource {
+    if (kIsWeb) return null;
+    if (hasOwnToken) return (token: ojpToken, endpoint: null);
+    if (proxy.isNotEmpty) return (token: '', endpoint: proxy);
+    if (_buildToken.isNotEmpty) return (token: _buildToken, endpoint: null);
+    return null;
+  }
 
   bool get onboarded => _prefs.getBool('onboarded') ?? false;
   set onboarded(bool v) {

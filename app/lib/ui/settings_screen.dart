@@ -57,10 +57,12 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         title: Text(t.apiKeySetting),
                         subtitle: Text(
-                          s.ojpToken.isEmpty
-                              ? t.keyNotSet
-                              : s.hasOwnToken
+                          s.hasOwnToken
                               ? t.yourKey(s.ojpToken.substring(s.ojpToken.length - 4))
+                              : s.liveSource == null
+                              ? t.keyNotSet
+                              : s.liveSource!.endpoint != null
+                              ? t.liveViaServer
                               : t.builtInKey,
                         ),
                         trailing: chevron(context),

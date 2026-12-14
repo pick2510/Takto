@@ -19,6 +19,7 @@ Start with `README.md` for the architecture.
 | `app/lib/l10n/` | `app_{en,de,fr,it}.arb` plus generated `app_localizations*.dart` |
 | `app/test/` | Unit tests, OJP fixtures, golden screenshots (`screenshots_test.dart`) |
 | `pipeline/` | Python, stdlib only: GTFS → `switzerland.sqlite.gz` + `manifest.json` |
+| `proxy/` | Cloudflare Worker between app and OJP: holds the key, caches answers for all users (`npm test`) |
 | `.github/workflows/` | `timetable.yml` (pack), `testflight.yml`, `ios.yml`, `web.yml` (GitHub Pages) |
 
 ## Commands

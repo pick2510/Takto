@@ -67,7 +67,7 @@ void main() {
     return DefaultRepository(
       FakePacks(offline),
       await SettingsStore.load(),
-      clientFactory: (t) => OjpClient(token: t, httpClient: client),
+      clientFactory: (t, e) => OjpClient(token: t, httpClient: client),
       clock: () => now,
     );
   }
@@ -130,6 +130,30 @@ void main() {
     expect(b.source, DataSource.offline);
     expect(b.departures.first.planned, DateTime(2026, 12, 8, 8, 2));
     expect(requests, 0);
+  });
+
+  test('through the proxy: no key in the app; a key of your own goes straight to OJP', () async {
+    final seen = <(Uri, String?)>[];
+    final client = MockClient((req) async {
+      seen.add((req.url, req.headers['Authorization']));
+      return http.Response(stopEvents(40), 200, headers: {'content-type': 'application/xml; charset=utf-8'});
+    });
+    SharedPreferences.setMockInitialValues({});
+    final settings = await SettingsStore.load()
+      ..proxy = 'https://proxy.example/ojp';
+    final r = DefaultRepository(
+      FakePacks(null),
+      settings,
+      clientFactory: (t, e) =>
+          e == null ? OjpClient(token: t, httpClient: client) : OjpClient(token: t, endpoint: e, httpClient: client),
+      clock: () => now,
+    );
+    expect((await r.departures(central)).source, DataSource.live);
+    expect(seen.single, (Uri.parse('https://proxy.example/ojp'), null));
+
+    settings.ojpToken = 'mine';
+    await r.departures(central);
+    expect(seen.last, (Uri.parse('https://api.opentransportdata.swiss/ojp20'), 'Bearer mine'));
   });
 
   test('offline search and nearby never call the API', () async {
@@ -270,7 +294,7 @@ void main() {
     final r = DefaultRepository(
       FakePacks(null),
       await SettingsStore.load(),
-      clientFactory: (t) => OjpClient(token: t, httpClient: client),
+      clientFactory: (t, e) => OjpClient(token: t, httpClient: client),
     );
     final live = Departure(
       line: '217',

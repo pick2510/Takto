@@ -8,7 +8,11 @@ name: TestFlight
 #   APPSTORE_ISSUER_ID    issuer id shown above the key list
 #   APPSTORE_API_KEY      full contents of the AuthKey_XXXX.p8 file
 #   OJP_TOKEN (optional)  built into the app for live data. Anyone with the
-#                         app file can extract it.
+#                         app file can extract it. Not used when OJP_PROXY is set.
+#
+# Repository variable (same page, "Variables"):
+#   OJP_PROXY (optional)  address of the OJP proxy (proxy/README.md), which holds
+#                         the key; the app then ships without one.
 #
 # Signing is automatic: Xcode creates the certificate and profile through the
 # API key (role "Admin"), so no certificates are stored in the repository.
@@ -80,8 +84,9 @@ jobs:
       - name: Flutter build settings
         env:
           OJP_TOKEN: ${{ secrets.OJP_TOKEN }}
+          OJP_PROXY: ${{ vars.OJP_PROXY }}
         run: |
-          printf '{"OJP_TOKEN": "%s"}' "$OJP_TOKEN" > "$RUNNER_TEMP/defines.json"
+          printf '{"OJP_TOKEN": "%s", "OJP_PROXY": "%s"}' "$OJP_TOKEN" "$OJP_PROXY" > "$RUNNER_TEMP/defines.json"
           flutter build ios --config-only --release --no-codesign \
             --build-number=${{ github.run_number }} \
             --dart-define-from-file="$RUNNER_TEMP/defines.json"

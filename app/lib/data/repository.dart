@@ -40,9 +40,9 @@ class DefaultRepository implements TransitRepository {
   DefaultRepository(
     this.packs,
     this.settings, {
-    OjpClient Function(String token)? clientFactory,
+    OjpClient Function(String token, String? endpoint)? clientFactory,
     DateTime Function()? clock,
-  }) : _clientFactory = clientFactory ?? ((t) => OjpClient(token: t)),
+  }) : _clientFactory = clientFactory ?? ((t, e) => e == null ? OjpClient(token: t) : OjpClient(token: t, endpoint: e)),
        _clock = clock ?? DateTime.now {
     _boards = TtlCache(ttl: liveTtl, maxEntries: 30, clock: _clock);
     _trips = TtlCache(ttl: const Duration(seconds: 60), maxEntries: 20, clock: _clock);
@@ -60,7 +60,7 @@ class DefaultRepository implements TransitRepository {
 
   final PackManager packs;
   final SettingsStore settings;
-  final OjpClient Function(String token) _clientFactory;
+  final OjpClient Function(String token, String? endpoint) _clientFactory;
   final DateTime Function() _clock;
   late final TtlCache<String, StopEventResult> _boards;
   late final TtlCache<String, TripDetails> _trips;
@@ -73,12 +73,13 @@ class DefaultRepository implements TransitRepository {
   int apiCalls = 0;
 
   OjpClient? get _ojp {
-    final token = settings.ojpToken;
-    if (token.isEmpty) return null;
-    if (_clientToken != token) {
+    final source = settings.liveSource;
+    if (source == null) return null;
+    final id = '${source.endpoint}|${source.token}';
+    if (_clientToken != id) {
       _client?.close();
-      _client = _clientFactory(token);
-      _clientToken = token;
+      _client = _clientFactory(source.token, source.endpoint);
+      _clientToken = id;
       for (final c in [_boards, _trips, _searches, _nearby]) {
         c.clear();
       }

@@ -178,6 +178,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get builtInKey => 'Clé intégrée';
 
   @override
+  String get liveViaServer => 'Pas nécessaire : les données en temps réel viennent du serveur Takto';
+
+  @override
   String get sectionDisplay => 'Affichage';
 
   @override

@@ -177,6 +177,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get builtInKey => 'Built-in key';
 
   @override
+  String get liveViaServer => 'Not needed: live data comes from Takto\'s server';
+
+  @override
   String get sectionDisplay => 'Display';
 
   @override

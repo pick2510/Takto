@@ -50,6 +50,7 @@
   "keyNotSet": "Nicht gesetzt: nur der Offline-Fahrplan wird verwendet",
   "yourKey": "Dein Schlüssel •••{suffix}",
   "builtInKey": "Integrierter Schlüssel",
+  "liveViaServer": "Nicht nötig: Live-Daten kommen vom Takto-Server",
   "sectionDisplay": "Anzeige",
   "showMinutesSetting": "Minuten bis zur Abfahrt anzeigen",
   "otherwiseClock": "Sonst die Uhrzeit anzeigen",

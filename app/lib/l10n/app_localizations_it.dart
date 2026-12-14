@@ -177,6 +177,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get builtInKey => 'Chiave integrata';
 
   @override
+  String get liveViaServer => 'Non necessaria: i dati in tempo reale arrivano dal server Takto';
+
+  @override
   String get sectionDisplay => 'Visualizzazione';
 
   @override

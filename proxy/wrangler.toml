@@ -1,0 +1,6 @@
+# Cloudflare Worker: Takto's OJP proxy. Deploy from this folder; see README.md.
+name = "takto-ojp"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# The OJP key is a secret, never in this file: `npx wrangler secret put OJP_TOKEN`.
