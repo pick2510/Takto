@@ -391,21 +391,78 @@ class SituationCard extends StatelessWidget {
   }
 }
 
+/// The lines departing from a stop, as compact badges at most two rows high, right-aligned:
+/// beside the stop name in the journey view and in search results.
+class LineBadges extends StatelessWidget {
+  const LineBadges({super.key, required this.lines, required this.at});
+
+  final List<StopLine> lines;
+  final Stop at;
+
+  /// About two rows of three: more would push the stop name into a narrow column.
+  static const _max = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = lines.length > _max ? lines.take(_max - 1) : lines;
+    // A fixed width, not a maximum: rows size themselves from intrinsic heights, and the stop name
+    // must be measured at the width it is laid out at, or a wrapped name overflows.
+    return SizedBox(
+      width: 116,
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center, // bus badges carry a border and are taller
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          // LineBadge centres its text and so takes all the width it is offered: size it to its content.
+          for (final l in shown)
+            IntrinsicWidth(
+              child: LineBadge(line: l.line, mode: l.mode, operator: l.operator, at: at, compact: true),
+            ),
+          if (lines.length > _max)
+            Semantics(
+              label: t.moreLines(lines.length - shown.length),
+              child: ExcludeSemantics(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text('…', style: Theme.of(context).textTheme.labelLarge),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class StopTile extends StatelessWidget {
-  const StopTile({super.key, required this.stop, this.onTap, this.trailing, this.leading});
+  const StopTile({super.key, required this.stop, this.onTap, this.trailing, this.leading, this.lines = const []});
 
   final Stop stop;
   final VoidCallback? onTap;
   final Widget? trailing;
   final Widget? leading;
 
+  /// Lines departing from the stop, shown beside its name.
+  final List<StopLine> lines;
+
   @override
   Widget build(BuildContext context) {
+    final end = trailing ?? (onTap != null ? chevron(context) : null);
     return ListTile(
       leading: leading ?? Icon(pickIcon(context, Icons.place_outlined, CupertinoIcons.placemark)),
       title: Text(stop.name),
       subtitle: stop.distance == null ? null : Text(formatDistance(stop.distance!)),
-      trailing: trailing ?? (onTap != null ? chevron(context) : null),
+      trailing: lines.isEmpty
+          ? end
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LineBadges(lines: lines, at: stop),
+                if (end != null) ...[const SizedBox(width: 8), end],
+              ],
+            ),
       onTap: onTap,
     );
   }

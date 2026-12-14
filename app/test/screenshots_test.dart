@@ -185,7 +185,7 @@ class FakeRepository implements TransitRepository {
     );
   }
 
-  /// Lines at the stops of the sample journey (tram 2), by stop name; the 2 itself is left out by the screen.
+  /// Lines at the sample stops, by name; the journey (tram 2) leaves the 2 itself out.
   static const _lines = {
     'Zürich, Farbhof': ['2', '78', '80', '89'],
     'Zürich, Letzigrund': ['2'],
@@ -198,6 +198,17 @@ class FakeRepository implements TransitRepository {
     'Zürich, Kreuzstrasse': ['2', '4'],
     'Zürich, Feldeggstrasse': ['2', '4'],
     'Zürich, Tiefenbrunnen': ['2', '4', '912', 'S6', 'S7', 'S16'],
+    // Search results for "zürich st".
+    'Zürich, Stadelhofen': ['8', '11', '15', '912', '916'],
+    'Zürich Stadelhofen, Bahnhof': ['S3', 'S5', 'S6', 'S7', 'S9', 'S11', 'S12', 'S15', 'S16', 'S18', 'S20'],
+    'Zürich, Stadtgrenze': ['2', '80'],
+    'Zürich, Sternen Oerlikon': ['10', '11', '14', '61', '62', '94'],
+    'Zürich, Stockerstrasse': ['66'],
+    // Nearby Stauffacher.
+    'Zürich, Bezirksgebäude': ['8'],
+    'Zürich, Kaserne': ['2', '3', '31'],
+    'Zürich, Helvetiaplatz': ['8', '32'],
+    'Zürich, Selnau': ['S4', 'S10'],
   };
 
   @override

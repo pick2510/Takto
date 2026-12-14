@@ -258,55 +258,11 @@ class _PearlRow extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(0, top + 2, 16, 10),
                 child: Opacity(
                   opacity: passed ? 0.5 : 1,
-                  child: _Connections(lines: lines, at: call.stop),
+                  child: LineBadges(lines: lines, at: call.stop),
                 ),
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// The lines to change to at a stop, as compact badges at most two rows high.
-class _Connections extends StatelessWidget {
-  const _Connections({required this.lines, required this.at});
-
-  final List<StopLine> lines;
-  final Stop at;
-
-  /// About two rows of three: more would push the stop name into a narrow column.
-  static const _max = 6;
-
-  @override
-  Widget build(BuildContext context) {
-    final shown = lines.length > _max ? lines.take(_max - 1) : lines;
-    // A fixed width, not a maximum: the row sizes itself from intrinsic heights, and the stop name
-    // must be measured at the width it is laid out at, or a wrapped name overflows.
-    return SizedBox(
-      width: 116,
-      child: Wrap(
-        alignment: WrapAlignment.end,
-        crossAxisAlignment: WrapCrossAlignment.center, // bus badges carry a border and are taller
-        spacing: 4,
-        runSpacing: 4,
-        children: [
-          // LineBadge centres its text and so takes all the width it is offered: size it to its content.
-          for (final l in shown)
-            IntrinsicWidth(
-              child: LineBadge(line: l.line, mode: l.mode, operator: l.operator, at: at, compact: true),
-            ),
-          if (lines.length > _max)
-            Semantics(
-              label: t.moreLines(lines.length - shown.length),
-              child: ExcludeSemantics(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text('…', style: Theme.of(context).textTheme.labelLarge),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

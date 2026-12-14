@@ -31,6 +31,22 @@ class _SearchScreenState extends State<SearchScreen> {
   bool _searching = false;
   int _generation = 0;
 
+  /// Lines departing from the stops listed (offline timetable), filled in after the stops are shown.
+  final Map<String, List<StopLine>> _lines = {};
+  final Set<String> _linesRequested = {};
+
+  Future<void> _loadLines(List<Stop> stops) async {
+    final missing = [
+      for (final s in stops)
+        if (_linesRequested.add(s.ref)) s,
+    ];
+    if (missing.isEmpty) return;
+    final found = await AppScope.of(context).repository.linesAt(missing);
+    // No timetable (yet): ask again next time, so lines appear once it is downloaded.
+    if (found.isEmpty) _linesRequested.removeAll(missing.map((s) => s.ref));
+    if (mounted && found.values.any((l) => l.isNotEmpty)) setState(() => _lines.addAll(found));
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -79,6 +95,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _results = r;
         _searching = false;
       });
+      _loadLines(r);
     }
   }
 
@@ -113,6 +130,7 @@ class _SearchScreenState extends State<SearchScreen> {
               listenable: settings,
               builder: (context, _) {
                 final recents = settings.recents;
+                _loadLines(recents);
                 if (recents.isEmpty) {
                   return EmptyState(icon: Icons.search, text: t.searchIntro);
                 }
@@ -131,6 +149,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     for (final s in recents)
                       StopTile(
                         stop: s,
+                        lines: _lines[s.ref] ?? const [],
                         leading: Icon(pickIcon(context, Icons.history, CupertinoIcons.clock)),
                         onTap: () => _open(s),
                       ),
@@ -146,7 +165,10 @@ class _SearchScreenState extends State<SearchScreen> {
                       ? EmptyState(icon: Icons.search_off, text: t.noStopsFound)
                       : ListView(
                           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                          children: [for (final s in _results) StopTile(stop: s, onTap: () => _open(s))],
+                          children: [
+                            for (final s in _results)
+                              StopTile(stop: s, lines: _lines[s.ref] ?? const [], onTap: () => _open(s)),
+                          ],
                         ),
                 ),
               ],

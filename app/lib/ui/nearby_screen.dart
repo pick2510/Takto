@@ -28,6 +28,9 @@ const _radii = [500.0, 3000.0];
 class _NearbyScreenState extends State<NearbyScreen> {
   (double, double)? _position;
   List<Stop>? _stops;
+
+  /// Lines departing from the stops listed (offline timetable), filled in after the stops are shown.
+  Map<String, List<StopLine>> _lines = const {};
   String? _error;
   int _radius = 0;
   late bool _map = widget.showMap;
@@ -84,7 +87,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
       _radius++;
       return _find(scope);
     }
-    if (mounted) setState(() => _stops = stops);
+    if (!mounted) return;
+    setState(() => _stops = stops);
+    final lines = await scope.repository.linesAt(stops);
+    if (mounted && lines.isNotEmpty) setState(() => _lines = lines);
   }
 
   void _open(Stop s) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: s)));
@@ -143,6 +149,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
         for (final s in stops)
           StopTile(
             stop: s,
+            lines: _lines[s.ref] ?? const [],
             leading: Icon(pickIcon(context, Icons.place, CupertinoIcons.placemark_fill)),
             onTap: () => _open(s),
           ),
