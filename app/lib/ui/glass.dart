@@ -177,11 +177,12 @@ class ScrollEdge extends StatelessWidget {
     final pad = MediaQuery.paddingOf(context);
     return lg.GlassScrollEdgeEffect(
       style: lg.GlassScrollEdgeStyle.blur,
-      // Exactly the bars: content at rest starts below them and stays sharp; only what scrolls
-      // under a bar frosts, strongest at the screen edge.
+      // Top: exactly the bar, so content at rest starts below it and stays sharp. Bottom: higher
+      // than the tab bar, whose glass would otherwise hide the whole fade; as on iOS, a long list
+      // dissolves before it reaches the bar.
       topFadeHeight: pad.top,
       fadeBottom: bottom,
-      bottomFadeHeight: pad.bottom,
+      bottomFadeHeight: pad.bottom + 40,
       child: child,
     );
   }
