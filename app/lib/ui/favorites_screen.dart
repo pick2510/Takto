@@ -93,8 +93,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         return Scaffold(
           // iOS: white rounded groups on grey, like the system apps.
           backgroundColor: apple ? groupedBackground(context) : null,
+          extendBodyBehindAppBar: extendBehindBar(context),
           appBar: AppBar(
-            backgroundColor: apple ? groupedBackground(context) : null,
             title: Text(t.tabFavorites),
             actions: [
               if (favs.length > 1)
@@ -107,44 +107,62 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               const BarEdge(),
             ],
           ),
-          body: Column(
-            children: [
-              if (!scope.repository.hasOfflineData) const _OfflineHint(),
-              Expanded(
-                child: favs.isEmpty
-                    ? EmptyState(icon: Icons.star_outline, text: t.noFavorites)
-                    : _editing
-                    ? ReorderableListView(
-                        onReorderItem: scope.settings.reorderFavorite,
-                        children: [
-                          for (final s in favs)
-                            ListTile(
-                              key: ValueKey(s.ref),
-                              leading: const Icon(Icons.drag_handle),
-                              title: Text(s.name),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => scope.settings.toggleFavorite(s),
-                              ),
-                            ),
-                        ],
-                      )
-                    : RefreshIndicator.adaptive(
-                        onRefresh: () async => setState(_previews.clear),
-                        child: ListView(
-                          children: [
-                            for (final (i, s) in favs.indexed)
-                              _FavoriteCard(
-                                stop: s,
-                                preview: i < _maxPreviews ? _preview(s) : null,
-                                relative: scope.settings.relativeTime,
-                                now: widget.now ?? DateTime.now(),
-                              ),
-                          ],
+          body: ScrollEdge(
+            bottom: true,
+            child: Builder(
+              builder: (context) {
+                final hint = scope.repository.hasOfflineData ? null : const _OfflineHint();
+                // The lists start below the bar and end above the tab bar, which they scroll under on iOS.
+                final pad = MediaQuery.paddingOf(context);
+                if (favs.isEmpty) {
+                  return SafeArea(
+                    child: Column(
+                      children: [
+                        ?hint,
+                        Expanded(
+                          child: EmptyState(icon: Icons.star_outline, text: t.noFavorites),
                         ),
-                      ),
-              ),
-            ],
+                      ],
+                    ),
+                  );
+                }
+                if (_editing) {
+                  return ReorderableListView(
+                    padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom),
+                    header: hint,
+                    onReorderItem: scope.settings.reorderFavorite,
+                    children: [
+                      for (final s in favs)
+                        ListTile(
+                          key: ValueKey(s.ref),
+                          leading: const Icon(Icons.drag_handle),
+                          title: Text(s.name),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => scope.settings.toggleFavorite(s),
+                          ),
+                        ),
+                    ],
+                  );
+                }
+                return RefreshIndicator.adaptive(
+                  edgeOffset: pad.top,
+                  onRefresh: () async => setState(_previews.clear),
+                  child: ListView(
+                    children: [
+                      ?hint,
+                      for (final (i, s) in favs.indexed)
+                        _FavoriteCard(
+                          stop: s,
+                          preview: i < _maxPreviews ? _preview(s) : null,
+                          relative: scope.settings.relativeTime,
+                          now: widget.now ?? DateTime.now(),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         );
       },

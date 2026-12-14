@@ -48,9 +48,11 @@ ThemeData buildTheme(Brightness b, {TargetPlatform? platform}) {
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
     // iOS: the tabs carry a bold title on the left, like the large titles of the system apps;
     // pushed screens override it with [pushedTitle].
+    // iOS: the bar is see-through and content scrolls on beneath it, frosted by ScrollEdge.
     appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surface,
-      scrolledUnderElevation: 2,
+      backgroundColor: apple ? Colors.transparent : scheme.surface,
+      surfaceTintColor: apple ? Colors.transparent : null,
+      scrolledUnderElevation: apple ? 0 : 2,
       centerTitle: apple ? false : null,
       titleSpacing: apple ? 20 : null,
       titleTextStyle: apple

@@ -6,6 +6,7 @@ import '../app.dart';
 import '../models.dart';
 import 'adaptive.dart';
 import 'departures_screen.dart';
+import 'glass.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -109,6 +110,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final settings = AppScope.of(context).settings;
     final query = _controller.text.trim();
     return Scaffold(
+      extendBodyBehindAppBar: extendBehindBar(context),
       appBar: AppBar(
         title: StopSearchField(
           controller: _controller,
@@ -125,54 +127,61 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
         ],
       ),
-      body: query.length < 2
-          ? ListenableBuilder(
-              listenable: settings,
-              builder: (context, _) {
-                final recents = settings.recents;
-                _loadLines(recents);
-                if (recents.isEmpty) {
-                  return EmptyState(icon: Icons.search, text: t.searchIntro);
-                }
-                return ListView(
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(t.recent, style: Theme.of(context).textTheme.titleSmall)),
-                          TextButton(onPressed: settings.clearRecents, child: Text(t.clear)),
-                        ],
-                      ),
-                    ),
-                    for (final s in recents)
-                      StopTile(
-                        stop: s,
-                        lines: _lines[s.ref] ?? const [],
-                        leading: Icon(pickIcon(context, Icons.history, CupertinoIcons.clock)),
-                        onTap: () => _open(s),
-                      ),
-                  ],
-                );
-              },
-            )
-          : Column(
-              children: [
-                if (_searching) const LoadingHint(),
-                Expanded(
-                  child: _results.isEmpty && !_searching
-                      ? EmptyState(icon: Icons.search_off, text: t.noStopsFound)
-                      : ListView(
-                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      body: ScrollEdge(
+        bottom: true,
+        child: query.length < 2
+            ? ListenableBuilder(
+                listenable: settings,
+                builder: (context, _) {
+                  final recents = settings.recents;
+                  _loadLines(recents);
+                  if (recents.isEmpty) {
+                    return EmptyState(icon: Icons.search, text: t.searchIntro);
+                  }
+                  return ListView(
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+                        child: Row(
                           children: [
-                            for (final s in _results)
-                              StopTile(stop: s, lines: _lines[s.ref] ?? const [], onTap: () => _open(s)),
+                            Expanded(child: Text(t.recent, style: Theme.of(context).textTheme.titleSmall)),
+                            TextButton(onPressed: settings.clearRecents, child: Text(t.clear)),
                           ],
                         ),
+                      ),
+                      for (final s in recents)
+                        StopTile(
+                          stop: s,
+                          lines: _lines[s.ref] ?? const [],
+                          leading: Icon(pickIcon(context, Icons.history, CupertinoIcons.clock)),
+                          onTap: () => _open(s),
+                        ),
+                    ],
+                  );
+                },
+              )
+            // The spinner floats just below the bar; the results scroll on under it.
+            : Builder(
+                builder: (context) => Stack(
+                  children: [
+                    Positioned.fill(
+                      child: _results.isEmpty && !_searching
+                          ? EmptyState(icon: Icons.search_off, text: t.noStopsFound)
+                          : ListView(
+                              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                              children: [
+                                for (final s in _results)
+                                  StopTile(stop: s, lines: _lines[s.ref] ?? const [], onTap: () => _open(s)),
+                              ],
+                            ),
+                    ),
+                    if (_searching)
+                      Positioned(top: MediaQuery.paddingOf(context).top, left: 0, right: 0, child: const LoadingHint()),
+                  ],
                 ),
-              ],
-            ),
+              ),
+      ),
     );
   }
 }

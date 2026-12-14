@@ -344,6 +344,7 @@ void main() {
     Brightness b = Brightness.light,
     TargetPlatform? platform,
     Locale locale = const Locale('en'),
+    Offset scroll = Offset.zero,
   }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
@@ -353,6 +354,10 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await tester.pumpAndSettle();
+    if (scroll != Offset.zero) {
+      await tester.drag(find.byType(Scrollable).first, scroll);
+      await tester.pumpAndSettle();
+    }
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/$name.png'));
   }
 
@@ -415,6 +420,18 @@ void main() {
     (t) => shot(t, 'ios_05_search', const SearchScreen(initialQuery: 'zürich st'), platform: ios),
   );
   testWidgets('ios settings', (t) => shot(t, 'ios_06_settings', const HomeShell(initialTab: 3), platform: ios));
+  // Scrolled: the list runs on under the bar and frosts there (iOS scroll edge effect). Tests get the
+  // package's uniform-blur fallback (no compiled shader), so the frost ends in a line the iPhone does not show.
+  testWidgets(
+    'ios departures scrolled',
+    (t) => shot(
+      t,
+      'ios_10_departures_scrolled',
+      DeparturesScreen(stop: stauffacher, now: now),
+      platform: ios,
+      scroll: const Offset(0, -260),
+    ),
+  );
   testWidgets(
     'ios settings dark',
     (t) => shot(t, 'ios_07_settings_dark', const HomeShell(initialTab: 3), platform: ios, b: Brightness.dark),

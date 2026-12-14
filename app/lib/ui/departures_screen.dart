@@ -162,6 +162,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
       builder: (context, _) {
         final fav = settings.isFavorite(widget.stop);
         return Scaffold(
+          extendBodyBehindAppBar: extendBehindBar(context),
           appBar: AppBar(
             leading: glassBackButton(context),
             leadingWidth: glassLeadingWidth(context),
@@ -185,10 +186,16 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
               const BarEdge(),
             ],
           ),
-          body: RefreshIndicator.adaptive(
-            onRefresh: () => _load(refresh: true),
-            // After an arrival, clock times: "3'" would read as from now.
-            child: _body(context, settings.relativeTime && _start == null),
+          body: ScrollEdge(
+            child: Builder(
+              builder: (context) => RefreshIndicator.adaptive(
+                // Below the bar, which the list scrolls under on iOS.
+                edgeOffset: MediaQuery.paddingOf(context).top,
+                onRefresh: () => _load(refresh: true),
+                // After an arrival, clock times: "3'" would read as from now.
+                child: _body(context, settings.relativeTime && _start == null),
+              ),
+            ),
           ),
         );
       },

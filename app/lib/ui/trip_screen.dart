@@ -73,6 +73,7 @@ class _TripScreenState extends State<TripScreen> {
   Widget build(BuildContext context) {
     final d = widget.departure;
     return Scaffold(
+      extendBodyBehindAppBar: extendBehindBar(context),
       appBar: AppBar(
         leading: glassBackButton(context),
         leadingWidth: glassLeadingWidth(context),
@@ -86,50 +87,55 @@ class _TripScreenState extends State<TripScreen> {
           ],
         ),
       ),
-      body: FutureBuilder<TripDetails>(
-        future: _trip,
-        builder: (context, snap) {
-          if (snap.hasError) return EmptyState(icon: Icons.error_outline, text: '${snap.error}');
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator.adaptive());
-          final trip = snap.data!;
-          if (trip.calls.isEmpty) {
-            return EmptyState(icon: Icons.route, text: t.tripUnavailable);
-          }
-          final here = trip.calls.indexWhere((c) => c.stop.ref == widget.from.ref || c.stop.name == widget.from.name);
-          if (here > 0) _scrollToCurrent();
-          // A journey has at most a few dozen stops: build them all, so the
-          // current one can be scrolled to.
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SourceBanner(source: trip.source),
-                for (final s in trip.situations) SituationCard(situation: s),
-                for (final (i, c) in trip.calls.indexed)
-                  _PearlRow(
-                    mode: widget.departure.mode,
-                    // The delay only where it changes (and where you are), not on every stop.
-                    showDelay: i == 0 || i == here || _delay(c) != _delay(trip.calls[i - 1]),
-                    key: i == here ? _currentKey : null,
-                    call: c,
-                    lines: _connections(c.stop),
-                    first: i == 0,
-                    last: i == trip.calls.length - 1,
-                    passed: here >= 0 && i < here,
-                    current: i == here,
-                    // A stop still ahead opens with the departures after you get there.
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            DeparturesScreen(stop: c.stop, now: widget.now, after: i > here ? _arrival(c) : null),
+      body: ScrollEdge(
+        child: FutureBuilder<TripDetails>(
+          future: _trip,
+          builder: (context, snap) {
+            if (snap.hasError) return EmptyState(icon: Icons.error_outline, text: '${snap.error}');
+            if (!snap.hasData) return const Center(child: CircularProgressIndicator.adaptive());
+            final trip = snap.data!;
+            if (trip.calls.isEmpty) {
+              return EmptyState(icon: Icons.route, text: t.tripUnavailable);
+            }
+            final here = trip.calls.indexWhere((c) => c.stop.ref == widget.from.ref || c.stop.name == widget.from.name);
+            if (here > 0) _scrollToCurrent();
+            // A journey has at most a few dozen stops: build them all, so the
+            // current one can be scrolled to.
+            // Unlike a ListView, it does not keep clear of the bar by itself.
+            final pad = MediaQuery.paddingOf(context);
+            return SingleChildScrollView(
+              padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SourceBanner(source: trip.source),
+                  for (final s in trip.situations) SituationCard(situation: s),
+                  for (final (i, c) in trip.calls.indexed)
+                    _PearlRow(
+                      mode: widget.departure.mode,
+                      // The delay only where it changes (and where you are), not on every stop.
+                      showDelay: i == 0 || i == here || _delay(c) != _delay(trip.calls[i - 1]),
+                      key: i == here ? _currentKey : null,
+                      call: c,
+                      lines: _connections(c.stop),
+                      first: i == 0,
+                      last: i == trip.calls.length - 1,
+                      passed: here >= 0 && i < here,
+                      current: i == here,
+                      // A stop still ahead opens with the departures after you get there.
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              DeparturesScreen(stop: c.stop, now: widget.now, after: i > here ? _arrival(c) : null),
+                        ),
                       ),
                     ),
-                  ),
-                const SizedBox(height: 24),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: 24),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

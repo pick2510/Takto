@@ -158,6 +158,39 @@ Widget? glassBackButton(BuildContext context) {
   );
 }
 
+/// iOS 26's scroll edge effect: what scrolls under the top bar (and, with [bottom], under the
+/// floating tab bar) dissolves in a graduated blur, the package's progressive-blur shader, instead
+/// of ending at a hard edge. The body of a screen whose Scaffold sets [extendBehindBar]; elsewhere
+/// [child] as it is.
+class ScrollEdge extends StatelessWidget {
+  const ScrollEdge({super.key, required this.child, this.bottom = false});
+
+  final Widget child;
+
+  /// Also at the bottom: tab screens, whose content runs on under the glass tab bar.
+  final bool bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isApple(context)) return child;
+    // Inside the body, the padding includes the bars the content scrolls under.
+    final pad = MediaQuery.paddingOf(context);
+    return lg.GlassScrollEdgeEffect(
+      style: lg.GlassScrollEdgeStyle.blur,
+      // Exactly the bars: content at rest starts below them and stays sharp; only what scrolls
+      // under a bar frosts, strongest at the screen edge.
+      topFadeHeight: pad.top,
+      fadeBottom: bottom,
+      bottomFadeHeight: pad.bottom,
+      child: child,
+    );
+  }
+}
+
+/// For Scaffold.extendBodyBehindAppBar: on Apple platforms content scrolls on under the
+/// transparent top bar (see [ScrollEdge]); Android keeps its solid Material bar.
+bool extendBehindBar(BuildContext context) => isApple(context);
+
 /// Width for the AppBar's leading slot that fits [glassBackButton].
 double? glassLeadingWidth(BuildContext context) => isApple(context) ? 64 : null;
 

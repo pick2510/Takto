@@ -19,85 +19,94 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       // iOS settings: grey background with white rounded groups.
       backgroundColor: apple ? groupedBackground(context) : null,
-      appBar: AppBar(title: Text(t.tabSettings), backgroundColor: apple ? groupedBackground(context) : null),
-      body: ListenableBuilder(
-        listenable: Listenable.merge([scope.settings, scope.packs]),
-        builder: (context, _) {
-          final s = scope.settings;
-          return ListView(
-            children: [
-              SettingsSection(
-                title: t.sectionOffline,
-                children: [_PackCard(packs: scope.packs, framed: !apple)],
-              ),
-              SettingsSection(
-                title: t.sectionRealtime,
-                children: [
-                  if (kIsWeb)
+      extendBodyBehindAppBar: extendBehindBar(context),
+      appBar: AppBar(title: Text(t.tabSettings)),
+      body: ScrollEdge(
+        bottom: true,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([scope.settings, scope.packs]),
+          builder: (context, _) {
+            final s = scope.settings;
+            return ListView(
+              children: [
+                SettingsSection(
+                  title: t.sectionOffline,
+                  children: [_PackCard(packs: scope.packs, framed: !apple)],
+                ),
+                SettingsSection(
+                  title: t.sectionRealtime,
+                  children: [
+                    if (kIsWeb)
+                      ListTile(
+                        leading: settingsIcon(
+                          context,
+                          Icons.phone_iphone,
+                          CupertinoIcons.device_phone_portrait,
+                          CupertinoColors.systemGrey,
+                        ),
+                        title: Text(t.onlyInApp),
+                        subtitle: Text(t.webRealtimeHint),
+                      )
+                    else
+                      ListTile(
+                        leading: settingsIcon(
+                          context,
+                          Icons.key_outlined,
+                          CupertinoIcons.lock_fill,
+                          CupertinoColors.systemGrey,
+                        ),
+                        title: Text(t.apiKeySetting),
+                        subtitle: Text(
+                          s.ojpToken.isEmpty
+                              ? t.keyNotSet
+                              : s.hasOwnToken
+                              ? t.yourKey(s.ojpToken.substring(s.ojpToken.length - 4))
+                              : t.builtInKey,
+                        ),
+                        trailing: chevron(context),
+                        onTap: () => _editToken(context),
+                      ),
+                  ],
+                ),
+                SettingsSection(
+                  title: t.sectionDisplay,
+                  children: [
+                    SwitchListTile.adaptive(
+                      secondary: settingsIcon(
+                        context,
+                        Icons.timer_outlined,
+                        CupertinoIcons.timer,
+                        CupertinoColors.systemOrange,
+                      ),
+                      title: Text(t.showMinutesSetting),
+                      subtitle: Text(t.otherwiseClock),
+                      value: s.relativeTime,
+                      onChanged: (v) => s.relativeTime = v,
+                    ),
+                    // Only the iPhone has the glass.
+                    if (apple) GlassLookTile(value: s.glassLook, onChanged: (v) => s.glassLook = v),
+                  ],
+                ),
+                SettingsSection(
+                  title: t.sectionAbout,
+                  children: [
                     ListTile(
                       leading: settingsIcon(
                         context,
-                        Icons.phone_iphone,
-                        CupertinoIcons.device_phone_portrait,
-                        CupertinoColors.systemGrey,
+                        Icons.info_outline,
+                        CupertinoIcons.info,
+                        CupertinoColors.systemBlue,
                       ),
-                      title: Text(t.onlyInApp),
-                      subtitle: Text(t.webRealtimeHint),
-                    )
-                  else
-                    ListTile(
-                      leading: settingsIcon(
-                        context,
-                        Icons.key_outlined,
-                        CupertinoIcons.lock_fill,
-                        CupertinoColors.systemGrey,
-                      ),
-                      title: Text(t.apiKeySetting),
-                      subtitle: Text(
-                        s.ojpToken.isEmpty
-                            ? t.keyNotSet
-                            : s.hasOwnToken
-                            ? t.yourKey(s.ojpToken.substring(s.ojpToken.length - 4))
-                            : t.builtInKey,
-                      ),
-                      trailing: chevron(context),
-                      onTap: () => _editToken(context),
+                      title: const Text('Takto'),
+                      subtitle: Text(t.aboutText),
                     ),
-                ],
-              ),
-              SettingsSection(
-                title: t.sectionDisplay,
-                children: [
-                  SwitchListTile.adaptive(
-                    secondary: settingsIcon(
-                      context,
-                      Icons.timer_outlined,
-                      CupertinoIcons.timer,
-                      CupertinoColors.systemOrange,
-                    ),
-                    title: Text(t.showMinutesSetting),
-                    subtitle: Text(t.otherwiseClock),
-                    value: s.relativeTime,
-                    onChanged: (v) => s.relativeTime = v,
-                  ),
-                  // Only the iPhone has the glass.
-                  if (apple) GlassLookTile(value: s.glassLook, onChanged: (v) => s.glassLook = v),
-                ],
-              ),
-              SettingsSection(
-                title: t.sectionAbout,
-                children: [
-                  ListTile(
-                    leading: settingsIcon(context, Icons.info_outline, CupertinoIcons.info, CupertinoColors.systemBlue),
-                    title: const Text('Takto'),
-                    subtitle: Text(t.aboutText),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-            ],
-          );
-        },
+                  ],
+                ),
+                const SizedBox(height: 24),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

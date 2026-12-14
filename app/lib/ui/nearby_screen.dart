@@ -98,6 +98,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: extendBehindBar(context),
       appBar: AppBar(
         title: Text(t.tabNearby),
         actions: [
@@ -116,11 +117,11 @@ class _NearbyScreenState extends State<NearbyScreen> {
           const BarEdge(),
         ],
       ),
-      body: _body(),
+      body: ScrollEdge(bottom: true, child: Builder(builder: (context) => _body(context))),
     );
   }
 
-  Widget _body() {
+  Widget _body(BuildContext context) {
     if (_error != null) {
       return EmptyState(
         icon: Icons.location_disabled,
