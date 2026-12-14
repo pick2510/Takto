@@ -85,7 +85,7 @@ const featureTexts = {
   'A__NF': 'Low-floor access',
   'A___R': 'Seat reservation possible',
   'A__FS': 'Free Internet with the SBB FreeSurf app',
-  'A__VR': 'BIKES: Reservation compulsory',
+  'A__VR': 'BICYCLES: Reservation required',
   'A__VB': 'BIKES: Limited capacity',
 };
 

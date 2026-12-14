@@ -1,0 +1,260 @@
+// App Store screenshots: iPhone 6.9" (1320 × 2868 px), in the four languages, from the sample data of
+// screenshots_test.dart. Skipped in normal test runs (dart_test.yaml); to render them:
+//
+//   flutter test test/store_screenshots_test.dart --run-skipped --update-goldens
+//
+// Output: store/screenshots/<language>/*.png. Roboto stands in for Apple's system font, which tests
+// cannot load.
+@Tags(['store'])
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:takto/app.dart';
+import 'package:takto/models.dart';
+import 'package:takto/ui/departures_screen.dart';
+import 'package:takto/ui/widgets.dart' show LineColors;
+import 'package:takto/ui/search_screen.dart';
+import 'package:takto/ui/trip_screen.dart';
+
+import 'screenshots_test.dart' as s;
+
+/// OJP's own texts for these features, as it sends them in each language (Zürich HB, 14 Dec 2026).
+const _features = {
+  'de': {
+    'A__WR': 'Restaurant',
+    'A__FA': 'Familienwagen mit Spielplatz',
+    'A__FZ': 'Familienzone ohne Spielplatz',
+    'A__RZ': 'Ruhezone in 1. Klasse',
+    'A__BZ': 'Businesszone in 1. Klasse',
+    'A__NF': 'Niederflureinstieg',
+    'A___R': 'Platzreservierung möglich',
+    'A__FS': 'Gratis-Internet mit der App SBB FreeSurf',
+    'A__VR': 'VELOS: Reservierung obligatorisch',
+  },
+  'fr': {
+    'A__WR': 'Restaurant',
+    'A__FA': 'Voiture-familles avec aire de jeux',
+    'A__FZ': 'Espace familles sans aire de jeux',
+    'A__RZ': 'Espace silence en 1re classe',
+    'A__BZ': 'Espace affaires en 1re classe',
+    'A__NF': 'Accès à plancher surbaissé',
+    'A___R': 'Réservation de place possible',
+    'A__FS': "Connexion Internet gratuite avec l'app FreeSurf CFF",
+    'A__VR': 'VELOS: Réservation obligatoire',
+  },
+  'it': {
+    'A__WR': 'Ristorante',
+    'A__FA': 'Carrozza famiglia con compartimento giochi',
+    'A__FZ': 'Zona famiglia senza compartimento giochi',
+    'A__RZ': 'Zona silenzio in 1ª classe',
+    'A__BZ': 'Zona business in 1ª classe',
+    'A__NF': 'Accesso a pianale ribassato',
+    'A___R': 'Prenotazione del posto possibile',
+    'A__FS': "Connessione Internet gratuita con l'app FreeSurf FFS",
+    'A__VR': 'BICICLETTE: prenotazione obbligatoria',
+  },
+};
+
+/// The sample alerts, as an operator would write them in each language.
+const _alerts = {
+  'de': {
+    'Line 2: diversion between Paradeplatz and Bellevue': 'Linie 2: Umleitung zwischen Paradeplatz und Bellevue',
+    'Construction work at Bürkliplatz until 20 December. Expect delays of up to 5 minutes.':
+        'Bauarbeiten am Bürkliplatz bis 20. Dezember. Mit Verspätungen bis 5 Minuten ist zu rechnen.',
+    'Stop C: ticket machine out of order': 'Kante C: Billettautomat ausser Betrieb',
+  },
+  'fr': {
+    'Line 2: diversion between Paradeplatz and Bellevue': 'Ligne 2 : déviation entre Paradeplatz et Bellevue',
+    'Construction work at Bürkliplatz until 20 December. Expect delays of up to 5 minutes.':
+        'Travaux à Bürkliplatz jusqu’au 20 décembre. Retards possibles jusqu’à 5 minutes.',
+    'Stop C: ticket machine out of order': 'Quai C : distributeur de billets hors service',
+  },
+  'it': {
+    'Line 2: diversion between Paradeplatz and Bellevue': 'Linea 2: deviazione tra Paradeplatz e Bellevue',
+    'Construction work at Bürkliplatz until 20 December. Expect delays of up to 5 minutes.':
+        'Lavori a Bürkliplatz fino al 20 dicembre. Possibili ritardi fino a 5 minuti.',
+    'Stop C: ticket machine out of order': 'Fermata C: distributore di biglietti fuori servizio',
+  },
+};
+
+/// The sample data with its texts in [lang].
+class StoreRepository extends s.FakeRepository {
+  StoreRepository(this.lang);
+
+  final String lang;
+
+  String _alert(String text) => _alerts[lang]?[text] ?? text;
+
+  Situation _situation(Situation x) =>
+      Situation(id: x.id, summary: _alert(x.summary), detail: x.detail == null ? null : _alert(x.detail!));
+
+  /// [d] with its texts in [lang].
+  Departure localized(Departure d) => Departure(
+    line: d.line,
+    mode: d.mode,
+    destination: d.destination,
+    planned: d.planned,
+    estimated: d.estimated,
+    plannedQuay: d.plannedQuay,
+    estimatedQuay: d.estimatedQuay,
+    cancelled: d.cancelled,
+    realtime: d.realtime,
+    situations: [for (final x in d.situations) _situation(x)],
+    operator: d.operator,
+    features: [for (final f in d.features) TrainFeature(f.code, _features[lang]?[f.code] ?? f.text)],
+    occupancyFirst: d.occupancyFirst,
+    occupancySecond: d.occupancySecond,
+  );
+
+  @override
+  Future<DepartureBoard> departures(
+    Stop stop, {
+    DateTime? from,
+    Duration window = const Duration(hours: 2),
+    bool refresh = false,
+  }) async {
+    final b = await super.departures(stop, from: from, window: window, refresh: refresh);
+    return DepartureBoard(
+      stop: b.stop,
+      departures: [for (final d in b.departures) localized(d)],
+      source: b.source,
+      situations: [for (final x in b.situations) _situation(x)],
+    );
+  }
+
+  @override
+  Future<TripDetails> trip(Departure d, {Stop? at}) async {
+    final t = await super.trip(d, at: at);
+    return TripDetails(calls: t.calls, source: t.source, situations: [for (final x in t.situations) _situation(x)]);
+  }
+}
+
+/// iPhone status bar at 08:00, the sample clock: time on the left, signal, Wi-Fi and battery on the right.
+class _StatusBar extends StatelessWidget {
+  const _StatusBar({required this.dark});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = dark ? Colors.white : Colors.black;
+    return SizedBox(
+      height: 62,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(52, 21, 36, 0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '08:00',
+              style: TextStyle(fontFamily: 'Roboto', fontSize: 17, fontWeight: FontWeight.w600, color: c, height: 1.2),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Row(
+                children: [
+                  for (final h in [4.0, 6.5, 9.0, 11.5])
+                    Container(
+                      width: 3.2,
+                      height: h,
+                      margin: const EdgeInsets.only(right: 1.8, top: 0),
+                      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(1)),
+                    ),
+                  const SizedBox(width: 5),
+                  Icon(CupertinoIcons.wifi, size: 17, color: c),
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 25,
+                    height: 12,
+                    padding: const EdgeInsets.all(1.6),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: c.withValues(alpha: 0.4)),
+                      borderRadius: BorderRadius.circular(3.5),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(1.8)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void main() {
+  setUpAll(() async {
+    await s.loadFonts();
+    LineColors.current = LineColors.fromJson(
+      jsonDecode(File('assets/line_colors.json').readAsStringSync()) as Map<String, Object?>,
+    );
+  });
+
+  final key = GlobalKey();
+
+  Future<void> shot(WidgetTester tester, String lang, String name, Widget home, {bool dark = false}) async {
+    // 6.9" iPhone: 440 × 956 points at 3×, status bar 62 pt, home indicator 34 pt.
+    tester.view.physicalSize = const Size(1320, 2868);
+    tester.view.devicePixelRatio = 3;
+    tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
+    tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      final app = await s.app(
+        home,
+        brightness: dark ? Brightness.dark : Brightness.light,
+        platform: TargetPlatform.iOS,
+        locale: Locale(lang),
+        repository: StoreRepository(lang),
+      );
+      await tester.pumpWidget(
+        // No repaint boundary of its own: the golden is then taken from the whole view, at 3×.
+        Directionality(
+          key: key,
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              app,
+              _StatusBar(dark: dark),
+            ],
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pumpAndSettle();
+    await expectLater(find.byKey(key), matchesGoldenFile('../store/screenshots/$lang/$name.png'));
+  }
+
+  final ic8 = s.hbDeps.firstWhere((d) => d.line == 'IC8');
+  for (final lang in ['en', 'de', 'fr', 'it']) {
+    group(lang, () {
+      testWidgets('favourites', (t) => shot(t, lang, '1_favourites', HomeShell(initialTab: 0, now: s.now)));
+      testWidgets('tram stop', (t) => shot(t, lang, '2_departures', DeparturesScreen(stop: s.stauffacher, now: s.now)));
+      testWidgets('station', (t) => shot(t, lang, '3_station', DeparturesScreen(stop: s.hb, now: s.now)));
+      testWidgets(
+        'journey',
+        (t) => shot(
+          t,
+          lang,
+          '4_journey',
+          TripScreen(departure: StoreRepository(lang).localized(ic8), from: s.hb, now: s.now),
+        ),
+      );
+      testWidgets('search', (t) => shot(t, lang, '5_search', const SearchScreen(initialQuery: 'zürich st')));
+      testWidgets(
+        'dark',
+        (t) => shot(t, lang, '6_dark', DeparturesScreen(stop: s.stauffacher, now: s.now), dark: true),
+      );
+    });
+  }
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Takto – Privacy</title>
+<style>
+  :root { color-scheme: light dark; --muted: #6b6b70; }
+  @media (prefers-color-scheme: dark) { :root { --muted: #a0a0a8; } }
+  body { font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 42rem;
+         margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  nav { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+  nav a { font-weight: 600; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
+  section { padding-top: 1rem; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); margin-top: 2rem; }
+  section:first-of-type { border: 0; margin-top: 0; }
+  .muted { color: var(--muted); }
+  ul { padding-left: 1.2rem; }
+</style>
+</head>
+<body>
+<nav><a href="#en">English</a><a href="#de">Deutsch</a><a href="#fr">Français</a><a href="#it">Italiano</a></nav>
+
+<section id="en" lang="en">
+<h1>Takto: privacy</h1>
+<p class="muted">As of 14 December 2026</p>
+<p>Takto shows departures of Swiss public transport. It has no account, no advertising, no analytics and no
+tracking. Responsible for the app: {{NAME}}, {{EMAIL}}.</p>
+<h2>On your phone only</h2>
+<p>Favourites, recently viewed stops and settings are stored on your device and nowhere else. Deleting the app
+deletes them.</p>
+<h2>Departures, journeys and stop search</h2>
+<p>To show live times, the app sends the stop, the time, or what you type in the search to Takto's server (a
+Cloudflare Worker). The server passes the request on to opentransportdata.swiss, the open data platform of Swiss
+public transport, without your IP address. It keeps the answers for up to one hour so that other users asking the same
+thing get them without a new request. It keeps no logs and nothing that identifies you. If you enter an API key of your
+own in the settings, the app sends these requests directly to opentransportdata.swiss instead.</p>
+<h2>Your location</h2>
+<p>Only when you open "Nearby", and only with your permission, the app reads your position. It uses it to ask for the
+stops around you (through Takto's server, as above) and to show them on the map. Your position is not stored.</p>
+<h2>Map and timetable</h2>
+<ul>
+<li>The map in "Nearby" is loaded from the servers of the OpenStreetMap Foundation, which see your IP address and the
+area shown.</li>
+<li>The offline timetable is downloaded from GitHub, which sees your IP address.</li>
+</ul>
+<h2>Questions</h2>
+<p>Write to {{EMAIL}}. You can ask what data concerns you and have it corrected or deleted; as described above,
+Takto itself keeps none.</p>
+</section>
+
+<section id="de" lang="de">
+<h1>Takto: Datenschutz</h1>
+<p class="muted">Stand 14. Dezember 2026</p>
+<p>Takto zeigt Abfahrten des öffentlichen Verkehrs der Schweiz. Die App hat kein Konto, keine Werbung, keine Analyse
+und kein Tracking. Verantwortlich für die App: {{NAME}}, {{EMAIL}}.</p>
+<h2>Nur auf deinem Telefon</h2>
+<p>Favoriten, zuletzt angesehene Haltestellen und Einstellungen sind auf deinem Gerät gespeichert und nirgends sonst.
+Wenn du die App löschst, sind sie weg.</p>
+<h2>Abfahrten, Fahrten und Haltestellensuche</h2>
+<p>Für Echtzeitdaten schickt die App die Haltestelle, die Zeit oder deine Sucheingabe an den Server von Takto (ein
+Cloudflare Worker). Der Server leitet die Anfrage ohne deine IP-Adresse an opentransportdata.swiss weiter, die
+Open-Data-Plattform des Schweizer öV. Er bewahrt die Antworten bis zu einer Stunde auf, damit andere mit derselben
+Frage sie ohne neue Anfrage erhalten. Er führt keine Protokolle und speichert nichts, was dich erkennbar macht. Wenn du
+in den Einstellungen einen eigenen API-Schlüssel einträgst, schickt die App diese Anfragen stattdessen direkt an
+opentransportdata.swiss.</p>
+<h2>Dein Standort</h2>
+<p>Nur wenn du «In der Nähe» öffnest und es erlaubst, liest die App deinen Standort. Sie fragt damit nach den
+Haltestellen um dich herum (über den Server von Takto, wie oben) und zeigt sie auf der Karte. Dein Standort wird nicht
+gespeichert.</p>
+<h2>Karte und Fahrplan</h2>
+<ul>
+<li>Die Karte in «In der Nähe» kommt von den Servern der OpenStreetMap Foundation; diese sehen deine IP-Adresse und den
+gezeigten Ausschnitt.</li>
+<li>Der Offline-Fahrplan wird von GitHub geladen; GitHub sieht deine IP-Adresse.</li>
+</ul>
+<h2>Fragen</h2>
+<p>Schreib an {{EMAIL}}. Du kannst fragen, welche Daten dich betreffen, und sie berichtigen oder löschen lassen; wie
+oben beschrieben bewahrt Takto selbst keine auf.</p>
+</section>
+
+<section id="fr" lang="fr">
+<h1>Takto : protection des données</h1>
+<p class="muted">État au 14 décembre 2026</p>
+<p>Takto affiche les départs des transports publics suisses. L’app n’a ni compte, ni publicité, ni analyse, ni
+pistage. Responsable de l’app : {{NAME}}, {{EMAIL}}.</p>
+<h2>Uniquement sur votre téléphone</h2>
+<p>Les favoris, les arrêts consultés récemment et les réglages sont enregistrés sur votre appareil et nulle part
+ailleurs. Supprimer l’app les supprime.</p>
+<h2>Départs, trajets et recherche d’arrêts</h2>
+<p>Pour les horaires en temps réel, l’app envoie l’arrêt, l’heure ou votre saisie de recherche au serveur de Takto
+(un Cloudflare Worker). Le serveur transmet la demande à opentransportdata.swiss, la plateforme de données ouvertes des
+transports publics suisses, sans votre adresse IP. Il conserve les réponses jusqu’à une heure, pour que d’autres
+utilisateurs posant la même question les reçoivent sans nouvelle demande. Il ne tient aucun journal et ne garde rien
+qui vous identifie. Si vous saisissez votre propre clé API dans les réglages, l’app envoie ces demandes directement à
+opentransportdata.swiss.</p>
+<h2>Votre position</h2>
+<p>Seulement quand vous ouvrez « À proximité », et seulement avec votre autorisation, l’app lit votre position. Elle
+s’en sert pour demander les arrêts autour de vous (par le serveur de Takto, comme ci-dessus) et les montrer sur la
+carte. Votre position n’est pas enregistrée.</p>
+<h2>Carte et horaire</h2>
+<ul>
+<li>La carte d’« À proximité » vient des serveurs de l’OpenStreetMap Foundation, qui voient votre adresse IP et la
+zone affichée.</li>
+<li>L’horaire hors ligne est téléchargé depuis GitHub, qui voit votre adresse IP.</li>
+</ul>
+<h2>Questions</h2>
+<p>Écrivez à {{EMAIL}}. Vous pouvez demander quelles données vous concernent et les faire corriger ou supprimer ;
+comme décrit ci-dessus, Takto lui-même n’en conserve aucune.</p>
+</section>
+
+<section id="it" lang="it">
+<h1>Takto: protezione dei dati</h1>
+<p class="muted">Stato al 14 dicembre 2026</p>
+<p>Takto mostra le partenze dei trasporti pubblici svizzeri. L’app non ha account, pubblicità, analisi né
+tracciamento. Responsabile dell’app: {{NAME}}, {{EMAIL}}.</p>
+<h2>Solo sul tuo telefono</h2>
+<p>Preferiti, fermate viste di recente e impostazioni sono salvati sul tuo dispositivo e da nessun’altra parte.
+Eliminando l’app vengono eliminati.</p>
+<h2>Partenze, corse e ricerca delle fermate</h2>
+<p>Per gli orari in tempo reale l’app invia la fermata, l’ora o ciò che digiti nella ricerca al server di Takto (un
+Cloudflare Worker). Il server inoltra la richiesta a opentransportdata.swiss, la piattaforma open data dei trasporti
+pubblici svizzeri, senza il tuo indirizzo IP. Conserva le risposte fino a un’ora, così altri utenti con la stessa
+domanda le ricevono senza una nuova richiesta. Non tiene registri e non conserva nulla che ti identifichi. Se nelle
+impostazioni inserisci una tua chiave API, l’app invia queste richieste direttamente a opentransportdata.swiss.</p>
+<h2>La tua posizione</h2>
+<p>Solo quando apri «Nelle vicinanze», e solo con il tuo permesso, l’app legge la tua posizione. La usa per chiedere
+le fermate intorno a te (tramite il server di Takto, come sopra) e mostrarle sulla mappa. La tua posizione non viene
+salvata.</p>
+<h2>Mappa e orario</h2>
+<ul>
+<li>La mappa di «Nelle vicinanze» proviene dai server della OpenStreetMap Foundation, che vedono il tuo indirizzo IP e
+la zona mostrata.</li>
+<li>L’orario offline viene scaricato da GitHub, che vede il tuo indirizzo IP.</li>
+</ul>
+<h2>Domande</h2>
+<p>Scrivi a {{EMAIL}}. Puoi chiedere quali dati ti riguardano e farli correggere o cancellare; come descritto sopra,
+Takto stesso non ne conserva.</p>
+</section>
+</body>
+</html>

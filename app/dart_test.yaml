@@ -1,0 +1,6 @@
+tags:
+  # Golden screenshots of the main screens (test/screenshots/): part of every run.
+  screenshots:
+  # App Store screenshots (store/screenshots/): only on request, see test/store_screenshots_test.dart.
+  store:
+    skip: "App Store screenshots: flutter test test/store_screenshots_test.dart --run-skipped --update-goldens"
