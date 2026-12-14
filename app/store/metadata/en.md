@@ -1,5 +1,8 @@
+# Name
+Takto: Swiss Departures
+
 # Subtitle
-Departures across Switzerland
+Live and offline, every stop
 
 # Promotional text
 Live departures for every stop in Switzerland, with delays, platform changes, occupancy and what's on board. Works offline with the full timetable.

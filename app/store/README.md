@@ -4,7 +4,7 @@ Material for the App Store Connect page of Takto (iPhone only).
 
 | Field | Where |
 |---|---|
-| Subtitle, promotional text, keywords, description, "What's New" | `metadata/<language>.md`, one section each |
+| Name, subtitle, promotional text, keywords, description, "What's New" | `metadata/<language>.md`, one section each |
 | Screenshots, 6.9" iPhone (1320 × 2868) | `screenshots/<language>/`, in order |
 | Privacy policy URL | https://pick2510.github.io/Takto/privacy.html (from `web/privacy.html`) |
 | Support URL | https://github.com/pick2510/Takto |
@@ -20,3 +20,12 @@ Roboto stands in for Apple's system font there; screenshots taken on a phone loo
 
 App Privacy answers: location is used for app functionality, not linked to the user, not used for tracking;
 no other data is collected (favourites and settings stay on the device; the proxy keeps no logs).
+
+## Upload
+
+The GitHub workflow "Store listing" (`.github/workflows/store-listing.yml`, started by hand) uploads the texts and
+screenshots to App Store Connect with fastlane deliver and the TestFlight API key. It does not upload a build and
+does not submit for review. "What's New" goes up only when ticked: App Store Connect refuses it for the first
+version. To check the result before: `python3 app/store/to_fastlane.py /tmp/listing` writes what would be uploaded.
+
+App Privacy, the EU trader status and content rights are not in the API: set them on the website.

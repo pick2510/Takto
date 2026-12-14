@@ -1,0 +1,68 @@
+name: Store listing
+
+# Uploads the App Store texts and screenshots (app/store/) to App Store Connect, for the version
+# given, with fastlane deliver. Started by hand only; it never uploads a build and never submits
+# for review: that stays a decision on the App Store Connect website.
+#
+# Uses the App Store Connect API key of the TestFlight workflow (APPSTORE_KEY_ID,
+# APPSTORE_ISSUER_ID, APPSTORE_API_KEY).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App version in App Store Connect (empty: the one in app/pubspec.yaml)"
+        required: false
+      whats_new:
+        description: "Also upload \"What's New\" (not allowed for the first version)"
+        type: boolean
+        default: false
+      screenshots:
+        description: "Replace the screenshots"
+        type: boolean
+        default: true
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - run: gem install fastlane --no-document
+      - name: Listing in fastlane's layout
+        run: python3 app/store/to_fastlane.py "$RUNNER_TEMP/listing" ${{ inputs.whats_new && '--whats-new' || '' }}
+      - name: API key
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          P8: ${{ secrets.APPSTORE_API_KEY }}
+        run: |
+          python3 - <<'EOF' > "$RUNNER_TEMP/asc_key.json"
+          import json, os
+          print(json.dumps({"key_id": os.environ["KEY_ID"], "issuer_id": os.environ["ISSUER_ID"],
+                            "key": os.environ["P8"], "in_house": False}))
+          EOF
+      - name: Upload to App Store Connect
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          version="${VERSION_INPUT:-$(sed -n 's/^version: \([0-9.]*\).*/\1/p' app/pubspec.yaml)}"
+          echo "Version $version"
+          fastlane deliver \
+            --api_key_path "$RUNNER_TEMP/asc_key.json" \
+            --app_identifier io.strebel.takto \
+            --platform ios \
+            --app_version "$version" \
+            --metadata_path "$RUNNER_TEMP/listing/metadata" \
+            --screenshots_path "$RUNNER_TEMP/listing/screenshots" \
+            --skip_screenshots ${{ !inputs.screenshots }} \
+            --overwrite_screenshots true \
+            --skip_binary_upload true \
+            --skip_app_version_update false \
+            --submit_for_review false \
+            --automatic_release false \
+            --run_precheck_before_submit false \
+            --force true
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/asc_key.json"

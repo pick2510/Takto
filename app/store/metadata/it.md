@@ -1,5 +1,8 @@
+# Name
+Takto: partenze in Svizzera
+
 # Subtitle
-Partenze in Svizzera, live
+Live e offline, ogni fermata
 
 # Promotional text
 Partenze in tempo reale per ogni fermata della Svizzera, con ritardi, cambi di binario, affluenza e servizi a bordo. Funziona anche offline con tutto l'orario.

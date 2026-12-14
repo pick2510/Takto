@@ -1,5 +1,8 @@
+# Name
+Takto : départs en Suisse
+
 # Subtitle
-Départs en Suisse, en direct
+En direct et hors ligne
 
 # Promotional text
 Les départs en temps réel pour chaque arrêt de Suisse, avec retards, changements de voie, affluence et services à bord. Fonctionne hors ligne avec tout l'horaire.
