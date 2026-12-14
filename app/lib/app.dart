@@ -135,9 +135,12 @@ class TaktoApp extends StatelessWidget {
 }
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, this.initialTab = 0});
+  const HomeShell({super.key, this.initialTab = 0, this.now});
 
   final int initialTab;
+
+  /// Fixed clock for the favourites previews, so screenshot tests don't depend on the time of day.
+  final DateTime? now;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -154,7 +157,7 @@ class _HomeShellState extends State<HomeShell> {
   late int _previous = widget.initialTab == 2 ? 0 : widget.initialTab;
 
   late final _pages = [
-    const FavoritesScreen(),
+    FavoritesScreen(now: widget.now),
     const NearbyScreen(),
     SearchScreen(onCancel: () => _select(_previous)),
     const SettingsScreen(),

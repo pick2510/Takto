@@ -356,7 +356,7 @@ void main() {
       platform: ios,
     ),
   );
-  testWidgets('ios favorites', (t) => shot(t, 'ios_02_favorites', const HomeShell(initialTab: 0), platform: ios));
+  testWidgets('ios favorites', (t) => shot(t, 'ios_02_favorites', HomeShell(initialTab: 0, now: now), platform: ios));
   testWidgets(
     'ios trip',
     (t) => shot(
