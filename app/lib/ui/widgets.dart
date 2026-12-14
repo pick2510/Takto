@@ -264,14 +264,14 @@ class DepartureTile extends StatelessWidget {
                     d.destination,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(decoration: strike),
+                    style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, decoration: strike),
                   ),
                   if (sub.isNotEmpty)
                     Text.rich(
                       TextSpan(children: sub),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
+                      style: theme.textTheme.bodyMedium,
                     ),
                 ],
               ),

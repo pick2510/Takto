@@ -125,7 +125,7 @@ String occupancyText(Occupancy o) => switch (o) {
 };
 
 /// For a board row: "1 [figures]  2 [figures]", then the distinctive features; empty if none.
-List<InlineSpan> featureSpans(Departure d, {double size = 15}) {
+List<InlineSpan> featureSpans(Departure d, {double size = 17}) {
   Widget gap(double w) => SizedBox(width: w);
   final spans = <InlineSpan>[];
   for (final (label, cls, o) in [('1', t.firstClass, d.occupancyFirst), ('2', t.secondClass, d.occupancySecond)]) {
