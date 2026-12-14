@@ -137,6 +137,24 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cancelled => 'Fällt aus';
 
   @override
+  String get onBoard => 'An Bord';
+
+  @override
+  String get firstClass => '1. Klasse';
+
+  @override
+  String get secondClass => '2. Klasse';
+
+  @override
+  String get occupancyLow => 'Tiefe Auslastung erwartet';
+
+  @override
+  String get occupancyMedium => 'Mittlere Auslastung erwartet';
+
+  @override
+  String get occupancyHigh => 'Hohe Auslastung erwartet';
+
+  @override
   String get live => 'Echtzeit';
 
   @override

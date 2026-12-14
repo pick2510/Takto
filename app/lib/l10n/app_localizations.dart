@@ -316,6 +316,42 @@ abstract class AppLocalizations {
   /// **'Cancelled'**
   String get cancelled;
 
+  /// Journey view: card with occupancy and the vehicle's features (restaurant, family zone, bikes)
+  ///
+  /// In en, this message translates to:
+  /// **'On board'**
+  String get onBoard;
+
+  /// No description provided for @firstClass.
+  ///
+  /// In en, this message translates to:
+  /// **'1st class'**
+  String get firstClass;
+
+  /// No description provided for @secondClass.
+  ///
+  /// In en, this message translates to:
+  /// **'2nd class'**
+  String get secondClass;
+
+  /// No description provided for @occupancyLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low occupancy expected'**
+  String get occupancyLow;
+
+  /// No description provided for @occupancyMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium occupancy expected'**
+  String get occupancyMedium;
+
+  /// No description provided for @occupancyHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High occupancy expected'**
+  String get occupancyHigh;
+
   /// No description provided for @live.
   ///
   /// In en, this message translates to:

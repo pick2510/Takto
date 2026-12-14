@@ -6,6 +6,7 @@ import 'departures_screen.dart';
 import 'widgets.dart';
 import 'adaptive.dart';
 import 'glass.dart';
+import 'train_features.dart';
 import '../l10n/l10n.dart';
 
 /// All stops of one journey, drawn as a "pearl chain" like the original app.
@@ -131,6 +132,10 @@ class _TripScreenState extends State<TripScreen> {
                         ),
                       ),
                     ),
+                  if (OnBoardCard.hasContent(widget.departure)) ...[
+                    const SizedBox(height: 12),
+                    OnBoardCard(departure: widget.departure),
+                  ],
                   const SizedBox(height: 24),
                 ],
               ),

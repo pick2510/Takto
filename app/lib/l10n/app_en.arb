@@ -89,6 +89,13 @@
     }
   },
   "cancelled": "Cancelled",
+  "onBoard": "On board",
+  "firstClass": "1st class",
+  "secondClass": "2nd class",
+  "occupancyLow": "Low occupancy expected",
+  "occupancyMedium": "Medium occupancy expected",
+  "occupancyHigh": "High occupancy expected",
+  "@onBoard": {"description": "Journey view: card with occupancy and the vehicle's features (restaurant, family zone, bikes)"},
   "live": "Live",
   "offlineNoRealtime": "Offline timetable, no real-time data",
   "noData": "No data.",

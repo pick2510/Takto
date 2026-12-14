@@ -254,6 +254,27 @@ void main() {
     expect(deps[1].copyRefs.map((r) => r.substring(18)), ['c2', 'plan:c1']);
   });
 
+  test('the kept copy of a trip takes features and occupancy from another copy', () {
+    Departure dep(String ref, {List<TrainFeature> features = const [], Occupancy? second}) => Departure(
+      line: 'IR35',
+      destination: 'Chur',
+      mode: TransportMode.train,
+      planned: DateTime(2026, 12, 14, 9, 7),
+      estimated: ref.contains('plan') ? null : DateTime(2026, 12, 14, 9, 9),
+      journeyRef: 'ch:1:sjyid:100001:$ref',
+      trainNumber: '1777',
+      features: features,
+      occupancySecond: second,
+    );
+    final deps = dropDuplicateTrips([
+      dep('live'),
+      dep('plan:1', features: const [TrainFeature('A__SN', 'Minibar')], second: Occupancy.medium),
+    ]);
+    expect(deps.single.journeyRef, endsWith('live'));
+    expect(deps.single.features.single.code, 'A__SN');
+    expect(deps.single.occupancySecond, Occupancy.medium);
+  });
+
   test('a dispatch copy with another planned start stays a row of its own', () {
     Departure dep(String ref, DateTime start) => Departure(
       line: '217',

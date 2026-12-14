@@ -110,7 +110,17 @@ class Departure {
     this.trainNumber,
     this.route,
     this.startTime,
+    this.features = const [],
+    this.occupancyFirst,
+    this.occupancySecond,
   });
+
+  /// What the vehicle offers (restaurant, family zone, bikes...), as OJP lists it.
+  final List<TrainFeature> features;
+
+  /// Expected occupancy from this stop on, per class; null where unknown.
+  final Occupancy? occupancyFirst;
+  final Occupancy? occupancySecond;
 
   /// Planned departure at the trip's first stop; only known when the departures
   /// were asked with previous calls. With [route] it identifies a trip exactly,
@@ -163,7 +173,24 @@ class Departure {
 
   Departure withCopies(List<String> refs) => _copy(copyRefs: refs);
 
-  Departure _copy({List<Situation>? situations, List<String>? copyRefs}) => Departure(
+  /// Fills in what this copy lacks from another copy of the same trip: not every
+  /// source sends the features and occupancy.
+  Departure withExtrasFrom(Iterable<Departure> others) {
+    if (features.isNotEmpty && (occupancyFirst != null || occupancySecond != null)) return this;
+    final f = features.isNotEmpty ? null : others.map((o) => o.features).where((f) => f.isNotEmpty).firstOrNull;
+    final o = occupancyFirst != null || occupancySecond != null
+        ? null
+        : others.where((o) => o.occupancyFirst != null || o.occupancySecond != null).firstOrNull;
+    if (f == null && o == null) return this;
+    return _copy(features: f, occupancy: o == null ? null : (o.occupancyFirst, o.occupancySecond));
+  }
+
+  Departure _copy({
+    List<Situation>? situations,
+    List<String>? copyRefs,
+    List<TrainFeature>? features,
+    (Occupancy?, Occupancy?)? occupancy,
+  }) => Departure(
     line: line,
     mode: mode,
     destination: destination,
@@ -183,6 +210,9 @@ class Departure {
     trainNumber: trainNumber,
     route: route,
     startTime: startTime,
+    features: features ?? this.features,
+    occupancyFirst: occupancy == null ? occupancyFirst : occupancy.$1,
+    occupancySecond: occupancy == null ? occupancySecond : occupancy.$2,
   );
 
   /// Delay in whole minutes, rounded down; 0 when on time or unknown.
@@ -193,6 +223,29 @@ class Departure {
   /// True when the platform really changed. Narrowing "41/42" to "42" is not a change.
   bool get quayChanged =>
       estimatedQuay != null && plannedQuay != null && !plannedQuay!.split('/').contains(estimatedQuay);
+}
+
+/// Expected occupancy, in the three steps passengers are shown.
+enum Occupancy {
+  low,
+  medium,
+  high;
+
+  /// From a SIRI occupancy level; null for unknown values.
+  static Occupancy? fromSiri(String level) => switch (level.trim()) {
+    'empty' || 'manySeatsAvailable' => low,
+    'fewSeatsAvailable' => medium,
+    'standingRoomOnly' || 'crushedStandingRoomOnly' || 'full' || 'notAcceptingPassengers' => high,
+    _ => null,
+  };
+}
+
+/// A service attribute from OJP: a code such as "A__WR" (restaurant) and its text in the
+/// request's language.
+class TrainFeature {
+  const TrainFeature(this.code, this.text);
+  final String code;
+  final String text;
 }
 
 /// Result of a departures query, with where it came from.

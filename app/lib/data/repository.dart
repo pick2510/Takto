@@ -371,14 +371,15 @@ List<Departure> dropDuplicateTrips(List<Departure> deps) {
   }
 
   // Best copy first; keep the board's order.
-  final heads = <Departure, List<String>>{};
+  final heads = <Departure, List<Departure>>{};
   for (final t in trips) {
     t.sort((a, b) => rank(a).compareTo(rank(b)));
-    heads[t.first] = [for (final o in t.skip(1)) ?o.journeyRef];
+    heads[t.first] = t;
   }
   return [
     for (final d in deps)
-      if (heads[d] case final refs?) refs.isEmpty ? d : d.withCopies(refs),
+      if (heads[d] case final t?)
+        t.length == 1 ? d : d.withExtrasFrom(t.skip(1)).withCopies([for (final o in t.skip(1)) ?o.journeyRef]),
   ];
 }
 

@@ -136,6 +136,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelled => 'Cancelled';
 
   @override
+  String get onBoard => 'On board';
+
+  @override
+  String get firstClass => '1st class';
+
+  @override
+  String get secondClass => '2nd class';
+
+  @override
+  String get occupancyLow => 'Low occupancy expected';
+
+  @override
+  String get occupancyMedium => 'Medium occupancy expected';
+
+  @override
+  String get occupancyHigh => 'High occupancy expected';
+
+  @override
   String get live => 'Live';
 
   @override

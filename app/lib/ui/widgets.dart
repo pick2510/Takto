@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import 'adaptive.dart';
+import 'train_features.dart';
 import '../l10n/l10n.dart';
 
 /// Late departures in a signal red: the theme's error colour, derived from the blue seed, is too
@@ -219,6 +220,11 @@ class DepartureTile extends StatelessWidget {
               : null,
         ),
       );
+    }
+    final features = d.cancelled ? const <InlineSpan>[] : featureSpans(d);
+    if (features.isNotEmpty) {
+      if (sub.isNotEmpty) sub.add(const TextSpan(text: '   '));
+      sub.addAll(features);
     }
     if (d.cancelled) {
       if (sub.isNotEmpty) sub.add(const TextSpan(text: '  ·  '));

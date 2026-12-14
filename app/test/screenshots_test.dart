@@ -54,6 +54,9 @@ Departure dep(
   String? newQuay,
   bool cancelled = false,
   List<Situation> sits = const [],
+  List<String> features = const [],
+  Occupancy? first,
+  Occupancy? second,
 }) => Departure(
   line: line,
   mode: mode,
@@ -66,7 +69,25 @@ Departure dep(
   realtime: true,
   situations: sits,
   operator: '849', // VBZ, as OJP reports it
+  features: [for (final c in features) TrainFeature(c, featureTexts[c]!)],
+  occupancyFirst: first,
+  occupancySecond: second,
 );
+
+/// Texts as OJP sends them in English.
+const featureTexts = {
+  'A__WR': 'Restaurant',
+  'A__SN': 'Catering area / vending machines',
+  'A__FA': 'Family Coach with play area',
+  'A__FZ': 'Family zone without play area',
+  'A__RZ': 'Quiet zone in 1st class',
+  'A__BZ': 'Business zone in 1st class',
+  'A__NF': 'Low-floor access',
+  'A___R': 'Seat reservation possible',
+  'A__FS': 'Free Internet with the SBB FreeSurf app',
+  'A__VR': 'BIKES: Reservation compulsory',
+  'A__VB': 'BIKES: Limited capacity',
+};
 
 final stauffacherDeps = <Departure>[
   dep('8', TransportMode.tram, 'Zürich, Klusplatz', at(8, 1), quay: 'B'),
@@ -85,10 +106,39 @@ final stauffacherDeps = <Departure>[
 ]..sort((a, b) => a.effective.compareTo(b.effective)); // as the API delivers them
 
 final hbDeps = [
-  dep('S6', TransportMode.suburban, 'Uetikon', at(8, 3), quay: '41'),
-  dep('IC5', TransportMode.train, 'Rorschach', at(8, 4), delay: 3, quay: '14'),
-  dep('IC8', TransportMode.train, 'Brig', at(8, 6), quay: '18'),
-  dep('S11', TransportMode.suburban, 'Seuzach', at(8, 8), quay: '33'),
+  dep('S6', TransportMode.suburban, 'Uetikon', at(8, 3), quay: '41', features: ['A__NF'], first: .low, second: .low),
+  dep(
+    'IC5',
+    TransportMode.train,
+    'Rorschach',
+    at(8, 4),
+    delay: 3,
+    quay: '14',
+    features: ['A__WR', 'A__FS', 'A___R', 'A__BZ', 'A__FZ', 'A__RZ'],
+    first: .low,
+    second: .medium,
+  ),
+  dep(
+    'IC8',
+    TransportMode.train,
+    'Brig',
+    at(8, 6),
+    quay: '18',
+    features: ['A__FS', 'A__BZ', 'A__FA', 'A__RZ', 'A__NF', 'A___R', 'A__WR', 'A__VR'],
+    first: .low,
+    second: .high,
+  ),
+  dep('S11', TransportMode.suburban, 'Seuzach', at(8, 8), quay: '33', features: ['A__NF'], second: .medium),
+  dep(
+    'IR35',
+    TransportMode.train,
+    'Chur',
+    at(8, 9),
+    quay: '10',
+    features: ['A__FS', 'A___R', 'A__SN', 'A__NF', 'A__FZ', 'A__VB'],
+    first: .low,
+    second: .low,
+  ),
 ];
 
 final bellevueDeps = [
@@ -154,6 +204,27 @@ class FakeRepository implements TransitRepository {
 
   @override
   Future<TripDetails> trip(Departure d, {Stop? at}) async {
+    if (d.mode == TransportMode.train) {
+      const stops = [
+        ('Zürich HB', 0, '18'),
+        ('Bern', 56, '7'),
+        ('Thun', 76, '1'),
+        ('Spiez', 86, '2'),
+        ('Brig', 121, '3'),
+      ];
+      return TripDetails(
+        source: DataSource.live,
+        calls: [
+          for (final (i, (n, m, q)) in stops.indexed)
+            TripCall(
+              stop: Stop(ref: 't$i', name: n),
+              plannedDeparture: i == stops.length - 1 ? null : d.planned.add(Duration(minutes: m)),
+              plannedArrival: i == 0 ? null : d.planned.add(Duration(minutes: m - 2)),
+              quay: q,
+            ),
+        ],
+      );
+    }
     const names = [
       ('Zürich, Farbhof', 0),
       ('Zürich, Letzigrund', 3),
@@ -413,6 +484,33 @@ void main() {
       'ios_03_trip',
       TripScreen(departure: stauffacherDeps.firstWhere((d) => d.line == '2'), from: stauffacher),
       platform: ios,
+    ),
+  );
+  testWidgets(
+    'ios station: occupancy and train features',
+    (t) => shot(
+      t,
+      'ios_11_station',
+      DeparturesScreen(stop: hb, now: now),
+      platform: ios,
+    ),
+  );
+  testWidgets(
+    'ios train journey: on board',
+    (t) => shot(
+      t,
+      'ios_12_train_trip',
+      TripScreen(departure: hbDeps.firstWhere((d) => d.line == 'IC8'), from: hb, now: now),
+      platform: ios,
+    ),
+  );
+  testWidgets(
+    'station dark',
+    (t) => shot(
+      t,
+      '08_station_dark',
+      DeparturesScreen(stop: hb, now: now),
+      b: Brightness.dark,
     ),
   );
   testWidgets(

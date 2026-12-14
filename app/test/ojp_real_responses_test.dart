@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:takto/data/ojp_client.dart';
 import 'package:takto/data/repository.dart';
+import 'package:takto/ui/train_features.dart';
+import 'package:takto/ui/train_glyphs.dart';
 import 'package:takto/models.dart';
 import 'package:xml/xml.dart';
 
@@ -32,6 +34,25 @@ void main() {
     expect((s15.plannedQuay, s15.estimatedQuay), ('41/42', '42'));
     expect(s15.quayChanged, isFalse); // narrowed, not changed
     expect(r.situations.values.single.summary, contains('RE75'));
+  });
+
+  test('trains: features and expected occupancy per class', () {
+    final r = parseStopEvents(fixture('ojp_zurich_hb.xml'));
+    final ic8 = r.departures.firstWhere((d) => d.line == 'IC8');
+    expect(ic8.features.map((f) => f.code), ['A__FS', 'A__BZ', 'A__FA', 'A__RZ', 'A__NF', 'A___R', 'A__WR']);
+    expect(ic8.features.last.text, isNotEmpty);
+    expect((ic8.occupancyFirst, ic8.occupancySecond), (Occupancy.low, Occupancy.medium)); // "secondClass " padded
+    // The exit side at this stop is no feature of the train.
+    expect(r.departures.expand((d) => d.features).where((f) => f.code.contains('InfoCall')), isEmpty);
+    // The board shows what sets a train apart, one per group, in a fixed order.
+    expect(boardFeatures(ic8.features).map((f) => f.$1), [
+      TrainGlyph.restaurant,
+      TrainGlyph.playArea,
+      TrainGlyph.quietZone,
+      TrainGlyph.businessZone,
+    ]);
+    final s8 = r.departures.firstWhere((d) => d.line == 'S8');
+    expect(boardFeatures(s8.features), isEmpty); // low-floor only: on nearly every train
   });
 
   test('an alert on every departure is shown once for the stop', () {

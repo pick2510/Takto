@@ -330,7 +330,23 @@ Departure _parseService(XmlElement service, XmlElement call, Map<String, Situati
       _ => null,
     },
     startTime: startTime,
+    features: [
+      for (final a in service.all('Attribute'))
+        if ((a.txt('Code'), a.label('UserText')) case (final String code, final String text))
+          // Notes for one stop (exit side, "ojp…InfoCall…") are no feature of the vehicle.
+          if (!code.contains('InfoCall')) TrainFeature(code, text),
+    ],
+    occupancyFirst: _occupancy(call, 'firstClass'),
+    occupancySecond: _occupancy(call, 'secondClass'),
   );
+}
+
+/// Expected occupancy on leaving [call] in [fareClass]; OJP pads the class with spaces.
+Occupancy? _occupancy(XmlElement call, String fareClass) {
+  for (final o in call.all('ExpectedDepartureOccupancy')) {
+    if (o.txt('FareClass') == fareClass) return Occupancy.fromSiri(o.txt('OccupancyLevel') ?? '');
+  }
+  return null;
 }
 
 /// [withStart]: the answer includes previous calls, so each trip's planned start is known.

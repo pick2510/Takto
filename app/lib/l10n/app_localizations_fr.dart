@@ -137,6 +137,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancelled => 'Supprimé';
 
   @override
+  String get onBoard => 'À bord';
+
+  @override
+  String get firstClass => '1re classe';
+
+  @override
+  String get secondClass => '2e classe';
+
+  @override
+  String get occupancyLow => 'Faible affluence attendue';
+
+  @override
+  String get occupancyMedium => 'Affluence moyenne attendue';
+
+  @override
+  String get occupancyHigh => 'Forte affluence attendue';
+
+  @override
   String get live => 'Temps réel';
 
   @override
