@@ -167,7 +167,8 @@ class ScrollEdge extends StatelessWidget {
 
   final Widget child;
 
-  /// Also at the bottom: tab screens, whose content runs on under the glass tab bar.
+  /// Also at the bottom: above the glass tab bar on tab screens, above the home indicator on
+  /// pushed screens. Off for screens whose content never reaches the bottom edge.
   final bool bottom;
 
   @override
@@ -175,15 +176,19 @@ class ScrollEdge extends StatelessWidget {
     if (!isApple(context)) return child;
     // Inside the body, the padding includes the bars the content scrolls under.
     final pad = MediaQuery.paddingOf(context);
-    return lg.GlassScrollEdgeEffect(
-      style: lg.GlassScrollEdgeStyle.blur,
-      // Top: exactly the bar, so content at rest starts below it and stays sharp. Bottom: higher
-      // than the tab bar, whose glass would otherwise hide the whole fade; as on iOS, a long list
-      // dissolves before it reaches the bar.
-      topFadeHeight: pad.top,
-      fadeBottom: bottom,
-      bottomFadeHeight: pad.bottom + 40,
-      child: child,
+    // The whole body, also when the content is shorter (the journey's scroll view takes only the
+    // height of its stops): the edges belong at the screen's edges, not at the content's.
+    return SizedBox.expand(
+      child: lg.GlassScrollEdgeEffect(
+        style: lg.GlassScrollEdgeStyle.blur,
+        // Top: exactly the bar, so content at rest starts below it and stays sharp. Bottom: higher
+        // than the tab bar, whose glass would otherwise hide the whole fade; as on iOS, a long list
+        // dissolves before it reaches the bar.
+        topFadeHeight: pad.top,
+        fadeBottom: bottom,
+        bottomFadeHeight: pad.bottom + 40,
+        child: child,
+      ),
     );
   }
 }

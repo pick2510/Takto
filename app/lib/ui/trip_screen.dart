@@ -88,6 +88,7 @@ class _TripScreenState extends State<TripScreen> {
         ),
       ),
       body: ScrollEdge(
+        bottom: true,
         child: FutureBuilder<TripDetails>(
           future: _trip,
           builder: (context, snap) {

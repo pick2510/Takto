@@ -187,6 +187,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
             ],
           ),
           body: ScrollEdge(
+            bottom: true,
             child: Builder(
               builder: (context) => RefreshIndicator.adaptive(
                 // Below the bar, which the list scrolls under on iOS.
