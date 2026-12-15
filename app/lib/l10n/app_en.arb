@@ -119,6 +119,8 @@
   },
   "builtInKey": "Built-in key",
   "liveViaServer": "Not needed: live data comes from Takto's server",
+  "liveFromServer": "Live data comes from Takto's server",
+  "@liveFromServer": {"description": "Web version, settings: where its live data come from"},
   "sectionDisplay": "Display",
   "showMinutesSetting": "Show minutes until departure",
   "otherwiseClock": "Otherwise show clock times",

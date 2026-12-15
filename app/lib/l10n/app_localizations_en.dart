@@ -43,7 +43,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reorder => 'Reorder';
 
   @override
-  String get noFavorites => 'No favorite stops yet.\nOpen a stop and tap the star to add it here.';
+  String get noFavorites =>
+      'No favorite stops yet.\nOpen a stop and tap the star to add it here.';
 
   @override
   String get noTimetable => 'No timetable';
@@ -56,13 +57,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'The timetable could not be reached. Check your connection and reload the page.';
 
   @override
-  String get downloadSwissTimetable => 'Download the Swiss timetable (about 30 MB) in Settings.';
+  String get downloadSwissTimetable =>
+      'Download the Swiss timetable (about 30 MB) in Settings.';
 
   @override
   String get locationOff => 'Location services are turned off.';
 
   @override
-  String get locationDenied => 'Takto may not use your location. Allow it in the system settings.';
+  String get locationDenied =>
+      'Takto may not use your location. Allow it in the system settings.';
 
   @override
   String get list => 'List';
@@ -82,7 +85,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noStopsHint => 'Download the timetable or set an API key in Settings.';
+  String get noStopsHint =>
+      'Download the timetable or set an API key in Settings.';
 
   @override
   String widerRadius(String near, String far) {
@@ -163,7 +167,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noData => 'No data.';
 
   @override
-  String get downloadOfflineInSettings => 'Download the offline timetable in Settings.';
+  String get downloadOfflineInSettings =>
+      'Download the offline timetable in Settings.';
 
   @override
   String get tripUnavailable => 'The stops of this journey are not available.';
@@ -178,7 +183,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlyInApp => 'Only in the app';
 
   @override
-  String get webRealtimeHint => 'The web version shows the timetable. Delays and disruptions need the app.';
+  String get webRealtimeHint =>
+      'The web version shows the timetable. Delays and disruptions need the app.';
 
   @override
   String get apiKeySetting => 'opentransportdata.swiss API key';
@@ -195,7 +201,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get builtInKey => 'Built-in key';
 
   @override
-  String get liveViaServer => 'Not needed: live data comes from Takto\'s server';
+  String get liveViaServer =>
+      'Not needed: live data comes from Takto\'s server';
+
+  @override
+  String get liveFromServer => 'Live data comes from Takto\'s server';
 
   @override
   String get sectionDisplay => 'Display';
@@ -217,7 +227,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get apiKey => 'API key';
 
   @override
-  String get apiKeyHelp => 'Create a free key for “OJP 2.0” at api-manager.opentransportdata.swiss and paste it here.';
+  String get apiKeyHelp =>
+      'Create a free key for “OJP 2.0” at api-manager.opentransportdata.swiss and paste it here.';
 
   @override
   String get openApiManager => 'Open the API manager';
@@ -256,7 +267,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not downloaded: read from the server as needed. Download it to use Takto without a connection.';
 
   @override
-  String get packNotInstalled => 'Not installed. Without it, departures need a connection.';
+  String get packNotInstalled =>
+      'Not installed. Without it, departures need a connection.';
 
   @override
   String get download => 'Download';
@@ -276,7 +288,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteTimetableQ => 'Delete the offline timetable?';
 
   @override
-  String get deleteTimetableBody => 'Departures will then only be shown with a connection.';
+  String get deleteTimetableBody =>
+      'Departures will then only be shown with a connection.';
 
   @override
   String get checkForUpdate => 'Check for update';
@@ -291,7 +304,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errNoApiKey => 'No API key set: showing the timetable';
 
   @override
-  String get errNoConnectionNoPack => 'No connection, and the timetable is not downloaded';
+  String get errNoConnectionNoPack =>
+      'No connection, and the timetable is not downloaded';
 
   @override
   String get errTimeout => 'The server did not answer in time';

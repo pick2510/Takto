@@ -45,8 +45,8 @@ class SettingsStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The API key for live data. The web version is timetable-only: it has no
-  /// key and could not call the API from a browser anyway.
+  /// The API key for live data. The web version has none: a browser cannot keep one secret, so
+  /// it gets live data only through the proxy.
   String get ojpToken {
     if (kIsWeb) return '';
     final t = _prefs.getString('ojpToken') ?? '';
@@ -66,7 +66,7 @@ class SettingsStore extends ChangeNotifier {
   /// Where live data comes from, or null for the timetable only. A key entered in the settings
   /// goes straight to OJP; otherwise the proxy, which needs no key; the built-in key last.
   ({String token, String? endpoint})? get liveSource {
-    if (kIsWeb) return null;
+    if (kIsWeb) return proxy.isNotEmpty ? (token: '', endpoint: proxy) : null;
     if (hasOwnToken) return (token: ojpToken, endpoint: null);
     if (proxy.isNotEmpty) return (token: '', endpoint: proxy);
     if (_buildToken.isNotEmpty) return (token: _buildToken, endpoint: null);

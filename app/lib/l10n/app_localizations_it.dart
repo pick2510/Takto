@@ -28,7 +28,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get clear => 'Cancella';
 
   @override
-  String get searchIntro => 'Digita il nome di una fermata, di una stazione o di un luogo.';
+  String get searchIntro =>
+      'Digita il nome di una fermata, di una stazione o di un luogo.';
 
   @override
   String get recent => 'Recenti';
@@ -53,16 +54,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get useOffline => 'Usa Takto senza connessione';
 
   @override
-  String get webTimetableUnreachable => 'L’orario non è raggiungibile. Controlla la connessione e ricarica la pagina.';
+  String get webTimetableUnreachable =>
+      'L’orario non è raggiungibile. Controlla la connessione e ricarica la pagina.';
 
   @override
-  String get downloadSwissTimetable => 'Scarica l’orario svizzero (circa 30 MB) nelle impostazioni.';
+  String get downloadSwissTimetable =>
+      'Scarica l’orario svizzero (circa 30 MB) nelle impostazioni.';
 
   @override
   String get locationOff => 'I servizi di localizzazione sono disattivati.';
 
   @override
-  String get locationDenied => 'Takto non può usare la tua posizione. Consentilo nelle impostazioni di sistema.';
+  String get locationDenied =>
+      'Takto non può usare la tua posizione. Consentilo nelle impostazioni di sistema.';
 
   @override
   String get list => 'Elenco';
@@ -82,7 +86,8 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get noStopsHint => 'Scarica l’orario o inserisci una chiave API nelle impostazioni.';
+  String get noStopsHint =>
+      'Scarica l’orario o inserisci una chiave API nelle impostazioni.';
 
   @override
   String widerRadius(String near, String far) {
@@ -163,10 +168,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noData => 'Nessun dato.';
 
   @override
-  String get downloadOfflineInSettings => 'Scarica l’orario offline nelle impostazioni.';
+  String get downloadOfflineInSettings =>
+      'Scarica l’orario offline nelle impostazioni.';
 
   @override
-  String get tripUnavailable => 'Le fermate di questa corsa non sono disponibili.';
+  String get tripUnavailable =>
+      'Le fermate di questa corsa non sono disponibili.';
 
   @override
   String get sectionOffline => 'Orario offline';
@@ -178,7 +185,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get onlyInApp => 'Solo nell’app';
 
   @override
-  String get webRealtimeHint => 'La versione web mostra l’orario. Ritardi e perturbazioni richiedono l’app.';
+  String get webRealtimeHint =>
+      'La versione web mostra l’orario. Ritardi e perturbazioni richiedono l’app.';
 
   @override
   String get apiKeySetting => 'Chiave API opentransportdata.swiss';
@@ -195,7 +203,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get builtInKey => 'Chiave integrata';
 
   @override
-  String get liveViaServer => 'Non necessaria: i dati in tempo reale arrivano dal server Takto';
+  String get liveViaServer =>
+      'Non necessaria: i dati in tempo reale arrivano dal server Takto';
+
+  @override
+  String get liveFromServer =>
+      'I dati in tempo reale arrivano dal server Takto';
 
   @override
   String get sectionDisplay => 'Visualizzazione';
@@ -257,7 +270,8 @@ class AppLocalizationsIt extends AppLocalizations {
       'Non scaricato: letto dal server quando serve. Scaricalo per usare Takto senza connessione.';
 
   @override
-  String get packNotInstalled => 'Non installato. Senza, le partenze richiedono una connessione.';
+  String get packNotInstalled =>
+      'Non installato. Senza, le partenze richiedono una connessione.';
 
   @override
   String get download => 'Scarica';
@@ -277,13 +291,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteTimetableQ => 'Eliminare l’orario offline?';
 
   @override
-  String get deleteTimetableBody => 'Le partenze saranno poi mostrate solo con una connessione.';
+  String get deleteTimetableBody =>
+      'Le partenze saranno poi mostrate solo con una connessione.';
 
   @override
   String get checkForUpdate => 'Cerca aggiornamenti';
 
   @override
-  String get errApiKeyRejected => 'Chiave API rifiutata, controllala nelle impostazioni';
+  String get errApiKeyRejected =>
+      'Chiave API rifiutata, controllala nelle impostazioni';
 
   @override
   String get errWebTimetableOnly => 'Versione web: solo orario';
@@ -292,7 +308,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get errNoApiKey => 'Nessuna chiave API: viene mostrato l’orario';
 
   @override
-  String get errNoConnectionNoPack => 'Nessuna connessione e l’orario non è scaricato';
+  String get errNoConnectionNoPack =>
+      'Nessuna connessione e l’orario non è scaricato';
 
   @override
   String get errTimeout => 'Il server non ha risposto in tempo';
@@ -357,7 +374,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get glassFrosted => 'Smerigliato';
 
   @override
-  String get glassHint => 'Quanto sono trasparenti barra delle schede e pulsanti';
+  String get glassHint =>
+      'Quanto sono trasparenti barra delle schede e pulsanti';
 
   @override
   String get pickTime => 'Data e ora';
@@ -418,7 +436,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get featureWifi => 'Hotspot WiFi disponibile';
 
   @override
-  String get featureFreeSurf => 'Connessione Internet gratuita con l\'app FreeSurf FFS';
+  String get featureFreeSurf =>
+      'Connessione Internet gratuita con l\'app FreeSurf FFS';
 
   @override
   String get featureBikeReservation => 'BICICLETTE: prenotazione obbligatoria';

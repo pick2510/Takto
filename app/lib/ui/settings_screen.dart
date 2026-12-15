@@ -36,7 +36,17 @@ class SettingsScreen extends StatelessWidget {
                 SettingsSection(
                   title: t.sectionRealtime,
                   children: [
-                    if (kIsWeb)
+                    if (kIsWeb && s.liveSource != null)
+                      ListTile(
+                        leading: settingsIcon(
+                          context,
+                          Icons.cloud_outlined,
+                          CupertinoIcons.cloud_fill,
+                          CupertinoColors.systemBlue,
+                        ),
+                        title: Text(t.liveFromServer),
+                      )
+                    else if (kIsWeb)
                       ListTile(
                         leading: settingsIcon(
                           context,

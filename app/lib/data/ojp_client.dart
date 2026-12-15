@@ -7,6 +7,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
@@ -153,7 +154,8 @@ $body
               // Through the proxy, which adds the key itself, there is none.
               if (token.isNotEmpty) 'Authorization': 'Bearer $token',
               'Content-Type': 'application/xml; charset=utf-8',
-              'User-Agent': 'Takto/1.0',
+              // Browsers set their own; asking for it would fail the proxy's CORS check in some.
+              if (!kIsWeb) 'User-Agent': 'Takto/1.0',
             },
             body: xml,
           )

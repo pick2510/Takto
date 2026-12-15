@@ -38,9 +38,13 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # Live data through the proxy (proxy/), which holds the key: the browser gets none.
       - name: Build web
+        env:
+          OJP_PROXY: ${{ vars.OJP_PROXY }}
         run: |
-          flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+          flutter build web --release --base-href "/${{ github.event.repository.name }}/" \
+            --dart-define=OJP_PROXY="$OJP_PROXY"
       - name: Add the latest timetable
         env:
           GH_TOKEN: ${{ github.token }}
