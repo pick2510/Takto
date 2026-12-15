@@ -26,11 +26,15 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
   }
 
+  /// A button by its tooltip. find.byTooltip looks for Flutter's own Tooltip class; the app's
+  /// buttons (also the glass ones on iOS) use the one from material_ui.
+  Finder byTooltip(String message) => find.byWidgetPredicate((w) => w is Tooltip && w.message == message);
+
   /// Waits for page transitions (slower on iOS), then taps the back button of
   /// the route on top.
   Future<void> back(WidgetTester t) async {
     await t.pump(const Duration(seconds: 1));
-    await t.tap(find.byTooltip('Back').hitTestable().first);
+    await t.tap(byTooltip('Back').hitTestable().first);
     await t.pump(const Duration(seconds: 1));
   }
 
@@ -76,7 +80,7 @@ void main() {
     await back(t);
 
     // Make it a favourite, then back to the start.
-    final star = find.byIcon(Icons.star_outline);
+    final star = byTooltip('Add to favorites');
     if (star.evaluate().isNotEmpty) await t.tap(star.first);
     await back(t);
     await t.tap(find.text('Favorites'));
