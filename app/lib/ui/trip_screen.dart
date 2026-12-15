@@ -110,7 +110,9 @@ class _TripScreenState extends State<TripScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SourceBanner(source: trip.source),
+                  // Loaded online is not yet live: without a forecast for this run, the dot would mislead.
+                  if (trip.source != DataSource.live || trip.calls.any((c) => c.estimated != null || c.cancelled))
+                    SourceBanner(source: trip.source),
                   for (final s in trip.situations) SituationCard(situation: s),
                   for (final (i, c) in trip.calls.indexed)
                     _PearlRow(

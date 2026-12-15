@@ -452,6 +452,20 @@ void main() {
     (t) =>
         shot(t, '03_trip', TripScreen(departure: stauffacherDeps.firstWhere((d) => d.line == '2'), from: stauffacher)),
   );
+  testWidgets('the live dot only on a journey with a forecast', (t) async {
+    Future<Finder> open(Departure d) async {
+      await t.runAsync(() async {
+        await t.pumpWidget(await app(TripScreen(key: ValueKey(d.line), departure: d, from: stauffacher)));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await t.pumpAndSettle();
+      return find.text('Live');
+    }
+
+    // The tram has live times; the sample train is loaded online but has none.
+    expect(await open(stauffacherDeps.firstWhere((d) => d.line == '2')), findsOneWidget);
+    expect(await open(hbDeps.firstWhere((d) => d.line == 'IC8')), findsNothing);
+  });
   testWidgets('nearby', (t) => shot(t, '04_nearby', withNav(const NearbyScreen(), 1)));
   testWidgets('search', (t) => shot(t, '05_search', withNav(const SearchScreen(initialQuery: 'zürich st'), 2)));
   testWidgets('settings', (t) => shot(t, '06_settings', const HomeShell(initialTab: 3)));
