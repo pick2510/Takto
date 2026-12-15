@@ -59,6 +59,9 @@ With `ORIGIN_URL` set, every request (boards, journeys, stop search) goes first 
 header. OJP only stands in when the server refuses, fails or takes longer than 2.5 s. The header
 `X-Takto-Source` says which one answered.
 
+`GET /formation?journey=…&day=…` (train formations) goes only to the own server, since OJP has none;
+answers are kept for 2 minutes.
+
 ## Tests
 
 ```sh

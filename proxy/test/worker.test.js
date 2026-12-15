@@ -173,7 +173,7 @@ function withOrigin(origin) {
   const ojp = p.deps.fetch;
   p.origin = [];
   p.deps.fetch = async (url, init) => {
-    if (url !== ORIGIN) return ojp(url, init);
+    if (!url.startsWith(ORIGIN)) return ojp(url, init);
     p.origin.push(init);
     if (origin === 'down') throw new TypeError('connection refused');
     if (origin === 'slow') {
@@ -228,4 +228,20 @@ test('without an own server, everything goes to OJP as before', async () => {
   await handle(post(stopEvent('ch:1:sloid:3000')), env, p.deps);
   assert.equal(p.origin.length, 0);
   assert.equal(p.calls.length, 1);
+});
+
+test('formations come from the own server and are kept briefly', async () => {
+  const p = withOrigin('ok');
+  const get = (q) => new Request(`https://proxy.example/formation?${q}`);
+  const q = 'journey=ch%3A1%3Asjyid%3A100001%3A712-001&day=2026-12-15';
+  let res = await handle(get(q), originEnv, p.deps);
+  assert.equal(res.status, 200);
+  assert.equal(p.origin.length, 1);
+  assert.equal(p.origin[0].headers['X-Takto-Secret'], 'between-us');
+  res = await handle(get(q), originEnv, p.deps);
+  assert.equal(res.headers.get('X-Takto-Cache'), 'HIT');
+  assert.equal(p.origin.length, 1);
+  assert.equal((await handle(get('journey=x&day=tomorrow'), originEnv, p.deps)).status, 400);
+  assert.equal((await handle(get(q), env, p.deps)).status, 404); // no own server: no formations
+  assert.equal(p.calls.length, 0); // never OJP
 });

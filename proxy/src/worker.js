@@ -37,7 +37,7 @@ const MAX_RESULTS = 200;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Max-Age': '86400',
 };
@@ -110,6 +110,9 @@ export function resetForTests() {
 export async function handle(request, env, deps) {
   const { fetch: fetchUpstream, cache, now, waitUntil } = deps;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (request.method === 'GET' && new URL(request.url).pathname === '/formation') {
+    return formation(request, env, deps);
+  }
   if (request.method !== 'POST') return reply('POST an OJP 2.0 request', 405, { Allow: 'POST, OPTIONS' });
   if (!env.OJP_TOKEN) return reply('OJP_TOKEN is not set on the worker', 500);
 
@@ -227,6 +230,42 @@ async function askOrigin(fetchUpstream, env, body) {
     return null;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** Seconds a train's formation is kept here; the server keeps its own answers longer. */
+export const FORMATION_TTL = 120;
+
+/**
+ * GET /formation?journey=…&day=YYYY-MM-DD: a train's coaches, from the own server only (OJP has
+ * none). Kept briefly, so that a train many look at is asked for once.
+ */
+async function formation(request, env, deps) {
+  const json = (body, status, extra = {}) =>
+    new Response(body, { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS, ...extra } });
+  if (!env.ORIGIN_URL) return json('{"error":"no formations"}', 404);
+  const q = new URL(request.url).searchParams;
+  const journey = q.get('journey') ?? '';
+  const day = q.get('day') ?? '';
+  if (!journey || journey.length > 200 || !/^\d{4}-\d\d-\d\d$/.test(day)) {
+    return json('{"error":"journey and day (YYYY-MM-DD) are needed"}', 400);
+  }
+  const key = `formation|${journey}|${day}`;
+  const t = deps.now();
+  const kept = memory.get(key);
+  if (kept && (t - kept.storedAt) / 1000 < FORMATION_TTL) return json(kept.body, 200, { 'X-Takto-Cache': 'HIT' });
+  const url = new URL('formation', env.ORIGIN_URL);
+  url.search = new URLSearchParams({ journey, day }).toString();
+  try {
+    const res = await deps.fetch(url.toString(), {
+      headers: { 'X-Takto-Secret': env.ORIGIN_SECRET ?? '', 'User-Agent': 'Takto-proxy/1.0' },
+    });
+    const body = await res.text();
+    if (!res.ok) return json('{"error":"no formation"}', 502);
+    remember(key, { body, storedAt: t });
+    return json(body, 200, { 'X-Takto-Cache': 'MISS' });
+  } catch {
+    return json('{"error":"no formation"}', 502);
   }
 }
 
