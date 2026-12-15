@@ -96,7 +96,7 @@ class SettingsScreen extends StatelessWidget {
                       onChanged: (v) => s.relativeTime = v,
                     ),
                     // Only the iPhone has the glass.
-                    if (apple) GlassLookTile(value: s.glassLook, onChanged: (v) => s.glassLook = v),
+                    if (apple && glassDrawn) GlassLookTile(value: s.glassLook, onChanged: (v) => s.glassLook = v),
                   ],
                 ),
                 SettingsSection(

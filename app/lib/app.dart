@@ -185,7 +185,7 @@ class _HomeShellState extends State<HomeShell> {
         ],
       ),
       // iOS: the glass tab bar floats over the content, which scrolls on beneath it.
-      extendBody: isApple(context),
+      extendBody: isApple(context) && glassDrawn,
       bottomNavigationBar: isApple(context)
           ? GlassTabBar(
               current: _tab,

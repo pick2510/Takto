@@ -6,6 +6,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTabBar;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 import 'package:material_ui/material_ui.dart';
 
@@ -84,6 +85,19 @@ class GlassTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (!glassDrawn) {
+      // An opaque Cupertino bar: a translucent one would blur what is under it on every frame too.
+      return CupertinoTabBar(
+        currentIndex: current,
+        onTap: onTap,
+        activeColor: cs.primary,
+        backgroundColor: cs.surfaceContainer,
+        items: [
+          for (final t in tabs)
+            BottomNavigationBarItem(icon: Icon(t.icon), activeIcon: Icon(t.activeIcon), label: t.label),
+        ],
+      );
+    }
     // As the iPhone's own tab bar: 10 pt labels that don't grow with the system
     // text size, so long ones ("Einstellungen", "Paramètres") stay inside their tab.
     return MediaQuery.withClampedTextScaling(
@@ -138,12 +152,29 @@ class GlassCircleButton extends StatelessWidget {
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
     excludeFromSemantics: true,
-    child: lg.GlassIconButton(
-      icon: Icon(icon, size: 22, color: Theme.of(context).colorScheme.onSurface),
-      onPressed: onPressed,
-      buttonSize: lg.GlassButtonSize.large,
-      semanticLabel: tooltip,
-    ),
+    child: !glassDrawn
+        ? SizedBox.square(
+            dimension: 44,
+            child: Material(
+              color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onPressed,
+                child: Semantics(
+                  button: true,
+                  label: tooltip,
+                  child: Icon(icon, size: 22, color: Theme.of(context).colorScheme.onSurface),
+                ),
+              ),
+            ),
+          )
+        : lg.GlassIconButton(
+            icon: Icon(icon, size: 22, color: Theme.of(context).colorScheme.onSurface),
+            onPressed: onPressed,
+            buttonSize: lg.GlassButtonSize.large,
+            semanticLabel: tooltip,
+          ),
   );
 }
 
@@ -196,6 +227,11 @@ class ScrollEdge extends StatelessWidget {
     );
   }
 }
+
+/// Whether the Liquid Glass is drawn. Browsers draw its shaders without the GPU path the apps
+/// have: on an iPad, scrolling a board with the glass bars ran at 3 frames a second instead of 44
+/// (headless Chrome as an iPad). The web keeps the iOS layout and icons with plain bars instead.
+const glassDrawn = !kIsWeb;
 
 /// For Scaffold.extendBodyBehindAppBar: on Apple platforms content scrolls on under the
 /// transparent top bar (see [ScrollEdge]); Android keeps its solid Material bar, and the web,
