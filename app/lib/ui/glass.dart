@@ -4,6 +4,8 @@
 // glass library stays replaceable.
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
 import 'package:material_ui/material_ui.dart';
 
@@ -173,7 +175,9 @@ class ScrollEdge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!isApple(context)) return child;
+    // Browsers draw the progressive-blur shader as frosted bands over content at rest (Safari on
+    // iPhone): the web keeps plain edges, with the content below the top bar (extendBehindBar).
+    if (!isApple(context) || kIsWeb) return child;
     // Inside the body, the padding includes the bars the content scrolls under.
     final pad = MediaQuery.paddingOf(context);
     // The whole body, also when the content is shorter (the journey's scroll view takes only the
@@ -194,8 +198,9 @@ class ScrollEdge extends StatelessWidget {
 }
 
 /// For Scaffold.extendBodyBehindAppBar: on Apple platforms content scrolls on under the
-/// transparent top bar (see [ScrollEdge]); Android keeps its solid Material bar.
-bool extendBehindBar(BuildContext context) => isApple(context);
+/// transparent top bar (see [ScrollEdge]); Android keeps its solid Material bar, and the web,
+/// which has no scroll edge, starts the content below the bar.
+bool extendBehindBar(BuildContext context) => isApple(context) && !kIsWeb;
 
 /// Width for the AppBar's leading slot that fits [glassBackButton].
 double? glassLeadingWidth(BuildContext context) => isApple(context) ? 64 : null;
