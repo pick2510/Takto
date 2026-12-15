@@ -4,3 +4,9 @@ main = "src/worker.js"
 compatibility_date = "2026-12-01"
 
 # The OJP key is a secret, never in this file: `npx wrangler secret put OJP_TOKEN`.
+
+# The own server (server/, behind a Cloudflare Tunnel), asked first; OJP is the fallback.
+# Its secret: `npx wrangler secret put ORIGIN_SECRET` (the server's TAKTO_SECRET).
+# Remove ORIGIN_URL to use OJP only.
+[vars]
+ORIGIN_URL = "https://takto-origin.strebel.io/"
