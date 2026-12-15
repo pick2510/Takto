@@ -132,7 +132,7 @@
   "coachRestaurant": "carrozza ristorante",
   "coachSleeper": "vagone letto",
   "coachCouchette": "carrozza cuccette",
-  "coachBaggage": "bagagliaio",
+  "coachNoSeats": "senza posti a sedere",
   "coachLocomotive": "locomotiva",
   "offerWheelchair": "posti per sedie a rotelle",
   "offerStroller": "spazio per passeggini",
@@ -140,5 +140,6 @@
   "offerBusiness": "zona business",
   "offerBicycle": "biciclette",
   "offerBicycleReservation": "biciclette, prenotazione obbligatoria",
-  "offerLowFloor": "accesso a pianale ribassato"
+  "offerLowFloor": "accesso a pianale ribassato",
+  "allCoaches": "Tutte le carrozze"
 }

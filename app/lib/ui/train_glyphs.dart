@@ -3,7 +3,7 @@
 import 'dart:ui';
 
 /// Icons for train features and occupancy, drawn on a 24-unit grid.
-enum TrainGlyph { restaurant, bistro, vending, playArea, familyZone, quietZone, businessZone, stepFree, steps, reservation, secondClassOnly, wifi, bike, bikeReservation, bikeLimited, noBike, plane, wheelchairSpace, stroller, sleeper, couchette, baggage, closed, locomotive, occupancyLow, occupancyMedium, occupancyHigh }
+enum TrainGlyph { restaurant, bistro, vending, playArea, familyZone, quietZone, businessZone, stepFree, steps, reservation, secondClassOnly, wifi, bike, bikeReservation, bikeLimited, noBike, plane, wheelchairSpace, stroller, sleeper, couchette, closed, locomotive, occupancyLow, occupancyMedium, occupancyHigh }
 
 /// Draws on a 24 × 24 canvas.
 abstract interface class GlyphInk {
@@ -99,9 +99,6 @@ void paintGlyph(TrainGlyph glyph, GlyphInk ink) {
       ink.stroke(Path()..moveTo(3.5, 3)..lineTo(3.5, 21)..moveTo(20.5, 3)..lineTo(20.5, 21)..moveTo(3.5, 10)..lineTo(20.5, 10)..moveTo(3.5, 17.5)..lineTo(20.5, 17.5), 1.8);
       ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(6.6, 7.7), radius: 1.5)), 1);
       ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(6.6, 15.2), radius: 1.5)), 1);
-    case TrainGlyph.baggage:
-      ink.stroke(Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(3.5, 7, 17, 12.5), const Radius.circular(2))), 1.8);
-      ink.stroke(Path()..moveTo(9, 7)..lineTo(9, 4.8)..arcToPoint(const Offset(10, 3.8), radius: const Radius.elliptical(1, 1), rotation: 0, largeArc: false, clockwise: true)..lineTo(14, 3.8)..arcToPoint(const Offset(15, 4.8), radius: const Radius.elliptical(1, 1), rotation: 0, largeArc: false, clockwise: true)..lineTo(15, 7)..moveTo(8, 7)..lineTo(8, 19.5)..moveTo(16, 7)..lineTo(16, 19.5), 1.8);
     case TrainGlyph.closed:
       ink.stroke(Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(5, 10.5, 14, 10), const Radius.circular(2))), 1.8);
       ink.stroke(Path()..moveTo(8, 10.5)..lineTo(8, 7.5)..arcToPoint(const Offset(16, 7.5), radius: const Radius.elliptical(4, 4), rotation: 0, largeArc: false, clockwise: true)..lineTo(16, 10.5), 1.8);

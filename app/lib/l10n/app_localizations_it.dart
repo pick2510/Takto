@@ -482,7 +482,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get coachCouchette => 'carrozza cuccette';
 
   @override
-  String get coachBaggage => 'bagagliaio';
+  String get coachNoSeats => 'senza posti a sedere';
 
   @override
   String get coachLocomotive => 'locomotiva';
@@ -507,4 +507,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get offerLowFloor => 'accesso a pianale ribassato';
+
+  @override
+  String get allCoaches => 'Tutte le carrozze';
 }

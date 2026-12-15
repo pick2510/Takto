@@ -897,8 +897,8 @@ abstract class AppLocalizations {
   /// Train formation (coach strip on a train's journey)
   ///
   /// In en, this message translates to:
-  /// **'baggage'**
-  String get coachBaggage;
+  /// **'no seats'**
+  String get coachNoSeats;
 
   /// Train formation (coach strip on a train's journey)
   ///
@@ -947,6 +947,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'low-floor access'**
   String get offerLowFloor;
+
+  /// Train formation: before what every coach offers, shown once instead of under each coach
+  ///
+  /// In en, this message translates to:
+  /// **'All coaches'**
+  String get allCoaches;
 }
 
 class _AppLocalizationsDelegate

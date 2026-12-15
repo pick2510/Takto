@@ -395,8 +395,8 @@
   "@coachCouchette": {
     "description": "Train formation (coach strip on a train's journey)"
   },
-  "coachBaggage": "baggage",
-  "@coachBaggage": {
+  "coachNoSeats": "no seats",
+  "@coachNoSeats": {
     "description": "Train formation (coach strip on a train's journey)"
   },
   "coachLocomotive": "locomotive",
@@ -430,5 +430,9 @@
   "offerLowFloor": "low-floor access",
   "@offerLowFloor": {
     "description": "Train formation (coach strip on a train's journey)"
+  },
+  "allCoaches": "All coaches",
+  "@allCoaches": {
+    "description": "Train formation: before what every coach offers, shown once instead of under each coach"
   }
 }

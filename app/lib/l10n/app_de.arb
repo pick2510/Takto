@@ -132,7 +132,7 @@
   "coachRestaurant": "Restaurant",
   "coachSleeper": "Schlafwagen",
   "coachCouchette": "Liegewagen",
-  "coachBaggage": "Gepäckwagen",
+  "coachNoSeats": "ohne Sitzplätze",
   "coachLocomotive": "Lokomotive",
   "offerWheelchair": "Rollstuhlplätze",
   "offerStroller": "Platz für Kinderwagen",
@@ -140,5 +140,6 @@
   "offerBusiness": "Businesszone",
   "offerBicycle": "Velos",
   "offerBicycleReservation": "Velos, Reservation obligatorisch",
-  "offerLowFloor": "Niederflureinstieg"
+  "offerLowFloor": "Niederflureinstieg",
+  "allCoaches": "Alle Wagen"
 }

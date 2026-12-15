@@ -132,7 +132,7 @@
   "coachRestaurant": "voiture-restaurant",
   "coachSleeper": "voiture-lits",
   "coachCouchette": "voiture-couchettes",
-  "coachBaggage": "fourgon",
+  "coachNoSeats": "sans places assises",
   "coachLocomotive": "locomotive",
   "offerWheelchair": "places pour fauteuils roulants",
   "offerStroller": "place pour poussettes",
@@ -140,5 +140,6 @@
   "offerBusiness": "zone business",
   "offerBicycle": "vélos",
   "offerBicycleReservation": "vélos, réservation obligatoire",
-  "offerLowFloor": "accès à plancher surbaissé"
+  "offerLowFloor": "accès à plancher surbaissé",
+  "allCoaches": "Toutes les voitures"
 }
