@@ -20,6 +20,7 @@ Start with `README.md` for the architecture.
 | `app/test/` | Unit tests, OJP fixtures, golden screenshots (`screenshots_test.dart`) |
 | `pipeline/` | Python, stdlib only: GTFS → `switzerland.sqlite.gz` + `manifest.json` |
 | `proxy/` | Cloudflare Worker between app and OJP: holds the key, caches answers for all users (`npm test`) |
+| `server/` | Prototype of an own live server (GTFS + GTFS-RT + GTFS-SA → OJP answers), behind the worker (`python3 -m unittest server/test_server.py`) |
 | `.github/workflows/` | `timetable.yml` (pack), `testflight.yml`, `ios.yml`, `web.yml` (GitHub Pages) |
 
 ## Commands

@@ -52,6 +52,13 @@ The worker first looks in its own memory (per instance), then in the Cloudflare 
 alone still does most of the work). Equal requests arriving at the same time share one call to OJP.
 Requests count as equal regardless of their timestamps, message ids and the seconds of the departure time.
 
+## Own server (optional)
+
+With `ORIGIN_URL` set, every request (boards, journeys, stop search) goes first to Takto's own server
+(`server/`, GTFS-RT behind a Cloudflare Tunnel), with the secret `ORIGIN_SECRET` in the `X-Takto-Secret`
+header. OJP only stands in when the server refuses, fails or takes longer than 2.5 s. The header
+`X-Takto-Source` says which one answered.
+
 ## Tests
 
 ```sh

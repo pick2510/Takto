@@ -165,3 +165,67 @@ test('normalize: only timestamps, ids and the seconds of the departure time', ()
   assert.match(a, /<DepArrTime>2026-12-14T10:33:00Z<\/DepArrTime>/);
   assert.equal(requestType(a), 'OJPStopEventRequest');
 });
+
+/** OJP plus Takto's own server at ORIGIN, which answers [origin] ('ok', a status, 'slow' or 'down'). */
+const ORIGIN = 'https://takto-origin.example/';
+function withOrigin(origin) {
+  const p = platform();
+  const ojp = p.deps.fetch;
+  p.origin = [];
+  p.deps.fetch = async (url, init) => {
+    if (url !== ORIGIN) return ojp(url, init);
+    p.origin.push(init);
+    if (origin === 'down') throw new TypeError('connection refused');
+    if (origin === 'slow') {
+      await new Promise((resolve, reject) => {
+        const t = setTimeout(resolve, 500);
+        init.signal.addEventListener('abort', () => (clearTimeout(t), reject(new Error('aborted'))));
+      });
+    }
+    const status = typeof origin === 'number' ? origin : 200;
+    return new Response(status === 200 ? '<own/>' : 'no', { status });
+  };
+  return p;
+}
+const originEnv = { ...env, ORIGIN_URL: ORIGIN, ORIGIN_SECRET: 'between-us', ORIGIN_TIMEOUT_MS: '50' };
+
+test('with an own server, boards come from it, with the shared secret and without the OJP key', async () => {
+  const p = withOrigin('ok');
+  const res = await handle(post(stopEvent('ch:1:sloid:3000')), originEnv, p.deps);
+  assert.equal(await res.text(), '<own/>');
+  assert.equal(res.headers.get('X-Takto-Source'), 'origin');
+  assert.equal(p.calls.length, 0);
+  assert.equal(p.origin[0].headers['X-Takto-Secret'], 'between-us');
+  assert.equal(p.origin[0].headers.Authorization, undefined);
+  // and it is cached like OJP's answers
+  const again = await handle(post(stopEvent('ch:1:sloid:3000')), originEnv, p.deps);
+  assert.equal(again.headers.get('X-Takto-Cache'), 'HIT');
+  assert.equal(p.origin.length, 1);
+});
+
+for (const [what, origin] of [['refuses', 404], ['has no live data', 503], ['is too slow', 'slow'], ['is down', 'down']]) {
+  test(`when the own server ${what}, OJP answers`, async () => {
+    const p = withOrigin(origin);
+    const res = await handle(post(stopEvent('ch:1:sloid:3000')), originEnv, p.deps);
+    assert.equal(await res.text(), '<answer n="1"/>');
+    assert.equal(res.headers.get('X-Takto-Source'), 'ojp');
+    assert.equal(p.origin.length, 1);
+    assert.equal(p.calls[0].init.headers.Authorization, 'Bearer secret-key');
+  });
+}
+
+test('stop search goes to the own server too', async () => {
+  const p = withOrigin('ok');
+  const search = stopEvent('x').replace(/OJPStopEventRequest/g, 'OJPLocationInformationRequest');
+  const res = await handle(post(search), originEnv, p.deps);
+  assert.equal(res.headers.get('X-Takto-Source'), 'origin');
+  assert.equal(p.origin.length, 1);
+  assert.equal(p.calls.length, 0);
+});
+
+test('without an own server, everything goes to OJP as before', async () => {
+  const p = withOrigin('ok');
+  await handle(post(stopEvent('ch:1:sloid:3000')), env, p.deps);
+  assert.equal(p.origin.length, 0);
+  assert.equal(p.calls.length, 1);
+});

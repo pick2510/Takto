@@ -17,6 +17,15 @@ export const TTL = {
   OJPLocationInformationRequest: 3600,
 };
 
+/**
+ * Requests Takto's own server (GTFS-RT behind a Cloudflare Tunnel) answers when ORIGIN_URL is set:
+ * all the app makes. OJP then only stands in when the server refuses, fails or is too slow.
+ */
+export const ORIGIN_TYPES = new Set(['OJPStopEventRequest', 'OJPTripInfoRequest', 'OJPLocationInformationRequest']);
+
+/** Milliseconds to wait for the own server before asking OJP instead. */
+export const ORIGIN_TIMEOUT = 2500;
+
 /** Seconds an expired answer is kept to stand in when OJP refuses (too many requests, outage). */
 export const STALE = 600;
 
@@ -131,18 +140,25 @@ export async function handle(request, env, deps) {
   const age = kept ? (t - kept.storedAt) / 1000 : Infinity;
   if (kept && age < ttl) return reply(kept.body, 200, { 'X-Takto-Cache': 'HIT', Age: String(Math.floor(age)) });
 
-  // 3. OJP, once for all equal requests arriving meanwhile.
+  // 3. The own server if there is one, else (or when it fails) OJP; once for all equal requests arriving meanwhile.
   let pending = inFlight.get(key);
   if (!pending) {
     pending = (async () => {
-      const res = await fetchUpstream(UPSTREAM, {
+      const body0 = forwarded(normal, t);
+      let res = null;
+      let source = 'ojp';
+      if (env.ORIGIN_URL && ORIGIN_TYPES.has(type)) {
+        res = await askOrigin(fetchUpstream, env, body0);
+        if (res) source = 'origin';
+      }
+      res ??= await fetchUpstream(UPSTREAM, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${env.OJP_TOKEN}`,
           'Content-Type': 'application/xml; charset=utf-8',
           'User-Agent': 'Takto-proxy/1.0',
         },
-        body: forwarded(normal, t),
+        body: body0,
       });
       const body = await res.text();
       if (res.ok) {
@@ -159,7 +175,7 @@ export async function handle(request, env, deps) {
           waitUntil(cache.put(cacheUrl, stored));
         }
       }
-      return { status: res.status, body, retryAfter: res.headers.get('Retry-After') };
+      return { status: res.status, body, retryAfter: res.headers.get('Retry-After'), source };
     })().finally(() => inFlight.delete(key));
     inFlight.set(key, pending);
   }
@@ -170,12 +186,48 @@ export async function handle(request, env, deps) {
   } catch (e) {
     res = { status: 502, body: `OJP unreachable: ${e}` };
   }
-  if (res.status === 200) return reply(res.body, 200, { 'X-Takto-Cache': 'MISS' });
+  if (res.status === 200) return reply(res.body, 200, { 'X-Takto-Cache': 'MISS', 'X-Takto-Source': res.source });
   // Refused or failed: an answer up to STALE seconds old beats an error.
   if (kept && age < ttl + STALE) {
     return reply(kept.body, 200, { 'X-Takto-Cache': 'STALE', Age: String(Math.floor(age)) });
   }
   return reply(res.body, res.status, res.retryAfter ? { 'Retry-After': res.retryAfter } : {});
+}
+
+/**
+ * The own server's answer, or null when it has none in time: any error status (it refuses what it
+ * cannot answer, e.g. a stop it does not know, or when its live data is stale), a timeout or no
+ * connection. The secret header keeps everyone but this worker out.
+ */
+async function askOrigin(fetchUpstream, env, body) {
+  const timeout = Number(env.ORIGIN_TIMEOUT_MS ?? ORIGIN_TIMEOUT);
+  const abort = new AbortController();
+  let timer;
+  try {
+    const res = await Promise.race([
+      fetchUpstream(env.ORIGIN_URL, {
+        method: 'POST',
+        headers: {
+          'X-Takto-Secret': env.ORIGIN_SECRET ?? '',
+          'Content-Type': 'application/xml; charset=utf-8',
+          'User-Agent': 'Takto-proxy/1.0',
+        },
+        body,
+        signal: abort.signal,
+      }),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          abort.abort();
+          reject(new Error('timeout'));
+        }, timeout);
+      }),
+    ]);
+    return res.ok ? res : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export default {

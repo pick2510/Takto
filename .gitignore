@@ -4,3 +4,4 @@ __pycache__/
 gtfs.zip
 *.apk
 app/secrets.json
+server/*.sqlite
