@@ -35,8 +35,14 @@ class _GlyphPainter extends CustomPainter implements GlyphInk {
   @override
   void paint(Canvas canvas, Size size) {
     _canvas = canvas;
-    // A layer of its own, so cut-outs ([clear]) only cut the icon, not what lies beneath it.
-    canvas.saveLayer(Offset.zero & size, Paint());
+    // Cut-outs ([clear]) need a layer of their own, so that they only cut the icon, not what lies
+    // beneath it. Only for those: in a browser on a phone, a layer for each icon of a board made
+    // scrolling jerky.
+    if (glyphsWithCutouts.contains(glyph)) {
+      canvas.saveLayer(Offset.zero & size, Paint());
+    } else {
+      canvas.save();
+    }
     canvas.scale(size.width / 24);
     paintGlyph(glyph, this);
     canvas.restore();

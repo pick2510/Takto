@@ -268,7 +268,18 @@ def dart():
         out.append(f"    case TrainGlyph.{name}:")
         out += ops_dart(ICONS[name])
     out += ["  }", "}", ""]
+    cut = [name for name in names if cuts(ICONS[name])]
+    out += [
+        "/// The icons with cut-outs ([GlyphInk.clear]): only these need a layer of their own, which",
+        "/// is costly to draw in a browser on a phone.",
+        "const glyphsWithCutouts = {" + ", ".join(f"TrainGlyph.{name}" for name in cut) + "};",
+        "",
+    ]
     return "\n".join(out)
+
+
+def cuts(ops):
+    return any(op[0] == "clear" or (op[0] == "group" and cuts(op[2])) for op in ops)
 
 
 def svg_ops(ops):

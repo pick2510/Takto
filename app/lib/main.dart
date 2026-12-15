@@ -1,4 +1,6 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show LiquidGlassWidgets;
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,9 @@ import 'data/settings_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Safari on iPhone and iPad hands touches over at an uneven rhythm, not in step with the frames:
+  // without resampling, a scrolled list moves by uneven steps and jitters.
+  if (kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) GestureBinding.instance.resamplingEnabled = true;
   // Liquid Glass shaders, loaded before the first frame.
   await LiquidGlassWidgets.initialize();
   final (app, packs) = await buildApp();
