@@ -157,7 +157,7 @@ const ic8Formation = Formation(
       name: 'Zürich HB',
       platform: '18',
       coaches: [
-        Coach(position: 0, sector: 'A', type: CoachType.locomotive, noPassageBehind: true),
+        Coach(position: 0, sector: 'A', type: CoachType.locomotive, noPassageAhead: true),
         Coach(
           position: 1,
           sector: 'A',
