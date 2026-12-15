@@ -1,5 +1,4 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'data/pack_manager.dart';
@@ -42,15 +41,7 @@ const _seed = Color(0xFF0B6E99);
 
 ThemeData buildTheme(Brightness b, {TargetPlatform? platform}) {
   final scheme = ColorScheme.fromSeed(seedColor: _seed, brightness: b);
-  // In Safari on iPhone and iPad the web version takes the Material look: Flutter draws and scrolls
-  // there in a canvas, so the iOS look could only imitate the system and felt off. The app stays iOS.
-  final webApple =
-      kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS);
-  final base = ThemeData(
-    colorScheme: scheme,
-    useMaterial3: true,
-    platform: platform ?? (webApple ? TargetPlatform.android : null),
-  );
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true, platform: platform);
   final apple = base.platform == TargetPlatform.iOS || base.platform == TargetPlatform.macOS;
   return base.copyWith(
     textTheme: _noTracking(base.textTheme),
