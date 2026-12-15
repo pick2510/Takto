@@ -63,6 +63,10 @@ class SettingsStore extends ChangeNotifier {
   @visibleForTesting
   String proxy = _buildProxy;
 
+  /// Where train formations come from: the proxy (Takto's own server behind it), also when live
+  /// data goes straight to OJP with the user's key, since OJP has none. Empty: no formations.
+  String get formationProxy => proxy;
+
   /// Where live data comes from, or null for the timetable only. A key entered in the settings
   /// goes straight to OJP; otherwise the proxy, which needs no key; the built-in key last.
   ({String token, String? endpoint})? get liveSource {

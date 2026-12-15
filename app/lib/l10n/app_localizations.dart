@@ -839,6 +839,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'BICYCLES: Carriage not possible'**
   String get featureNoBike;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'Train formation'**
+  String get formationTitle;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'Train formation from {time}'**
+  String formationPending(String time);
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'Direction of travel'**
+  String get directionOfTravel;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'Coach {number}'**
+  String coachNumber(String number);
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'Coaches {range} to {destination}'**
+  String coachesTo(String range, String destination);
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'closed'**
+  String get coachClosed;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'restaurant'**
+  String get coachRestaurant;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'sleeper'**
+  String get coachSleeper;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'couchettes'**
+  String get coachCouchette;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'baggage'**
+  String get coachBaggage;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'locomotive'**
+  String get coachLocomotive;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'wheelchair spaces'**
+  String get offerWheelchair;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'space for prams'**
+  String get offerStroller;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'family zone'**
+  String get offerFamily;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'business zone'**
+  String get offerBusiness;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'bicycles'**
+  String get offerBicycle;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'bicycles, reservation required'**
+  String get offerBicycleReservation;
+
+  /// Train formation (coach strip on a train's journey)
+  ///
+  /// In en, this message translates to:
+  /// **'low-floor access'**
+  String get offerLowFloor;
 }
 
 class _AppLocalizationsDelegate

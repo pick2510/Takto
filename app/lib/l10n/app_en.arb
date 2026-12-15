@@ -120,7 +120,9 @@
   "builtInKey": "Built-in key",
   "liveViaServer": "Not needed: live data comes from Takto's server",
   "liveFromServer": "Live data comes from Takto's server",
-  "@liveFromServer": {"description": "Web version, settings: where its live data come from"},
+  "@liveFromServer": {
+    "description": "Web version, settings: where its live data come from"
+  },
   "sectionDisplay": "Display",
   "showMinutesSetting": "Show minutes until departure",
   "otherwiseClock": "Otherwise show clock times",
@@ -335,5 +337,98 @@
   "featureNoBike": "BICYCLES: Carriage not possible",
   "@featureNoBike": {
     "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "formationTitle": "Train formation",
+  "@formationTitle": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "formationPending": "Train formation from {time}",
+  "@formationPending": {
+    "description": "Train formation (coach strip on a train's journey)",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "16:07"
+      }
+    }
+  },
+  "directionOfTravel": "Direction of travel",
+  "@directionOfTravel": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "coachNumber": "Coach {number}",
+  "@coachNumber": {
+    "description": "Train formation (coach strip on a train's journey)",
+    "placeholders": {
+      "number": {
+        "type": "String",
+        "example": "11"
+      }
+    }
+  },
+  "coachesTo": "Coaches {range} to {destination}",
+  "@coachesTo": {
+    "description": "Train formation (coach strip on a train's journey)",
+    "placeholders": {
+      "range": {
+        "type": "String",
+        "example": "11–18"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "coachClosed": "closed",
+  "@coachClosed": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "coachRestaurant": "restaurant",
+  "@coachRestaurant": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "coachSleeper": "sleeper",
+  "@coachSleeper": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "coachCouchette": "couchettes",
+  "@coachCouchette": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "coachBaggage": "baggage",
+  "@coachBaggage": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "coachLocomotive": "locomotive",
+  "@coachLocomotive": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "offerWheelchair": "wheelchair spaces",
+  "@offerWheelchair": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "offerStroller": "space for prams",
+  "@offerStroller": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "offerFamily": "family zone",
+  "@offerFamily": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "offerBusiness": "business zone",
+  "@offerBusiness": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "offerBicycle": "bicycles",
+  "@offerBicycle": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "offerBicycleReservation": "bicycles, reservation required",
+  "@offerBicycleReservation": {
+    "description": "Train formation (coach strip on a train's journey)"
+  },
+  "offerLowFloor": "low-floor access",
+  "@offerLowFloor": {
+    "description": "Train formation (coach strip on a train's journey)"
   }
 }

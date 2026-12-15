@@ -441,4 +441,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featureNoBike => 'BICYCLES: Carriage not possible';
+
+  @override
+  String get formationTitle => 'Train formation';
+
+  @override
+  String formationPending(String time) {
+    return 'Train formation from $time';
+  }
+
+  @override
+  String get directionOfTravel => 'Direction of travel';
+
+  @override
+  String coachNumber(String number) {
+    return 'Coach $number';
+  }
+
+  @override
+  String coachesTo(String range, String destination) {
+    return 'Coaches $range to $destination';
+  }
+
+  @override
+  String get coachClosed => 'closed';
+
+  @override
+  String get coachRestaurant => 'restaurant';
+
+  @override
+  String get coachSleeper => 'sleeper';
+
+  @override
+  String get coachCouchette => 'couchettes';
+
+  @override
+  String get coachBaggage => 'baggage';
+
+  @override
+  String get coachLocomotive => 'locomotive';
+
+  @override
+  String get offerWheelchair => 'wheelchair spaces';
+
+  @override
+  String get offerStroller => 'space for prams';
+
+  @override
+  String get offerFamily => 'family zone';
+
+  @override
+  String get offerBusiness => 'business zone';
+
+  @override
+  String get offerBicycle => 'bicycles';
+
+  @override
+  String get offerBicycleReservation => 'bicycles, reservation required';
+
+  @override
+  String get offerLowFloor => 'low-floor access';
 }

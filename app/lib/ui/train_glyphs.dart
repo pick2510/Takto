@@ -21,6 +21,13 @@ enum TrainGlyph {
   bikeLimited,
   noBike,
   plane,
+  wheelchairSpace,
+  stroller,
+  sleeper,
+  couchette,
+  baggage,
+  closed,
+  locomotive,
   occupancyLow,
   occupancyMedium,
   occupancyHigh,
@@ -510,6 +517,195 @@ void paintGlyph(TrainGlyph glyph, GlyphInk ink) {
           ..close(),
         1.8,
       );
+    case TrainGlyph.wheelchairSpace:
+      ink.stroke(
+        Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(2.5, 2.5, 19, 19), const Radius.circular(3.5))),
+        1.8,
+      );
+      ink.group(3.6, 3.4, 0.72, () {
+        ink.stroke(Path()..addOval(Rect.fromCircle(center: const Offset(10.5, 4), radius: 1.8)), 1.8);
+        ink.stroke(
+          Path()
+            ..moveTo(10.5, 7)
+            ..lineTo(10.5, 13.3)
+            ..lineTo(16.1, 13.3)
+            ..lineTo(18.7, 18.5)
+            ..lineTo(20.5, 17.7)
+            ..moveTo(10.5, 10)
+            ..lineTo(15.1, 10)
+            ..moveTo(7.6, 10.2)
+            ..arcToPoint(
+              const Offset(14.9, 18.6),
+              radius: const Radius.elliptical(5.6, 5.6),
+              rotation: 0,
+              largeArc: true,
+              clockwise: false,
+            ),
+          1.8,
+        );
+      });
+    case TrainGlyph.stroller:
+      ink.stroke(
+        Path()
+          ..moveTo(3.5, 10.5)
+          ..lineTo(17.5, 10.5)
+          ..arcToPoint(
+            const Offset(11.5, 16.5),
+            radius: const Radius.elliptical(6, 6),
+            rotation: 0,
+            largeArc: false,
+            clockwise: true,
+          )
+          ..lineTo(9.5, 16.5)
+          ..arcToPoint(
+            const Offset(3.5, 10.5),
+            radius: const Radius.elliptical(6, 6),
+            rotation: 0,
+            largeArc: false,
+            clockwise: true,
+          )
+          ..close()
+          ..moveTo(3.5, 10.5)
+          ..arcToPoint(
+            const Offset(10.5, 3.5),
+            radius: const Radius.elliptical(7, 7),
+            rotation: 0,
+            largeArc: false,
+            clockwise: true,
+          )
+          ..lineTo(10.5, 10.5)
+          ..moveTo(17.5, 10.5)
+          ..lineTo(18.9, 6)
+          ..lineTo(21.1, 6),
+        1.8,
+      );
+      ink.stroke(Path()..addOval(Rect.fromCircle(center: const Offset(7.5, 19.3), radius: 1.7)), 1.8);
+      ink.stroke(Path()..addOval(Rect.fromCircle(center: const Offset(14.5, 19.3), radius: 1.7)), 1.8);
+    case TrainGlyph.sleeper:
+      ink.stroke(
+        Path()
+          ..moveTo(2.5, 18.5)
+          ..lineTo(2.5, 5.5)
+          ..moveTo(2.5, 14)
+          ..lineTo(21.5, 14)
+          ..lineTo(21.5, 18.5)
+          ..moveTo(21.5, 14)
+          ..lineTo(21.5, 12)
+          ..arcToPoint(
+            const Offset(18.5, 9),
+            radius: const Radius.elliptical(3, 3),
+            rotation: 0,
+            largeArc: false,
+            clockwise: false,
+          )
+          ..lineTo(10.5, 9)
+          ..lineTo(10.5, 14),
+        1.8,
+      );
+      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(6.4, 10.9), radius: 2)), 1);
+    case TrainGlyph.couchette:
+      ink.stroke(
+        Path()
+          ..moveTo(3.5, 3)
+          ..lineTo(3.5, 21)
+          ..moveTo(20.5, 3)
+          ..lineTo(20.5, 21)
+          ..moveTo(3.5, 10)
+          ..lineTo(20.5, 10)
+          ..moveTo(3.5, 17.5)
+          ..lineTo(20.5, 17.5),
+        1.8,
+      );
+      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(6.6, 7.7), radius: 1.5)), 1);
+      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(6.6, 15.2), radius: 1.5)), 1);
+    case TrainGlyph.baggage:
+      ink.stroke(
+        Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(3.5, 7, 17, 12.5), const Radius.circular(2))),
+        1.8,
+      );
+      ink.stroke(
+        Path()
+          ..moveTo(9, 7)
+          ..lineTo(9, 4.8)
+          ..arcToPoint(
+            const Offset(10, 3.8),
+            radius: const Radius.elliptical(1, 1),
+            rotation: 0,
+            largeArc: false,
+            clockwise: true,
+          )
+          ..lineTo(14, 3.8)
+          ..arcToPoint(
+            const Offset(15, 4.8),
+            radius: const Radius.elliptical(1, 1),
+            rotation: 0,
+            largeArc: false,
+            clockwise: true,
+          )
+          ..lineTo(15, 7)
+          ..moveTo(8, 7)
+          ..lineTo(8, 19.5)
+          ..moveTo(16, 7)
+          ..lineTo(16, 19.5),
+        1.8,
+      );
+    case TrainGlyph.closed:
+      ink.stroke(
+        Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(5, 10.5, 14, 10), const Radius.circular(2))),
+        1.8,
+      );
+      ink.stroke(
+        Path()
+          ..moveTo(8, 10.5)
+          ..lineTo(8, 7.5)
+          ..arcToPoint(
+            const Offset(16, 7.5),
+            radius: const Radius.elliptical(4, 4),
+            rotation: 0,
+            largeArc: false,
+            clockwise: true,
+          )
+          ..lineTo(16, 10.5),
+        1.8,
+      );
+      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(12, 15.5), radius: 1.4)), 1);
+    case TrainGlyph.locomotive:
+      ink.stroke(
+        Path()
+          ..moveTo(4.5, 18)
+          ..lineTo(4.5, 9.5)
+          ..arcToPoint(
+            const Offset(8.5, 5.5),
+            radius: const Radius.elliptical(4, 4),
+            rotation: 0,
+            largeArc: false,
+            clockwise: true,
+          )
+          ..lineTo(15.5, 5.5)
+          ..arcToPoint(
+            const Offset(19.5, 9.5),
+            radius: const Radius.elliptical(4, 4),
+            rotation: 0,
+            largeArc: false,
+            clockwise: true,
+          )
+          ..lineTo(19.5, 18)
+          ..close()
+          ..moveTo(7.5, 8.8)
+          ..lineTo(16.5, 8.8)
+          ..lineTo(16.5, 12.2)
+          ..lineTo(7.5, 12.2)
+          ..close()
+          ..moveTo(3, 21)
+          ..lineTo(21, 21)
+          ..moveTo(8, 18)
+          ..lineTo(6.5, 21)
+          ..moveTo(16, 18)
+          ..lineTo(17.5, 21),
+        1.8,
+      );
+      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(8, 15), radius: 1.1)), 1);
+      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(16, 15), radius: 1.1)), 1);
     case TrainGlyph.occupancyLow:
       ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(5, 6.2), radius: 2.3)), 1);
       ink.fill(

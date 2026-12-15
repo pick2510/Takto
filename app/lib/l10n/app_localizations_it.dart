@@ -447,4 +447,64 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get featureNoBike => 'BICICLETTE: trasporto non possibile';
+
+  @override
+  String get formationTitle => 'Composizione del treno';
+
+  @override
+  String formationPending(String time) {
+    return 'Composizione del treno dalle $time';
+  }
+
+  @override
+  String get directionOfTravel => 'Senso di marcia';
+
+  @override
+  String coachNumber(String number) {
+    return 'Carrozza $number';
+  }
+
+  @override
+  String coachesTo(String range, String destination) {
+    return 'Carrozze $range per $destination';
+  }
+
+  @override
+  String get coachClosed => 'chiusa';
+
+  @override
+  String get coachRestaurant => 'carrozza ristorante';
+
+  @override
+  String get coachSleeper => 'vagone letto';
+
+  @override
+  String get coachCouchette => 'carrozza cuccette';
+
+  @override
+  String get coachBaggage => 'bagagliaio';
+
+  @override
+  String get coachLocomotive => 'locomotiva';
+
+  @override
+  String get offerWheelchair => 'posti per sedie a rotelle';
+
+  @override
+  String get offerStroller => 'spazio per passeggini';
+
+  @override
+  String get offerFamily => 'zona famiglia';
+
+  @override
+  String get offerBusiness => 'zona business';
+
+  @override
+  String get offerBicycle => 'biciclette';
+
+  @override
+  String get offerBicycleReservation => 'biciclette, prenotazione obbligatoria';
+
+  @override
+  String get offerLowFloor => 'accesso a pianale ribassato';
 }

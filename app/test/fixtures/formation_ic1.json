@@ -1,0 +1,659 @@
+{
+ "status": "available",
+ "source": "transport.opendata.ch",
+ "availableFrom": null,
+ "stops": [
+  {
+   "stop": "ch:1:sloid:6302",
+   "name": "St. Gallen",
+   "platform": "1",
+   "coaches": [
+    {
+     "position": 1,
+     "sector": "A",
+     "number": "11",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "business",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": true,
+     "noPassageBehind": false
+    },
+    {
+     "position": 2,
+     "sector": "A",
+     "number": "12",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 3,
+     "sector": "A",
+     "number": "13",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 4,
+     "sector": "B",
+     "number": "14",
+     "type": "restaurant",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "wheelchair",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": true,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 5,
+     "sector": "B",
+     "number": "15",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "wheelchair",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 6,
+     "sector": "B",
+     "number": "16",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 7,
+     "sector": "C",
+     "number": "17",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 8,
+     "sector": "C",
+     "number": "18",
+     "type": "family",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": true
+    },
+    {
+     "position": 9,
+     "sector": "D",
+     "number": "8",
+     "type": "family",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": true,
+     "noPassageBehind": false
+    },
+    {
+     "position": 10,
+     "sector": "E",
+     "number": "7",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 11,
+     "sector": "E",
+     "number": "6",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 12,
+     "sector": "F",
+     "number": "5",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "wheelchair",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 13,
+     "sector": "F",
+     "number": "4",
+     "type": "restaurant",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "wheelchair",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 14,
+     "sector": "G",
+     "number": "3",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 15,
+     "sector": "G",
+     "number": "2",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 16,
+     "sector": "H",
+     "number": "1",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "business",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": true
+    }
+   ],
+   "destinations": [
+    {
+     "name": "Lausanne",
+     "from": 1,
+     "to": 16
+    }
+   ]
+  },
+  {
+   "stop": "ch:1:sloid:6210",
+   "name": "Gossau SG",
+   "platform": "4",
+   "coaches": [
+    {
+     "position": 1,
+     "sector": "A",
+     "number": "11",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "business",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": true,
+     "noPassageBehind": false
+    },
+    {
+     "position": 2,
+     "sector": "A",
+     "number": "12",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 3,
+     "sector": "B",
+     "number": "13",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 4,
+     "sector": "B",
+     "number": "14",
+     "type": "restaurant",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "wheelchair",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": true,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 5,
+     "sector": "C",
+     "number": "15",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "wheelchair",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 6,
+     "sector": "C",
+     "number": "16",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 7,
+     "sector": "D",
+     "number": "17",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 8,
+     "sector": "D",
+     "number": "18",
+     "type": "family",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": true
+    },
+    {
+     "position": 9,
+     "sector": "E",
+     "number": "8",
+     "type": "family",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": true,
+     "noPassageBehind": false
+    },
+    {
+     "position": 10,
+     "sector": "E",
+     "number": "7",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 11,
+     "sector": "F",
+     "number": "6",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 12,
+     "sector": "G",
+     "number": "5",
+     "type": "coach",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "wheelchair",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 13,
+     "sector": "G",
+     "number": "4",
+     "type": "restaurant",
+     "classes": [
+      2
+     ],
+     "offers": [
+      "wheelchair",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 14,
+     "sector": "G",
+     "number": "3",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 15,
+     "sector": "H",
+     "number": "2",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "stroller",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": false
+    },
+    {
+     "position": 16,
+     "sector": "H",
+     "number": "1",
+     "type": "coach",
+     "classes": [
+      1
+     ],
+     "offers": [
+      "bicycle",
+      "business",
+      "lowFloor"
+     ],
+     "closed": false,
+     "unattended": false,
+     "groupsBoarding": false,
+     "groupsInTransit": false,
+     "noPassageAhead": false,
+     "noPassageBehind": true
+    }
+   ],
+   "destinations": [
+    {
+     "name": "Lausanne",
+     "from": 1,
+     "to": 16
+    }
+   ]
+  }
+ ]
+}

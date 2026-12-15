@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../data/formation.dart';
+import '../data/repository.dart' show TransitRepository;
 import '../models.dart';
 import 'departures_screen.dart';
 import 'widgets.dart';
 import 'adaptive.dart';
 import 'glass.dart';
+import 'formation_view.dart';
 import 'train_features.dart';
 import '../l10n/l10n.dart';
 
@@ -26,6 +29,9 @@ class TripScreen extends StatefulWidget {
 class _TripScreenState extends State<TripScreen> {
   Future<TripDetails>? _trip;
 
+  /// The train's coaches, once loaded; [Formation.none] for other vehicles.
+  Formation _formation = Formation.none;
+
   /// Lines to change to at each stop (offline timetable); filled in once the journey is there.
   Map<String, List<StopLine>> _lines = const {};
   final _currentKey = GlobalKey();
@@ -45,9 +51,16 @@ class _TripScreenState extends State<TripScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_trip == null) {
-      _trip = AppScope.of(context).repository.trip(widget.departure, at: widget.from);
+      final repo = AppScope.of(context).repository;
+      _trip = repo.trip(widget.departure, at: widget.from);
+      _loadFormation(repo);
       _loadLines();
     }
+  }
+
+  Future<void> _loadFormation(TransitRepository repo) async {
+    final f = await repo.formation(widget.departure);
+    if (mounted && FormationCard.hasContent(f)) setState(() => _formation = f);
   }
 
   Future<void> _loadLines() async {
@@ -114,6 +127,12 @@ class _TripScreenState extends State<TripScreen> {
                   if (trip.source != DataSource.live || trip.calls.any((c) => c.estimated != null || c.cancelled))
                     SourceBanner(source: trip.source),
                   for (final s in trip.situations) SituationCard(situation: s),
+                  // Where you stand on the platform: above the stops, not below a long journey.
+                  if (FormationCard.hasContent(_formation))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: FormationCard(formation: _formation, stopRef: widget.from.ref),
+                    ),
                   for (final (i, c) in trip.calls.indexed)
                     _PearlRow(
                       mode: widget.departure.mode,

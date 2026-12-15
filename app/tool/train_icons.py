@@ -91,6 +91,45 @@ ICONS = {
             "4.6-1.3a1.6 1.6 0 0 1 .9 3.1l-4.6 1.3-1.7 7.3z",
         )
     ],
+    # Coaches in a train's formation (the coach strip): what a coach is, and what it has room for.
+    "wheelchairSpace": [("stroke", ("rect", 2.5, 2.5, 19, 19, 3.5))]
+    + group(
+        3.6,
+        3.4,
+        0.72,
+        [
+            ("stroke", ("circle", 10.5, 4, 1.8)),
+            ("stroke", "M10.5 7v6.3h5.6l2.6 5.2 1.8-.8M10.5 10h4.6M7.6 10.2a5.6 5.6 0 1 0 7.3 8.4"),
+        ],
+    ),
+    "stroller": [
+        ("stroke", "M3.5 10.5h14a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6zM3.5 10.5a7 7 0 0 1 7-7v7M17.5 10.5l1.4-4.5h2.2"),
+        ("stroke", ("circle", 7.5, 19.3, 1.7)),
+        ("stroke", ("circle", 14.5, 19.3, 1.7)),
+    ],
+    "sleeper": [
+        ("stroke", "M2.5 18.5V5.5M2.5 14h19v4.5M21.5 14v-2a3 3 0 0 0-3-3h-8v5"),
+        ("fill", ("circle", 6.4, 10.9, 2)),
+    ],
+    "couchette": [
+        ("stroke", "M3.5 3v18M20.5 3v18M3.5 10h17M3.5 17.5h17"),
+        ("fill", ("circle", 6.6, 7.7, 1.5)),
+        ("fill", ("circle", 6.6, 15.2, 1.5)),
+    ],
+    "baggage": [
+        ("stroke", ("rect", 3.5, 7, 17, 12.5, 2)),
+        ("stroke", "M9 7V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7M8 7v12.5M16 7v12.5"),
+    ],
+    "closed": [
+        ("stroke", ("rect", 5, 10.5, 14, 10, 2)),
+        ("stroke", "M8 10.5V7.5a4 4 0 0 1 8 0v3"),
+        ("fill", ("circle", 12, 15.5, 1.4)),
+    ],
+    "locomotive": [
+        ("stroke", "M4.5 18V9.5a4 4 0 0 1 4-4h7a4 4 0 0 1 4 4V18zM7.5 8.8h9v3.4h-9zM3 21h18M8 18l-1.5 3M16 18l1.5 3"),
+        ("fill", ("circle", 8, 15, 1.1)),
+        ("fill", ("circle", 16, 15, 1.1)),
+    ],
     "occupancyLow": occupancy(1),
     "occupancyMedium": occupancy(2),
     "occupancyHigh": occupancy(3),

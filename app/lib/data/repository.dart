@@ -11,6 +11,7 @@ import 'dart:async';
 
 import '../models.dart';
 import 'cache.dart';
+import 'formation.dart';
 import 'ojp_client.dart';
 import 'pack_manager.dart';
 import 'settings_store.dart';
@@ -33,6 +34,9 @@ abstract class TransitRepository {
 
   /// The lines departing from each of [stops], keyed by stop ref; empty without an offline timetable.
   Future<Map<String, List<StopLine>>> linesAt(List<Stop> stops);
+
+  /// The coaches of a train ([Formation.none] for other vehicles, or when nobody publishes them).
+  Future<Formation> formation(Departure d);
   bool get hasOfflineData;
 }
 
@@ -41,15 +45,19 @@ class DefaultRepository implements TransitRepository {
     this.packs,
     this.settings, {
     OjpClient Function(String token, String? endpoint)? clientFactory,
+    FormationClient Function(String proxy)? formationClient,
     DateTime Function()? clock,
     bool? liveLookupsFirst,
   }) : liveLookupsFirst = liveLookupsFirst ?? kIsWeb,
        _clientFactory = clientFactory ?? ((t, e) => e == null ? OjpClient(token: t) : OjpClient(token: t, endpoint: e)),
+       _formationClient = formationClient ?? ((p) => FormationClient(proxy: p)),
        _clock = clock ?? DateTime.now {
     _boards = TtlCache(ttl: liveTtl, maxEntries: 30, clock: _clock);
     _trips = TtlCache(ttl: const Duration(seconds: 60), maxEntries: 20, clock: _clock);
     _searches = TtlCache(ttl: const Duration(minutes: 10), maxEntries: 50, clock: _clock);
     _nearby = TtlCache(ttl: const Duration(minutes: 10), maxEntries: 20, clock: _clock);
+    // The proxy keeps formations 2 min as well; they change when the operator re-plans a train.
+    _formations = TtlCache(ttl: const Duration(minutes: 2), maxEntries: 20, clock: _clock);
   }
 
   /// How long a live answer is reused. Real-time predictions change slowly
@@ -69,6 +77,8 @@ class DefaultRepository implements TransitRepository {
   final bool liveLookupsFirst;
   final OjpClient Function(String token, String? endpoint) _clientFactory;
   final DateTime Function() _clock;
+  final FormationClient Function(String proxy) _formationClient;
+  late final TtlCache<String, Formation> _formations;
   late final TtlCache<String, StopEventResult> _boards;
   late final TtlCache<String, TripDetails> _trips;
   late final TtlCache<String, List<Stop>> _searches;
@@ -278,6 +288,15 @@ class DefaultRepository implements TransitRepository {
       }
     }
     return {for (final s in stops) s.ref: _stopLines[s.ref] ?? const []};
+  }
+
+  @override
+  Future<Formation> formation(Departure d) async {
+    final journey = d.journeyRef, day = d.operatingDay, proxy = settings.formationProxy;
+    // Only Takto's own server knows formations, and only of trains.
+    if (journey == null || day == null || proxy.isEmpty) return Formation.none;
+    if (d.mode != TransportMode.train && d.mode != TransportMode.suburban) return Formation.none;
+    return _formations.get('$journey|$day', () => _formationClient(proxy).fetch(journey, day));
   }
 
   @override

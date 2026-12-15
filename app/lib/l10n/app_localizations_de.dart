@@ -445,4 +445,64 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get featureNoBike => 'VELOS: Keine Beförderung möglich';
+
+  @override
+  String get formationTitle => 'Zugformation';
+
+  @override
+  String formationPending(String time) {
+    return 'Zugformation ab $time';
+  }
+
+  @override
+  String get directionOfTravel => 'Fahrtrichtung';
+
+  @override
+  String coachNumber(String number) {
+    return 'Wagen $number';
+  }
+
+  @override
+  String coachesTo(String range, String destination) {
+    return 'Wagen $range nach $destination';
+  }
+
+  @override
+  String get coachClosed => 'geschlossen';
+
+  @override
+  String get coachRestaurant => 'Restaurant';
+
+  @override
+  String get coachSleeper => 'Schlafwagen';
+
+  @override
+  String get coachCouchette => 'Liegewagen';
+
+  @override
+  String get coachBaggage => 'Gepäckwagen';
+
+  @override
+  String get coachLocomotive => 'Lokomotive';
+
+  @override
+  String get offerWheelchair => 'Rollstuhlplätze';
+
+  @override
+  String get offerStroller => 'Platz für Kinderwagen';
+
+  @override
+  String get offerFamily => 'Familienzone';
+
+  @override
+  String get offerBusiness => 'Businesszone';
+
+  @override
+  String get offerBicycle => 'Velos';
+
+  @override
+  String get offerBicycleReservation => 'Velos, Reservation obligatorisch';
+
+  @override
+  String get offerLowFloor => 'Niederflureinstieg';
 }

@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takto/data/store/pack_store_io.dart';
 import 'package:takto/app.dart';
+import 'package:takto/data/formation.dart';
 import 'package:takto/data/pack_manager.dart';
 import 'package:takto/data/repository.dart';
 import 'package:takto/data/settings_store.dart';
@@ -147,6 +148,50 @@ final bellevueDeps = [
   dep('15', TransportMode.tram, 'Zürich, Bucheggplatz', at(8, 6)),
 ];
 
+/// IC8 at Zürich HB, platform 18: two units, sector A in front (the train leaves towards A).
+const ic8Formation = Formation(
+  status: FormationStatus.available,
+  stops: [
+    FormationStop(
+      stopRef: 'ch:1:sloid:3000',
+      name: 'Zürich HB',
+      platform: '18',
+      coaches: [
+        Coach(
+          position: 1,
+          sector: 'A',
+          number: '1',
+          type: CoachType.coach,
+          classes: [1],
+          offers: {CoachOffer.business},
+        ),
+        Coach(position: 2, sector: 'A', number: '2', type: CoachType.coach, classes: [1]),
+        Coach(position: 3, sector: 'B', number: '3', type: CoachType.restaurant),
+        Coach(position: 4, sector: 'B', number: '4', type: CoachType.family, classes: [2]),
+        Coach(
+          position: 5,
+          sector: 'C',
+          number: '5',
+          type: CoachType.coach,
+          classes: [2],
+          offers: {CoachOffer.wheelchair, CoachOffer.stroller},
+        ),
+        Coach(
+          position: 6,
+          sector: 'C',
+          number: '6',
+          type: CoachType.coach,
+          classes: [2],
+          offers: {CoachOffer.bicycleReservation},
+          noPassageBehind: true,
+        ),
+        Coach(position: 7, sector: 'D', number: '21', type: CoachType.coach, classes: [1, 2], noPassageAhead: true),
+        Coach(position: 8, sector: 'D', number: '22', type: CoachType.coach, classes: [2], closed: true),
+      ],
+    ),
+  ],
+);
+
 class FakeRepository implements TransitRepository {
   /// The start of the last departures request (null: now).
   DateTime? lastFrom;
@@ -201,6 +246,9 @@ class FakeRepository implements TransitRepository {
           : const [],
     );
   }
+
+  @override
+  Future<Formation> formation(Departure d) async => d.line == 'IC8' ? ic8Formation : Formation.none;
 
   @override
   Future<TripDetails> trip(Departure d, {Stop? at}) async {
