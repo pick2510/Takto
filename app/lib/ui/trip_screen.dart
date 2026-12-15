@@ -115,8 +115,6 @@ class _TripScreenState extends State<TripScreen> {
                   for (final (i, c) in trip.calls.indexed)
                     _PearlRow(
                       mode: widget.departure.mode,
-                      // The delay only where it changes (and where you are), not on every stop.
-                      showDelay: i == 0 || i == here || _delay(c) != _delay(trip.calls[i - 1]),
                       key: i == here ? _currentKey : null,
                       call: c,
                       lines: _connections(c.stop),
@@ -157,7 +155,6 @@ class _PearlRow extends StatelessWidget {
     required this.last,
     required this.passed,
     required this.current,
-    this.showDelay = true,
     this.onTap,
   });
 
@@ -166,7 +163,6 @@ class _PearlRow extends StatelessWidget {
 
   /// Of the vehicle: trains stop at a platform, trams and buses at a bay.
   final TransportMode mode;
-  final bool showDelay;
   final bool first, last, passed, current;
   final VoidCallback? onTap;
 
@@ -217,7 +213,7 @@ class _PearlRow extends StatelessWidget {
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                    if (delay > 0 && showDelay)
+                    if (delay > 0)
                       Text(
                         '+$delay',
                         style: theme.textTheme.labelSmall?.copyWith(color: delay >= 3 ? lateRed(context) : cs.primary),
