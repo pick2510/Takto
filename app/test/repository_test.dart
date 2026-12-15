@@ -163,6 +163,30 @@ void main() {
     expect(requests, 0);
   });
 
+  test('where the timetable is slow to read (web), search asks the server first and the timetable after', () async {
+    SharedPreferences.setMockInitialValues({'ojpToken': 'key'});
+    var answer = File('test/fixtures/ojp_search_bern.xml').readAsStringSync();
+    var calls = 0;
+    final client = MockClient((_) async {
+      calls++;
+      return http.Response(answer, 200, headers: {'content-type': 'application/xml; charset=utf-8'});
+    });
+    final r = DefaultRepository(
+      FakePacks(db),
+      await SettingsStore.load(),
+      clientFactory: (t, e) => OjpClient(token: t, httpClient: client),
+      liveLookupsFirst: true,
+    );
+    final live = await r.search('bern');
+    expect(calls, 1);
+    expect(live, isNotEmpty);
+    expect(live.any((s) => s.name.contains('Bern')), isTrue);
+    // the server finds nothing (or fails): the timetable still answers
+    answer = '<OJP xmlns="http://www.vdv.de/ojp"/>';
+    expect(await r.search('central'), isNotEmpty);
+    expect(calls, 2);
+  });
+
   test('stops around a stop: nearest first, without the stop itself, position looked up if missing', () async {
     final r = await repo(offline: db);
     // No position, as stops from live data may come.

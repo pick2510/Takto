@@ -47,7 +47,11 @@ import tempfile
 import zlib
 from pathlib import Path
 
-PAGE_SIZE = 1024
+# The browser fetches the file one page per request, and on a phone each request is a round trip of
+# about 100 ms: bigger pages make shallower trees and fewer requests. 16 KB halves the waiting
+# against 1 KB pages (about 40 instead of 100 requests for search, lines, nearby and two boards),
+# at about twice the data; beyond that the extra data costs more than it saves on slow connections.
+PAGE_SIZE = 16 * 1024
 CHUNK_SIZE = 8 * 1024 * 1024
 PREFIX = "db.sqlite."
 SUFFIX_LENGTH = 3

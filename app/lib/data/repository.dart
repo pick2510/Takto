@@ -42,7 +42,9 @@ class DefaultRepository implements TransitRepository {
     this.settings, {
     OjpClient Function(String token, String? endpoint)? clientFactory,
     DateTime Function()? clock,
-  }) : _clientFactory = clientFactory ?? ((t, e) => e == null ? OjpClient(token: t) : OjpClient(token: t, endpoint: e)),
+    bool? liveLookupsFirst,
+  }) : liveLookupsFirst = liveLookupsFirst ?? kIsWeb,
+       _clientFactory = clientFactory ?? ((t, e) => e == null ? OjpClient(token: t) : OjpClient(token: t, endpoint: e)),
        _clock = clock ?? DateTime.now {
     _boards = TtlCache(ttl: liveTtl, maxEntries: 30, clock: _clock);
     _trips = TtlCache(ttl: const Duration(seconds: 60), maxEntries: 20, clock: _clock);
@@ -60,6 +62,11 @@ class DefaultRepository implements TransitRepository {
 
   final PackManager packs;
   final SettingsStore settings;
+
+  /// Search and nearby ask the live server before the timetable. On the web the timetable is read
+  /// from the server copy one small piece per round trip, so a search there takes seconds, while
+  /// the live server answers it in one request.
+  final bool liveLookupsFirst;
   final OjpClient Function(String token, String? endpoint) _clientFactory;
   final DateTime Function() _clock;
   late final TtlCache<String, StopEventResult> _boards;
@@ -206,9 +213,13 @@ class DefaultRepository implements TransitRepository {
     return const TripDetails(calls: [], source: DataSource.none);
   }
 
-  /// Offline search is instant and free; OJP is only the fallback.
+  /// Offline search is instant and free; OJP is only the fallback (on the web, the other way round).
   @override
   Future<List<Stop>> search(String query) async {
+    if (liveLookupsFirst) {
+      final live = await _liveSearch(query);
+      if (live.isNotEmpty) return live;
+    }
     final db = await packs.timetable();
     if (db != null) {
       try {
@@ -218,6 +229,10 @@ class DefaultRepository implements TransitRepository {
         // server copy unreachable: try OJP
       }
     }
+    return liveLookupsFirst ? const [] : _liveSearch(query);
+  }
+
+  Future<List<Stop>> _liveSearch(String query) async {
     final ojp = _ojp;
     if (ojp == null) return const [];
     try {
@@ -282,6 +297,10 @@ class DefaultRepository implements TransitRepository {
 
   @override
   Future<List<Stop>> nearby(double lat, double lon, {double radius = 500}) async {
+    if (liveLookupsFirst) {
+      final live = await _liveNearby(lat, lon, radius);
+      if (live.isNotEmpty) return live;
+    }
     final db = await packs.timetable();
     if (db != null) {
       try {
@@ -290,6 +309,10 @@ class DefaultRepository implements TransitRepository {
         // server copy unreachable: try OJP
       }
     }
+    return liveLookupsFirst ? const [] : _liveNearby(lat, lon, radius);
+  }
+
+  Future<List<Stop>> _liveNearby(double lat, double lon, double radius) async {
     final ojp = _ojp;
     if (ojp == null) return const [];
     // Positions rounded to about 100 m share a cache entry.

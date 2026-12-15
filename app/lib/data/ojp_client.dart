@@ -153,7 +153,9 @@ $body
             headers: {
               // Through the proxy, which adds the key itself, there is none.
               if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-              'Content-Type': 'application/xml; charset=utf-8',
+              // In a browser, text/plain spares the CORS check before each new request (about 0.3 s);
+              // the proxy reads the body either way.
+              'Content-Type': kIsWeb ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8',
               // Browsers set their own; asking for it would fail the proxy's CORS check in some.
               if (!kIsWeb) 'User-Agent': 'Takto/1.0',
             },

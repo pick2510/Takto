@@ -148,11 +148,11 @@ class BuildPacksTest(unittest.TestCase):
         info = make_web_db.build(Path(self.out) / "switzerland.sqlite.gz", web_dir)
         config = json.loads((web_dir / "config.json").read_text())
         self.assertEqual(config["databaseLengthBytes"], info["bytes"])
-        self.assertEqual(config["requestChunkSize"], 1024)
+        self.assertEqual(config["requestChunkSize"], 16384)
         joined = Path(self.tmp) / "web.sqlite"
         joined.write_bytes(b"".join(p.read_bytes() for p in sorted(web_dir.glob(make_web_db.PREFIX + "*"))))
         web = sqlite3.connect(joined)
-        self.assertEqual(web.execute("PRAGMA page_size").fetchone()[0], 1024)
+        self.assertEqual(web.execute("PRAGMA page_size").fetchone()[0], 16384)
         self.assertEqual(web.execute("SELECT value FROM meta WHERE key = 'layout'").fetchone()[0], "web")
         # Every departure of the phone query, and nothing else, is in the stop's block.
         for ref in (HB, CENTRAL, TIEFENBRUNNEN):
