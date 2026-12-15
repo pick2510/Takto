@@ -35,14 +35,41 @@ class _NearbyScreenState extends State<NearbyScreen> {
   int _radius = 0;
   late bool _map = widget.showMap;
   bool _started = false;
+  bool _visible = false;
+  bool _locating = false;
+  AppLifecycleListener? _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from another app, the user may have moved too.
+    _lifecycle = AppLifecycleListener(onResume: () => _relocate());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Called when the tab is shown or hidden (TickerMode changes): the user may have moved since.
+    final visible = TickerMode.valuesOf(context).enabled;
     if (!_started) {
       _started = true;
       _locate();
+    } else if (visible && !_visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _relocate());
     }
+    _visible = visible;
+  }
+
+  /// Locates again while the list stays on screen; it is replaced when the new one is there.
+  void _relocate() {
+    if (!mounted || !TickerMode.valuesOf(context).enabled || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _locate(quiet: _stops != null);
   }
 
   Future<(double, double)> _gps() async {
@@ -60,19 +87,28 @@ class _NearbyScreenState extends State<NearbyScreen> {
     return (p.latitude, p.longitude);
   }
 
-  Future<void> _locate() async {
-    setState(() {
-      _error = null;
-      _stops = null;
+  Future<void> _locate({bool quiet = false}) async {
+    if (_locating) return;
+    _locating = true;
+    if (quiet) {
       _radius = 0;
-    });
+    } else {
+      setState(() {
+        _error = null;
+        _stops = null;
+        _radius = 0;
+      });
+    }
     try {
       final scope = AppScope.of(context);
       final pos = await (scope.locator ?? _gps)();
       _position = pos;
       await _find(scope);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      // A quiet update that fails keeps the list it had.
+      if (mounted && !quiet) setState(() => _error = '$e');
+    } finally {
+      _locating = false;
     }
   }
 

@@ -359,6 +359,7 @@ Future<Widget> app(
   TargetPlatform? platform,
   Locale locale = const Locale('en'),
   FakeRepository? repository,
+  Future<(double, double)> Function()? locator,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final settings = await SettingsStore.load();
@@ -378,7 +379,7 @@ Future<Widget> app(
     repository: repository ?? FakeRepository(),
     settings: settings,
     packs: PackManager(store: FilePackStore(() async => Directory.systemTemp)),
-    locator: () async => (47.3734, 8.5293),
+    locator: locator ?? () async => (47.3734, 8.5293),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light, platform: platform),
@@ -452,6 +453,32 @@ void main() {
     (t) =>
         shot(t, '03_trip', TripScreen(departure: stauffacherDeps.firstWhere((d) => d.line == '2'), from: stauffacher)),
   );
+  testWidgets('nearby locates again whenever its tab is shown', (t) async {
+    var located = 0;
+    await t.runAsync(() async {
+      await t.pumpWidget(
+        await app(
+          HomeShell(initialTab: 1, now: now),
+          locator: () async {
+            located++;
+            return (47.3734, 8.5293);
+          },
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await t.pumpAndSettle();
+    expect(located, 1);
+    await t.tap(find.text('Favorites'));
+    await t.pumpAndSettle();
+    expect(located, 1);
+    await t.tap(find.text('Nearby'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await t.pumpAndSettle();
+    expect(located, 2);
+    expect(find.text('Zürich, Stauffacher'), findsWidgets); // the list stayed and was refreshed
+  });
+
   testWidgets('the live dot only on a journey with a forecast', (t) async {
     Future<Finder> open(Departure d) async {
       await t.runAsync(() async {
