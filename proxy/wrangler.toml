@@ -10,3 +10,13 @@ compatibility_date = "2026-12-01"
 # Remove ORIGIN_URL to use OJP only.
 [vars]
 ORIGIN_URL = "https://takto-origin.strebel.io/"
+
+# Requests per minute and IP address that miss the cache (see allowed() in src/worker.js); the
+# namespace_id is any number, unique among this account's limiters.
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60

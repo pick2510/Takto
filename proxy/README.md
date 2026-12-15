@@ -52,6 +52,14 @@ The worker first looks in its own memory (per instance), then in the Cloudflare 
 alone still does most of the work). Equal requests arriving at the same time share one call to OJP.
 Requests count as equal regardless of their timestamps, message ids and the seconds of the departure time.
 
+## Limit per address
+
+Each IP address may make 120 requests a minute that the cache cannot answer (the `PER_IP`
+rate-limiting binding in `wrangler.toml`); cache hits are not counted. Above that, the worker answers
+with a recent expired answer if it has one, else 429, and the app shows the offline timetable. This
+keeps a script from using up the OJP key's quota or loading the own server. Cloudflare counts per
+data centre and approximately; if the limiter fails, requests go through.
+
 ## Own server (optional)
 
 With `ORIGIN_URL` set, every request (boards, journeys, stop search) goes first to Takto's own server

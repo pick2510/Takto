@@ -35,6 +35,24 @@ const MAX_BODY = 16 * 1024;
 /** Departures per request: the app asks for 40, or 120 for a long window without the timetable. */
 const MAX_RESULTS = 200;
 
+/**
+ * Only requests the cache cannot answer count against an address's limit per minute (env.PER_IP,
+ * a rate-limiting binding: the number is in wrangler.toml). Cache hits are free, so many phones
+ * behind one mobile network address are fine; a script asking for ever new stops is not.
+ *
+ * False when [request]'s address has used up its requests this minute; true without the binding. */
+async function allowed(request, env) {
+  if (!env.PER_IP) return true;
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  try {
+    return (await env.PER_IP.limit({ key: ip })).success;
+  } catch {
+    return true; // a fault in the limiter must not take live data away
+  }
+}
+
+const tooMany = { 'Retry-After': '60' };
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -142,6 +160,11 @@ export async function handle(request, env, deps) {
   }
   const age = kept ? (t - kept.storedAt) / 1000 : Infinity;
   if (kept && age < ttl) return reply(kept.body, 200, { 'X-Takto-Cache': 'HIT', Age: String(Math.floor(age)) });
+
+  if (!(await allowed(request, env))) {
+    if (kept && age < ttl + STALE) return reply(kept.body, 200, { 'X-Takto-Cache': 'STALE', Age: String(Math.floor(age)) });
+    return reply('too many requests', 429, tooMany);
+  }
 
   // 3. The own server if there is one, else (or when it fails) OJP; once for all equal requests arriving meanwhile.
   let pending = inFlight.get(key);
@@ -254,6 +277,7 @@ async function formation(request, env, deps) {
   const t = deps.now();
   const kept = memory.get(key);
   if (kept && (t - kept.storedAt) / 1000 < FORMATION_TTL) return json(kept.body, 200, { 'X-Takto-Cache': 'HIT' });
+  if (!(await allowed(request, env))) return json('{"error":"too many requests"}', 429, tooMany);
   const url = new URL('formation', env.ORIGIN_URL);
   url.search = new URLSearchParams({ journey, day }).toString();
   try {

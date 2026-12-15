@@ -245,3 +245,53 @@ test('formations come from the own server and are kept briefly', async () => {
   assert.equal((await handle(get(q), env, p.deps)).status, 404); // no own server: no formations
   assert.equal(p.calls.length, 0); // never OJP
 });
+
+/** A rate-limiting binding allowing [limit] requests per address, counting what it was asked. */
+function limiter(limit) {
+  const used = new Map();
+  return {
+    used,
+    limit: async ({ key }) => {
+      used.set(key, (used.get(key) ?? 0) + 1);
+      return { success: used.get(key) <= limit };
+    },
+  };
+}
+
+const from = (ip, body) =>
+  new Request('https://proxy.example/', { method: 'POST', body, headers: { 'CF-Connecting-IP': ip } });
+
+test('an address that asks for too many new answers gets 429, cached answers still come', async () => {
+  const p = platform();
+  const PER_IP = limiter(2);
+  const limited = { ...env, PER_IP };
+  await handle(from('1.1.1.1', stopEvent('ch:1:sloid:1')), limited, p.deps);
+  await handle(from('1.1.1.1', stopEvent('ch:1:sloid:2')), limited, p.deps);
+  const third = await handle(from('1.1.1.1', stopEvent('ch:1:sloid:3')), limited, p.deps);
+  assert.equal(third.status, 429);
+  assert.equal(third.headers.get('Retry-After'), '60');
+  assert.equal(p.calls.length, 2);
+  // a cache hit is not counted and not refused
+  const hit = await handle(from('1.1.1.1', stopEvent('ch:1:sloid:1')), limited, p.deps);
+  assert.equal(hit.status, 200);
+  assert.equal(hit.headers.get('X-Takto-Cache'), 'HIT');
+  assert.equal(PER_IP.used.get('1.1.1.1'), 3);
+  // other addresses have their own count
+  assert.equal((await handle(from('2.2.2.2', stopEvent('ch:1:sloid:3')), limited, p.deps)).status, 200);
+});
+
+test('over the limit, a recent expired answer stands in', async () => {
+  const p = platform();
+  const limited = { ...env, PER_IP: limiter(1) };
+  await handle(from('1.1.1.1', stopEvent('ch:1:sloid:1')), limited, p.deps);
+  p.tick(60);
+  const res = await handle(from('1.1.1.1', stopEvent('ch:1:sloid:1')), limited, p.deps);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('X-Takto-Cache'), 'STALE');
+});
+
+test('a failing limiter lets requests through', async () => {
+  const p = platform();
+  const broken = { ...env, PER_IP: { limit: async () => { throw new Error('down'); } } };
+  assert.equal((await handle(from('1.1.1.1', stopEvent('ch:1:sloid:1')), broken, p.deps)).status, 200);
+});
