@@ -5,6 +5,9 @@ Output (in --out):
   switzerland.sqlite.gz   all stops and departures in the feed
   manifest.json           what the app reads to download and update the pack
 
+With --occupancy, the occupancy forecast of opentransportdata.swiss (the JSON archive,
+dataset occupancy-forecast-json-dataset) is added for the next --occupancy-days days.
+
 Only the Python standard library is used; the GTFS zip is streamed.
 
 Pack schema (SCHEMA_VERSION 2):
@@ -19,9 +22,20 @@ Pack schema (SCHEMA_VERSION 2):
   pattern_stops(pattern_id, seq, stop_id, arr, dep, board)
                           arr/dep in seconds relative to the trip start;
                           board = 0 when passengers cannot board there
-  trips(pattern_id, service_id, start)
-                          start = seconds after midnight of the service day
+  trips(pattern_id, service_id, start, features)
+                          start = seconds after midnight of the service day;
+                          features = feature_sets.id, or NULL
   services(id, bits)      bit i set = runs on feed_start + i days
+  feature_sets(id, codes) on-board features as HRDF attribute codes ("WR BZ VR"),
+                          from the hints column of the Swiss trips.txt
+  occupancy(pattern_id, start, day, levels)
+                          expected occupancy when leaving each stop of the trip on
+                          feed_start + day: one hex digit per stop, 4 x first class
+                          + second class, each 0 unknown, 1 low, 2 medium, 3 high
+
+Packs from before the features and occupancy have neither the column nor the tables:
+meta "extras" lists what a pack has ("features occupancy"). The schema number stays 2,
+so apps that do not know them keep reading the pack.
 """
 from __future__ import annotations
 
@@ -41,6 +55,16 @@ import unicodedata
 import zipfile
 
 SCHEMA_VERSION = 2
+
+# HRDF attribute codes the app shows (icons in app/lib/ui/train_features.dart); the
+# hints column of the Swiss trips.txt has about a hundred more, mostly internal.
+FEATURE_CODES = frozenset("WR WS SN FA FZ RZ BZ NF PH R 2 WV FS VR VB VN".split())
+
+# Occupancy forecast levels (SIRI) -> 1 low, 2 medium, 3 high, as Occupancy.fromSiri in the app.
+OCCUPANCY_LEVELS = {
+    "empty": 1, "manySeatsAvailable": 1, "fewSeatsAvailable": 2, "standingRoomOnly": 3,
+    "crushedStandingRoomOnly": 3, "full": 3, "notAcceptingPassengers": 3,
+}
 PACK_ID = "switzerland"
 PACK_NAME = "Schweiz / Suisse / Svizzera"
 
@@ -93,8 +117,8 @@ def log(msg: str):
 # ---------------------------------------------------------------- loading
 
 def load_stops(zf):
-    """Return (stop_id -> (name, lat, lon), stop_id -> station id)."""
-    info, parent = {}, {}
+    """Return (stop_id -> (name, lat, lon), stop_id -> station id, station id -> UIC number)."""
+    info, parent, didok = {}, {}, {}
     for r in open_csv(zf, "stops.txt"):
         try:
             lat, lon = float(r["stop_lat"]), float(r["stop_lon"])
@@ -104,8 +128,15 @@ def load_stops(zf):
         p = (r.get("parent_station") or "").strip()
         if p:
             parent[r["stop_id"]] = p
+        if r.get("didok"):
+            didok[r["stop_id"]] = r["didok"].strip()
     station = {sid: (parent[sid] if parent.get(sid) in info else sid) for sid in info}
-    return info, station
+    # Station rows often lack the number its platforms carry.
+    uic = {}
+    for sid, st in station.items():
+        if sid in didok:
+            uic.setdefault(st, didok[sid])
+    return info, station, uic
 
 
 def load_services(zf):
@@ -139,6 +170,11 @@ def load_services(zf):
     return start, n, {k: bytes(v) for k, v in bits.items()}
 
 
+def load_route_agencies(zf):
+    """route_id -> agency_id (the operator number the occupancy forecast uses, e.g. "11")."""
+    return {r["route_id"]: (r.get("agency_id") or "").strip() for r in open_csv(zf, "routes.txt")}
+
+
 def load_routes(zf):
     agencies = {r.get("agency_id", ""): r.get("agency_name", "") for r in open_csv(zf, "agency.txt")}
     return {
@@ -154,9 +190,15 @@ def load_routes(zf):
 
 
 def load_trips(zf):
-    """trip_id -> (route_id, service_id, headsign)."""
+    """trip_id -> (route_id, service_id, headsign, train number, feature codes)."""
     return {
-        r["trip_id"]: (r["route_id"], r["service_id"], (r.get("trip_headsign") or "").strip())
+        r["trip_id"]: (
+            r["route_id"],
+            r["service_id"],
+            (r.get("trip_headsign") or "").strip(),
+            (r.get("trip_short_name") or "").strip(),
+            tuple(sorted(FEATURE_CODES.intersection((r.get("hints") or "").split()))),
+        )
         for r in open_csv(zf, "trips.txt")
     }
 
@@ -205,8 +247,12 @@ CREATE TABLE patterns(id INTEGER PRIMARY KEY, route_id INTEGER NOT NULL, headsig
 CREATE TABLE pattern_stops(pattern_id INTEGER NOT NULL, seq INTEGER NOT NULL,
                            stop_id INTEGER NOT NULL, arr INTEGER NOT NULL, dep INTEGER NOT NULL,
                            board INTEGER NOT NULL, PRIMARY KEY(pattern_id, seq)) WITHOUT ROWID;
-CREATE TABLE trips(pattern_id INTEGER NOT NULL, service_id INTEGER NOT NULL, start INTEGER NOT NULL);
+CREATE TABLE trips(pattern_id INTEGER NOT NULL, service_id INTEGER NOT NULL, start INTEGER NOT NULL,
+                   features INTEGER);
 CREATE TABLE services(id INTEGER PRIMARY KEY, bits BLOB NOT NULL);
+CREATE TABLE feature_sets(id INTEGER PRIMARY KEY, codes TEXT NOT NULL);
+CREATE TABLE occupancy(pattern_id INTEGER NOT NULL, start INTEGER NOT NULL, day INTEGER NOT NULL,
+                       levels TEXT NOT NULL, PRIMARY KEY(pattern_id, day, start)) WITHOUT ROWID;
 """
 
 INDEXES = """
@@ -253,7 +299,7 @@ def drop_duplicates(trips_out, patterns, route_ids, routes, service_ids):
     # group -> minute -> trips kept: [pid, start, bits]
     kept_by: dict[tuple, dict[int, list]] = {}
     kept = []
-    for pid, sid, start in sorted(trips_out, key=lambda t: t[2]):
+    for pid, sid, start, *rest in sorted(trips_out, key=lambda t: t[2]):
         group, rid, deps = info[pid]
         bits = bits_by_sid[sid]
         buckets = kept_by.setdefault(group, {})
@@ -277,22 +323,84 @@ def drop_duplicates(trips_out, patterns, route_ids, routes, service_ids):
             sid = service_ids.get(b) or service_ids.setdefault(b, len(service_ids) + 1)
             bits_by_sid[sid] = new
         buckets.setdefault(start // 60, []).append((pid, start, new))
-        kept.append((pid, sid, start))
-    used = {pid for pid, _, _ in kept}
+        kept.append((pid, sid, start, *rest))
+    used = {t[0] for t in kept}
     log(f"duplicates: {len(trips_out) - len(kept)} trips dropped, "
         f"{len(patterns) - len(used)} patterns no longer used")
     return kept, {k: pid for k, pid in patterns.items() if pid in used}
 
 
-def build(gtfs_path: str, out_dir: str, base_url: str):
+def station_uic(station_id: str, uic: dict) -> str | None:
+    """UIC number of a station, as the occupancy forecast names it (8503000 for ch:1:sloid:3000)."""
+    if station_id in uic:
+        return uic[station_id]
+    m = SLOID_RE.match(stop_ref(station_id))
+    return f"85{int(m.group(1).rsplit(':', 1)[1]):05d}" if m else None
+
+
+def match_occupancy(path, trips_out, patterns, uic_by_stop, service_ids, feed_start, n_days, first, days):
+    """Occupancy rows {(pattern_id, day, start): levels} for the forecast's trains on
+    [first, first + days). A train is found by operator and train number among the trips
+    running that day, then each section by station and departure minute."""
+    by_train: dict[tuple, list] = {}
+    for pid, sid, start, _, key in trips_out:
+        if key:
+            by_train.setdefault(key, []).append((pid, sid, start))
+    calls = {pid: (k[2], k[4]) for k, pid in patterns.items()}
+    bits = {sid: int.from_bytes(b, "little") for b, sid in service_ids.items()}
+    rows: dict[tuple, str] = {}
+    trains = found = 0
+    with zipfile.ZipFile(path) as zf:
+        for name in sorted(zf.namelist()):
+            m = re.match(r"(\d{4}-\d\d-\d\d)/[^/]+\.json$", name)
+            if not m:
+                continue
+            date = dt.date.fromisoformat(m.group(1))
+            day = (date - feed_start).days
+            if not (first <= date < first + dt.timedelta(days=days) and 0 <= day < n_days):
+                continue
+            with zf.open(name) as f:
+                data = json.load(f)
+            operator = str(data.get("operatorRef", ""))
+            for train in data.get("trains", []):
+                trains += 1
+                sections = []
+                for sec in train.get("sections", []):
+                    t = parse_time(sec["departureTime"]) + 86400 * int(sec.get("departureDayShift") or 0)
+                    lv = {o.get("fareClass"): OCCUPANCY_LEVELS.get(o.get("occupancyLevel"), 0)
+                          for o in sec.get("expectedDepartureOccupancies", [])}
+                    sections.append((str(sec.get("departureStationId")), t // 60,
+                                     lv.get("firstClass", 0) * 4 + lv.get("secondClass", 0)))
+                for pid, sid, start in by_train.get((operator, str(train.get("trainNumber", ""))), ()):
+                    if not bits[sid] >> day & 1:
+                        continue
+                    stations, deps = calls[pid]
+                    at = {(uic_by_stop.get(st), (start + d) // 60): i for i, (st, d) in enumerate(zip(stations, deps))}
+                    levels = [0] * len(stations)
+                    for uic, minute, value in sections:
+                        i = at.get((uic, minute))
+                        if i is not None:
+                            levels[i] = value
+                    if any(levels):
+                        rows[(pid, day, start)] = "".join(f"{v:x}" for v in levels)
+                        found += 1
+                        break
+    log(f"occupancy: {found} of {trains} forecast trains matched, {len(rows)} rows")
+    return rows
+
+
+def build(gtfs_path: str, out_dir: str, base_url: str, occupancy_path: str | None = None,
+          occupancy_days: int = 14, today: dt.date | None = None, created: str | None = None):
     os.makedirs(out_dir, exist_ok=True)
-    created = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    created = created or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     stop_ids: dict[str, int] = {}
     route_ids: dict[str, int] = {}
     service_ids: dict[bytes, int] = {}
     patterns: dict[tuple, int] = {}
-    trips_out: list[tuple[int, int, int]] = []
+    feature_ids: dict[tuple, int] = {}
+    # (pattern, service, start, feature set or None, (agency, train number) or None)
+    trips_out: list[tuple] = []
 
     def intern(d, key):
         v = d.get(key)
@@ -302,9 +410,10 @@ def build(gtfs_path: str, out_dir: str, base_url: str):
 
     with zipfile.ZipFile(gtfs_path) as zf:
         log("reading stops, calendars, routes, trips")
-        stops, station = load_stops(zf)
+        stops, station, uic = load_stops(zf)
         feed_start, n_days, services = load_services(zf)
         routes = load_routes(zf)
+        route_agency = load_route_agencies(zf)
         trips = load_trips(zf)
         freqs = load_frequencies(zf)
         log(f"{len(stops)} stops, {len(routes)} routes, {len(trips)} trips, {n_days} days")
@@ -319,7 +428,7 @@ def build(gtfs_path: str, out_dir: str, base_url: str):
             t = trips.get(trip_id)
             if t is None or len(rows) < 2:
                 continue
-            route_id, service_id, headsign = t
+            route_id, service_id, headsign, number, codes = t
             if not active.get(service_id) or route_id not in routes:
                 continue
             rows.sort()
@@ -339,15 +448,24 @@ def build(gtfs_path: str, out_dir: str, base_url: str):
             )
             pid = intern(patterns, key)
             sid = intern(service_ids, services[service_id])
+            feats = intern(feature_ids, codes) if codes else None
             if trip_id in freqs:
                 for f_start, f_end, headway in freqs[trip_id]:
                     for s in range(f_start, f_end, max(headway, 60)):
-                        trips_out.append((pid, sid, s))
+                        trips_out.append((pid, sid, s, feats, None))
             else:
-                trips_out.append((pid, sid, start))
+                train = (route_agency.get(route_id, ""), number) if number else None
+                trips_out.append((pid, sid, start, feats, train))
         log(f"{n} trips read: {len(trips_out)} kept, {len(patterns)} patterns, "
             f"{len(service_ids)} distinct calendars, {len(stop_ids)} stations")
         trips_out, patterns = drop_duplicates(trips_out, patterns, route_ids, routes, service_ids)
+
+    occupancy = {}
+    if occupancy_path:
+        uic_by_stop = {pid: station_uic(sid, uic) for sid, pid in stop_ids.items()}
+        occupancy = match_occupancy(occupancy_path, trips_out, patterns, uic_by_stop, service_ids, feed_start,
+                                    n_days, today or dt.date.today(), occupancy_days)
+    extras = "features occupancy" if occupancy_path else "features"
 
     feed_end = feed_start + dt.timedelta(days=n_days - 1)
     path = os.path.join(out_dir, f"{PACK_ID}.sqlite")
@@ -358,7 +476,7 @@ def build(gtfs_path: str, out_dir: str, base_url: str):
     db.executemany("INSERT INTO meta VALUES(?,?)", [
         ("schema", str(SCHEMA_VERSION)), ("name", PACK_NAME),
         ("feed_start", feed_start.strftime("%Y%m%d")), ("feed_end", feed_end.strftime("%Y%m%d")),
-        ("created", created),
+        ("created", created), ("extras", extras),
     ])
     db.executemany("INSERT INTO stops VALUES(?,?,?,?,?,?)", (
         (pid, stop_ref(sid), stops[sid][0], normalize(stops[sid][0]),
@@ -373,7 +491,10 @@ def build(gtfs_path: str, out_dir: str, base_url: str):
         (pid, i, s, a, d, b)
         for k, pid in patterns.items()
         for i, (s, a, d, b) in enumerate(zip(k[2], k[3], k[4], k[5]))))
-    db.executemany("INSERT INTO trips VALUES(?,?,?)", trips_out)
+    db.executemany("INSERT INTO trips VALUES(?,?,?,?)", (t[:4] for t in trips_out))
+    db.executemany("INSERT INTO feature_sets VALUES(?,?)", ((fid, " ".join(k)) for k, fid in feature_ids.items()))
+    db.executemany("INSERT INTO occupancy VALUES(?,?,?,?)", (
+        (pid, start, day, levels) for (pid, day, start), levels in occupancy.items()))
     db.executescript(INDEXES)
     db.commit()
     db.execute("VACUUM")
@@ -409,8 +530,10 @@ def main(argv=None):
     ap.add_argument("--out", default="dist")
     ap.add_argument("--base-url", default="",
                     help="URL prefix where the pack will be hosted (manifest url = base-url + file name)")
+    ap.add_argument("--occupancy", help="path to the occupancy forecast JSON archive (occupancyforecastjson.zip)")
+    ap.add_argument("--occupancy-days", type=int, default=14, help="days of occupancy forecast to include")
     args = ap.parse_args(argv)
-    build(args.gtfs, args.out, args.base_url)
+    build(args.gtfs, args.out, args.base_url, args.occupancy, args.occupancy_days)
 
 
 if __name__ == "__main__":

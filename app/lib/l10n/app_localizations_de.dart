@@ -381,4 +381,52 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get featureRestaurant => 'Restaurant';
+
+  @override
+  String get featureBistro => 'Bistro';
+
+  @override
+  String get featureCatering => 'Cateringzone / Automaten';
+
+  @override
+  String get featureFamilyCoach => 'Familienwagen mit Spielplatz';
+
+  @override
+  String get featureFamilyZone => 'Familienzone ohne Spielplatz';
+
+  @override
+  String get featureQuietZone => 'Ruhezone in 1. Klasse';
+
+  @override
+  String get featureBusinessZone => 'Businesszone in 1. Klasse';
+
+  @override
+  String get featureLowFloor => 'Niederflureinstieg';
+
+  @override
+  String get featureStep => 'Kein Niederflur';
+
+  @override
+  String get featureSeatReservation => 'Platzreservierung möglich';
+
+  @override
+  String get featureSecondClassOnly => 'Nur 2. Klasse';
+
+  @override
+  String get featureWifi => 'WLAN Hotspot verfügbar';
+
+  @override
+  String get featureFreeSurf => 'Gratis-Internet mit der App SBB FreeSurf';
+
+  @override
+  String get featureBikeReservation => 'VELOS: Reservierung obligatorisch';
+
+  @override
+  String get featureBikeLimited => 'VELOS: Platzzahl eingeschränkt';
+
+  @override
+  String get featureNoBike => 'VELOS: Keine Beförderung möglich';
 }

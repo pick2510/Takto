@@ -32,7 +32,15 @@ class SqfliteSource implements SqlSource {
 }
 
 class TimetableDb {
-  TimetableDb._(this._db, this.feedStart, this.feedEnd, this.created, {required this.webLayout});
+  TimetableDb._(
+    this._db,
+    this.feedStart,
+    this.feedEnd,
+    this.created, {
+    required this.webLayout,
+    this.hasFeatures = false,
+    this.hasOccupancy = false,
+  });
 
   final SqlSource _db;
   final DateTime feedStart;
@@ -42,6 +50,14 @@ class TimetableDb {
   /// The copy the web version reads over HTTP (pipeline/make_web_db.py): data
   /// for one screen sits together in compressed blocks, to keep requests few.
   final bool webLayout;
+
+  /// Whether trips carry on-board features and the occupancy forecast (meta "extras"); older
+  /// packs have neither.
+  final bool hasFeatures;
+  final bool hasOccupancy;
+
+  /// Feature sets by id, as HRDF attribute codes ("WR", "VR"...), loaded as departures need them.
+  final Map<int, List<String>> _featureSets = {};
 
   /// Service calendars, loaded as departures need them.
   final Map<int, Uint8List> _services = {};
@@ -64,12 +80,16 @@ class TimetableDb {
       await db.close();
       throw StateError('Unsupported pack schema ${meta['schema']}');
     }
+    final web = meta['layout'] == 'web';
+    final extras = (meta['extras'] ?? '').split(' ');
     return TimetableDb._(
       db,
       parseYmd(meta['feed_start']!),
       parseYmd(meta['feed_end']!),
       meta['created'] ?? '',
-      webLayout: meta['layout'] == 'web',
+      webLayout: web,
+      hasFeatures: extras.contains('features'),
+      hasOccupancy: extras.contains('occupancy'),
     );
   }
 
@@ -210,9 +230,11 @@ class TimetableDb {
 
   // ---------------------------------------------------------------- departures
 
-  static const _departuresSql = '''
+  static String _departuresSql(bool features) =>
+      '''
 SELECT t.start + ps.dep AS dep, t.start AS start, t.service_id AS service_id, ps.pattern_id AS pattern_id,
-       r.short_name AS line, r.category AS category, r.type AS type, p.headsign AS headsign, r.agency AS agency
+       r.short_name AS line, r.category AS category, r.type AS type, p.headsign AS headsign, r.agency AS agency,
+       ps.seq AS seq${features ? ', t.features AS features' : ''}
 FROM stops s
 JOIN pattern_stops ps ON ps.stop_id = s.id
 JOIN patterns p ON p.id = ps.pattern_id
@@ -235,11 +257,19 @@ ORDER BY dep''';
       final lo = from.difference(day).inSeconds;
       final hi = to.difference(day).inSeconds;
       if (hi < 0) continue;
-      final rows = await _db.query(_departuresSql, [stopRef, math.max(lo, 0), hi]);
-      await _loadServices(rows.map((r) => r['service_id'] as int));
+      final all = await _db.query(_departuresSql(hasFeatures), [stopRef, math.max(lo, 0), hi]);
+      await _loadServices(all.map((r) => r['service_id'] as int));
+      final rows = [
+        for (final r in all)
+          if (_runs(r['service_id'] as int, day)) r,
+      ];
+      if (hasFeatures) await _loadFeatureSets(rows.map((r) => r['features'] as int?).nonNulls);
+      final occupancy = hasOccupancy ? await _occupancy(day, rows) : const <String, String>{};
       for (final r in rows) {
-        if (!_runs(r['service_id'] as int, day)) continue;
         final secs = r['dep'] as int;
+        final levels = occupancy['${r['pattern_id']}|${r['start']}'];
+        final seq = r['seq'] as int;
+        final level = levels == null || seq >= levels.length ? 0 : int.parse(levels[seq], radix: 16);
         out.add(
           Departure(
             line: r['line'] as String? ?? '',
@@ -253,6 +283,12 @@ ORDER BY dep''';
               tripStart: r['start'] as int,
               serviceDay: day,
             ),
+            // The pack has codes only; the board and journey show their texts (featureLabel).
+            features: [
+              for (final c in _featureSets[r['features']] ?? const <String>[]) TrainFeature(featureCode(c), ''),
+            ],
+            occupancyFirst: _level(level ~/ 4),
+            occupancySecond: _level(level % 4),
           ),
         );
       }
@@ -260,6 +296,63 @@ ORDER BY dep''';
     out.sort((a, b) => a.planned.compareTo(b.planned));
     return out.take(limit).toList();
   }
+
+  Future<void> _loadFeatureSets(Iterable<int> ids) async {
+    if (webLayout) {
+      // One small block with all sets.
+      if (_featureSets.isNotEmpty) return;
+      final rows = await _db.query("SELECT data FROM blobs WHERE name = 'feature_sets'");
+      if (rows.isEmpty) return;
+      for (final MapEntry(:key, :value) in (_unpack(rows.first['data']) as Map<String, Object?>).entries) {
+        _featureSets[int.parse(key)] = (value as String).split(' ');
+      }
+      return;
+    }
+    final missing = ids.where((id) => !_featureSets.containsKey(id)).toSet().toList();
+    for (var i = 0; i < missing.length; i += 400) {
+      final batch = missing.sublist(i, math.min(i + 400, missing.length));
+      final rows = await _db.query(
+        'SELECT id, codes FROM feature_sets WHERE id IN (${List.filled(batch.length, '?').join(',')})',
+        batch,
+      );
+      for (final r in rows) {
+        _featureSets[r['id'] as int] = (r['codes'] as String).split(' ');
+      }
+    }
+  }
+
+  /// The occupancy forecast of [rows] on [day], by "pattern|start": one hex digit per stop.
+  Future<Map<String, String>> _occupancy(DateTime day, List<Map<String, Object?>> rows) async {
+    final dayIndex = _dayIndex(day);
+    final patterns = rows.map((r) => r['pattern_id'] as int).toSet().toList();
+    final out = <String, String>{};
+    for (var i = 0; i < patterns.length; i += 400) {
+      final batch = patterns.sublist(i, math.min(i + 400, patterns.length));
+      final found = await _db.query(
+        'SELECT pattern_id, start, levels FROM occupancy WHERE day = ? '
+        'AND pattern_id IN (${List.filled(batch.length, '?').join(',')})',
+        [dayIndex, ...batch],
+      );
+      for (final r in found) {
+        out['${r['pattern_id']}|${r['start']}'] = r['levels'] as String;
+      }
+    }
+    return out;
+  }
+
+  /// Days from the feed start to [day].
+  int _dayIndex(DateTime day) => DateTime.utc(
+    day.year,
+    day.month,
+    day.day,
+  ).difference(DateTime.utc(feedStart.year, feedStart.month, feedStart.day)).inDays;
+
+  static Occupancy? _level(int v) => switch (v) {
+    1 => Occupancy.low,
+    2 => Occupancy.medium,
+    3 => Occupancy.high,
+    _ => null,
+  };
 
   /// Web layout: the stop's block lists, per pattern, the departure offset,
   /// what to display and all trips (start deltas and calendars).
@@ -275,6 +368,7 @@ ORDER BY dep''';
     _blocks[stopRef] = block; // most recent last
     if (_blocks.length > 20) _blocks.remove(_blocks.keys.first);
     await _loadAllServices();
+    if (hasFeatures) await _loadFeatureSets(const []);
 
     final out = <Departure>[];
     final firstDay = DateTime(from.year, from.month, from.day).subtract(const Duration(days: 1));
@@ -282,10 +376,23 @@ ORDER BY dep''';
       final lo = math.max(from.difference(day).inSeconds, 0);
       final hi = to.difference(day).inSeconds;
       if (hi < 0) continue;
+      // The day's occupancy forecast when leaving this stop, by "pattern|trip index".
+      final occupancy = <String, int>{};
+      if (hasOccupancy) {
+        final rows = await _db.query(
+          'SELECT o.data AS data FROM stops s JOIN stop_occupancy o ON o.id = s.id WHERE s.ref = ? AND o.day = ?',
+          [stopRef, _dayIndex(day)],
+        );
+        for (final o in rows.isEmpty ? const [] : (_unpack(rows.first['data']) as List<Object?>)) {
+          final v = o as List<Object?>;
+          occupancy['${v[0]}|${v[1]}'] = v[2] as int;
+        }
+      }
       for (final e in block.cast<List<Object?>>()) {
         final dep = e[1] as int;
         final deltas = e[6] as List<Object?>;
         final services = e[7] as List<Object?>;
+        final features = e.length > 9 ? e[9] as List<Object?> : null; // feature set per trip
         var start = 0;
         for (var i = 0; i < deltas.length; i++) {
           start += deltas[i] as int;
@@ -303,6 +410,11 @@ ORDER BY dep''';
               destination: e[5] as String? ?? '',
               planned: _at(day, secs),
               offlineTrip: OfflineTripRef(patternId: e[0] as int, tripStart: start, serviceDay: day),
+              features: [
+                for (final c in _featureSets[features?[i]] ?? const <String>[]) TrainFeature(featureCode(c), ''),
+              ],
+              occupancyFirst: _level((occupancy['${e[0]}|$i'] ?? 0) ~/ 4),
+              occupancySecond: _level((occupancy['${e[0]}|$i'] ?? 0) % 4),
             ),
           );
         }
@@ -412,6 +524,9 @@ WHERE ps.pattern_id = ? ORDER BY ps.seq''',
   static DateTime _at(DateTime day, int seconds) =>
       DateTime(day.year, day.month, day.day, 12).subtract(const Duration(hours: 12)).add(Duration(seconds: seconds));
 }
+
+/// An HRDF attribute code as OJP names it: "WR" -> "A__WR", "R" -> "A___R".
+String featureCode(String hrdf) => 'A_${hrdf.padLeft(3, '_')}';
 
 /// Extended GTFS route types (used by the Swiss feed) and basic ones.
 TransportMode modeForRoute(int type, String? category) {

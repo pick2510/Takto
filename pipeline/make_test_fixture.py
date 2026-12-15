@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 import build_packs  # noqa: E402
 import make_web_db  # noqa: E402
-from test_build_packs import FILES  # noqa: E402
+from test_build_packs import FILES, OCCUPANCY_TODAY, write_occupancy  # noqa: E402
 
 out = os.path.join(os.path.dirname(__file__), "..", "app", "test", "fixtures", "mini.sqlite")
 with tempfile.TemporaryDirectory() as tmp:
@@ -22,7 +22,10 @@ with tempfile.TemporaryDirectory() as tmp:
     with zipfile.ZipFile(gtfs, "w") as zf:
         for name, content in FILES.items():
             zf.writestr(name, content)
-    build_packs.build(gtfs, tmp, "")
+    occupancy = os.path.join(tmp, "occupancy.zip")
+    write_occupancy(occupancy)
+    # A fixed build time: test/pack_update_test.dart compares it with a release's.
+    build_packs.build(gtfs, tmp, "", occupancy, 14, OCCUPANCY_TODAY, created="2026-12-13T11:57:03Z")
     with gzip.open(os.path.join(tmp, "switzerland.sqlite.gz")) as fi, open(out, "wb") as fo:
         shutil.copyfileobj(fi, fo)
     web_dir = os.path.join(tmp, "web")

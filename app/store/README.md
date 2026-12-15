@@ -9,6 +9,7 @@ Material for the App Store Connect page of Takto (iPhone only).
 | Privacy policy URL | https://pick2510.github.io/Takto/privacy.html (from `web/privacy.html`) |
 | Support URL | https://github.com/pick2510/Takto |
 | Category | Navigation (secondary: Travel) |
+| App Review notes | `review_notes.md` |
 
 The screenshots come from the sample data of the golden tests (14 Dec 2026, 08:00). After UI changes:
 

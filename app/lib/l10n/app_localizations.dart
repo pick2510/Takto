@@ -729,6 +729,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{and 1 more line} other{and {count} more lines}}'**
   String moreLines(int count);
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Restaurant'**
+  String get featureRestaurant;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Bistro'**
+  String get featureBistro;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Catering zone / Vending machine'**
+  String get featureCatering;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Family Coach with play area'**
+  String get featureFamilyCoach;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Family zone without play area'**
+  String get featureFamilyZone;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet zone in 1st class'**
+  String get featureQuietZone;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Business zone in 1st class'**
+  String get featureBusinessZone;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Low-floor access'**
+  String get featureLowFloor;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Access with step'**
+  String get featureStep;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Seat reservation possible'**
+  String get featureSeatReservation;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'2nd class only'**
+  String get featureSecondClassOnly;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'WiFi Hotspot available'**
+  String get featureWifi;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'Free Internet with the SBB FreeSurf app'**
+  String get featureFreeSurf;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'BICYCLES: Reservation required'**
+  String get featureBikeReservation;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'BICYCLES: Limited number of places'**
+  String get featureBikeLimited;
+
+  /// On-board feature of a trip from the offline timetable (HRDF attribute text)
+  ///
+  /// In en, this message translates to:
+  /// **'BICYCLES: Carriage not possible'**
+  String get featureNoBike;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

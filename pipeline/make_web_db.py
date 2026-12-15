@@ -15,7 +15,15 @@ screen needs into one contiguous place:
 - stop_words: one row per word of a stop name, carrying the stop itself, so a
   search reads one index range and nothing else;
 - stop_geo: stops clustered by 0.02° map squares for "nearby";
-- blobs['services']: all service calendars, compressed (loaded once).
+- blobs['services']: all service calendars, compressed (loaded once);
+- blobs['feature_sets']: the on-board feature sets trips refer to (loaded once);
+- stop_occupancy: per stop and day, the occupancy forecast when leaving the stop,
+  as [pattern, trip index, level] (level: see build_packs.py). Apart from the
+  departures, because a board needs one day of the forecast's two weeks.
+
+A departures entry is [pattern, dep, line, category, type, headsign, start deltas,
+calendars, operator, feature set per trip (0: none)]; the last is left out for packs
+without features.
 
 The phone pack (build_packs.py) keeps its normalized layout; TimetableDb in
 the app reads both (meta.layout = 'web' here).
@@ -58,6 +66,8 @@ CREATE TABLE stop_departures(id INTEGER PRIMARY KEY, data BLOB NOT NULL);
 CREATE TABLE pattern_calls(id INTEGER PRIMARY KEY, data BLOB NOT NULL);
 CREATE TABLE stop_lines(id INTEGER PRIMARY KEY, data BLOB NOT NULL);
 CREATE TABLE blobs(name TEXT PRIMARY KEY, data BLOB NOT NULL);
+CREATE TABLE stop_occupancy(id INTEGER NOT NULL, day INTEGER NOT NULL, data BLOB NOT NULL,
+                            PRIMARY KEY(id, day)) WITHOUT ROWID;
 """
 
 
@@ -87,6 +97,7 @@ def build(source: Path, out_dir: Path) -> dict:
 
         meta = dict(src.execute("SELECT key, value FROM meta"))
         meta["layout"] = "web"
+        extras = meta.get("extras", "").split()
         db.executemany("INSERT INTO meta VALUES (?, ?)", sorted(meta.items()))
 
         # Stops: by ref, by word, by map square.
@@ -107,16 +118,33 @@ def build(source: Path, out_dir: Path) -> dict:
             )
         }
 
-        # Trips per pattern: start times as deltas (they compress far better) and calendars.
-        trips: dict[int, tuple[list[int], list[int]]] = {}
+        # Trips per pattern: start times as deltas (they compress far better), calendars and
+        # feature sets.
+        trips: dict[int, tuple[list[int], list[int], list[int]]] = {}
+        index: dict[tuple[int, int], list[int]] = {}  # (pattern, start) -> trip indexes
         previous: dict[int, int] = {}
-        for pid, start, svc in src.execute(
-            "SELECT DISTINCT pattern_id, start, service_id FROM trips ORDER BY pattern_id, start, service_id"
+        features = "MAX(features)" if "features" in extras else "0"
+        for pid, start, svc, feats in src.execute(
+            f"SELECT pattern_id, start, service_id, {features} FROM trips"
+            " GROUP BY pattern_id, start, service_id ORDER BY pattern_id, start, service_id"
         ):
-            deltas, svcs = trips.setdefault(pid, ([], []))
+            deltas, svcs, fs = trips.setdefault(pid, ([], [], []))
+            index.setdefault((pid, start), []).append(len(deltas))
             deltas.append(start - previous.get(pid, 0))
             svcs.append(svc)
+            fs.append(feats or 0)
             previous[pid] = start
+
+        # Occupancy by pattern and stop: [trip index, day, level] where a level is known.
+        occupancy: dict[tuple[int, int], list] = {}
+        if "occupancy" in extras:
+            for pid, start, day, levels in src.execute(
+                "SELECT pattern_id, start, day, levels FROM occupancy ORDER BY pattern_id, day, start"
+            ):
+                for seq, c in enumerate(levels):
+                    if c != "0":
+                        for i in index.get((pid, start), ()):
+                            occupancy.setdefault((pid, seq), []).append([i, day, int(c, 16)])
 
         # Journey view: every stop of a pattern, in order.
         calls: dict[int, list] = {}
@@ -130,15 +158,24 @@ def build(source: Path, out_dir: Path) -> dict:
         # Departures per stop, as the phone query selects them: boarding allowed, not the last stop.
         last_seq = dict(src.execute("SELECT pattern_id, MAX(seq) FROM pattern_stops GROUP BY pattern_id"))
         per_stop: dict[int, list] = {}
+        stop_occupancy: dict[tuple[int, int], list] = {}
         for sid, pid, seq, dep in src.execute(
             "SELECT stop_id, pattern_id, seq, dep FROM pattern_stops WHERE board = 1 ORDER BY stop_id, pattern_id, seq"
         ):
             if seq >= last_seq[pid] or pid not in trips:
                 continue
             short, cat, typ, head, agency = label[pid]
-            deltas, svcs = trips[pid]
-            per_stop.setdefault(sid, []).append([pid, dep, short, cat, typ, head, deltas, svcs, agency])
+            deltas, svcs, fs = trips[pid]
+            entry = [pid, dep, short, cat, typ, head, deltas, svcs, agency]
+            if "features" in extras:
+                entry.append(fs)
+            per_stop.setdefault(sid, []).append(entry)
+            for i, day, level in occupancy.get((pid, seq), ()):
+                stop_occupancy.setdefault((sid, day), []).append([pid, i, level])
         db.executemany("INSERT INTO stop_departures VALUES (?, ?)", ((sid, pack(e)) for sid, e in sorted(per_stop.items())))
+        db.executemany(
+            "INSERT INTO stop_occupancy VALUES (?, ?, ?)", ((sid, day, pack(o)) for (sid, day), o in sorted(stop_occupancy.items()))
+        )
 
         # Lines per stop for the journey view: a few bytes each, so all stops of a journey sit on a
         # few pages instead of one departures block each.
@@ -165,6 +202,9 @@ def build(source: Path, out_dir: Path) -> dict:
                 ),
             ),
         )
+        if "features" in extras:
+            sets = {str(i): codes for i, codes in src.execute("SELECT id, codes FROM feature_sets")}
+            db.execute("INSERT INTO blobs VALUES ('feature_sets', ?)", (pack(sets),))
         src.close()
         db.commit()
         db.execute("VACUUM")

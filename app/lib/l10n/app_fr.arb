@@ -105,5 +105,21 @@
   "pickTime": "Date et heure",
   "timeNow": "Maintenant",
   "departuresAt": "Départs dès {when}",
-  "moreLines": "{count, plural, =1{et 1 autre ligne} other{et {count} autres lignes}}"
+  "moreLines": "{count, plural, =1{et 1 autre ligne} other{et {count} autres lignes}}",
+  "featureRestaurant": "Restaurant",
+  "featureBistro": "Bistro",
+  "featureCatering": "Zone catering / Distributeur",
+  "featureFamilyCoach": "Voiture-familles avec aire de jeux",
+  "featureFamilyZone": "Espace familles sans aire de jeux",
+  "featureQuietZone": "Espace silence en 1re classe",
+  "featureBusinessZone": "Espace affaires en 1re classe",
+  "featureLowFloor": "Accès à plancher surbaissé",
+  "featureStep": "Accès avec marche",
+  "featureSeatReservation": "Réservation de place possible",
+  "featureSecondClassOnly": "Seulement 2e classe",
+  "featureWifi": "WiFi Hotspot disponible",
+  "featureFreeSurf": "Connexion Internet gratuite avec l'app FreeSurf CFF",
+  "featureBikeReservation": "VELOS: Réservation obligatoire",
+  "featureBikeLimited": "VELOS: Nombre de places limité",
+  "featureNoBike": "VELOS: Pas de transport possible"
 }

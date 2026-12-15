@@ -381,4 +381,52 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get featureRestaurant => 'Restaurant';
+
+  @override
+  String get featureBistro => 'Bistro';
+
+  @override
+  String get featureCatering => 'Zone catering / Distributeur';
+
+  @override
+  String get featureFamilyCoach => 'Voiture-familles avec aire de jeux';
+
+  @override
+  String get featureFamilyZone => 'Espace familles sans aire de jeux';
+
+  @override
+  String get featureQuietZone => 'Espace silence en 1re classe';
+
+  @override
+  String get featureBusinessZone => 'Espace affaires en 1re classe';
+
+  @override
+  String get featureLowFloor => 'Accès à plancher surbaissé';
+
+  @override
+  String get featureStep => 'Accès avec marche';
+
+  @override
+  String get featureSeatReservation => 'Réservation de place possible';
+
+  @override
+  String get featureSecondClassOnly => 'Seulement 2e classe';
+
+  @override
+  String get featureWifi => 'WiFi Hotspot disponible';
+
+  @override
+  String get featureFreeSurf => 'Connexion Internet gratuite avec l\'app FreeSurf CFF';
+
+  @override
+  String get featureBikeReservation => 'VELOS: Réservation obligatoire';
+
+  @override
+  String get featureBikeLimited => 'VELOS: Nombre de places limité';
+
+  @override
+  String get featureNoBike => 'VELOS: Pas de transport possible';
 }

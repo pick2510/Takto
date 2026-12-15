@@ -37,11 +37,14 @@ FILES = {
                     "DUP,0,1,0,0,0,1,0,20261207,20261220\n",
     # holiday on Mon 14 Dec: weekday service removed, weekend service added
     "calendar_dates.txt": "service_id,date,exception_type\nWD,20261214,2\nWE,20261214,1\n",
-    "trips.txt": "route_id,service_id,trip_id,trip_headsign\n"
-                 "R4,WD,t1,Tiefenbrunnen\nR4,WD,t2,Tiefenbrunnen\nR4,WE,t3,Tiefenbrunnen\n"
-                 "R32,WD,t4,\nR4,WD,tlate,Tiefenbrunnen\nR9,WD,tfreq,Central\n"
+    # trip_short_name is the train number; hints holds HRDF attribute codes, most of
+    # which the app does not show (XX here).
+    "trips.txt": "route_id,service_id,trip_id,trip_headsign,trip_short_name,hints\n"
+                 "R4,WD,t1,Tiefenbrunnen,1234,WR VR NF XX\nR4,WD,t2,Tiefenbrunnen,1236,XX\n"
+                 "R4,WE,t3,Tiefenbrunnen,1234,WR VR NF XX\n"
+                 "R32,WD,t4,,,\nR4,WD,tlate,Tiefenbrunnen,,\nR9,WD,tfreq,Central,,\n"
                  # t2 again, leaving a minute earlier, on Tuesdays (a duplicate) and Saturdays (extra days)
-                 "R4dup,DUP,t2dup,Tiefenbrunnen\n",
+                 "R4dup,DUP,t2dup,Tiefenbrunnen,,\n",
     "frequencies.txt": "trip_id,start_time,end_time,headway_secs\ntfreq,06:00:00,07:00:00,1200\n",
     "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type\n"
                       "t1,08:00:00,08:00:00,ch:1:sloid:91000:0:A,1,0\nt1,08:02:00,08:02:00,ch:1:sloid:91001,2,0\nt1,08:10:00,08:10:00,ch:1:sloid:91002,3,0\n"
@@ -52,6 +55,41 @@ FILES = {
                       "tlate,24:30:00,24:30:00,ch:1:sloid:91000:0:A,1,0\ntlate,24:32:00,24:32:00,ch:1:sloid:91001,2,0\ntlate,24:40:00,24:40:00,ch:1:sloid:91002,3,0\n"
                       "tfreq,00:00:00,00:00:00,ch:1:sloid:91002,1,1\ntfreq,00:03:00,00:03:00,ch:1:sloid:91000:0:A,2,0\ntfreq,00:05:00,00:05:00,ch:1:sloid:91001,3,0\n",
 }
+
+
+
+def forecast(date, number, sections):
+    """One day of the occupancy forecast archive for operator VBZ."""
+    return json.dumps({"operatorRef": "VBZ", "opDate": date, "trains": [{"trainNumber": number, "sections": [
+        {"departureDayShift": 0, "departureStationId": uic, "departureTime": time,
+         "expectedDepartureOccupancies": [{"fareClass": "firstClass", "occupancyLevel": first},
+                                          {"fareClass": "secondClass", "occupancyLevel": second}]}
+        for uic, time, first, second in sections]}]})
+
+
+# Stations without a didok column: their UIC number comes from the SLOID (91000 -> 8591000).
+OCCUPANCY = {
+    # Tuesday: train 1234 is t1 at 08:00
+    "2026-12-08/operator-VBZ.json": forecast("2026-12-08", "1234", [
+        ("8591000", "08:00:00", "manySeatsAvailable", "fewSeatsAvailable"),
+        ("8591001", "08:02:00", "unknown", "standingRoomOnly")]),
+    # Saturday: the same number is t3 at 09:00
+    "2026-12-12/operator-VBZ.json": forecast("2026-12-12", "1234", [
+        ("8591000", "09:00:00", "fewSeatsAvailable", "manySeatsAvailable")]),
+    # a train that is not in the timetable, and a day after the window
+    "2026-12-09/operator-VBZ.json": forecast("2026-12-09", "9999", [
+        ("8591000", "08:00:00", "fewSeatsAvailable", "fewSeatsAvailable")]),
+    "2026-12-30/operator-VBZ.json": forecast("2026-12-30", "1234", [
+        ("8591000", "08:00:00", "fewSeatsAvailable", "fewSeatsAvailable")]),
+}
+OCCUPANCY_TODAY = dt.date(2026, 12, 8)
+
+
+def write_occupancy(path):
+    with zipfile.ZipFile(path, "w") as zf:
+        for name, content in OCCUPANCY.items():
+            zf.writestr(name, content)
+
 
 # The query the app runs (app/lib/data/offline/timetable_db.dart): departures at a
 # station whose absolute time (trip start + offset) falls inside [lo, hi] seconds.
@@ -85,7 +123,9 @@ class BuildPacksTest(unittest.TestCase):
             for name, content in FILES.items():
                 zf.writestr(name, content)
         cls.out = os.path.join(cls.tmp, "dist")
-        build_packs.build(gtfs, cls.out, "https://example.org/packs/")
+        occupancy = os.path.join(cls.tmp, "occupancy.zip")
+        write_occupancy(occupancy)
+        build_packs.build(gtfs, cls.out, "https://example.org/packs/", occupancy, 14, OCCUPANCY_TODAY)
         path = os.path.join(cls.tmp, "switzerland.sqlite")
         with gzip.open(os.path.join(cls.out, "switzerland.sqlite.gz")) as fi, open(path, "wb") as fo:
             fo.write(fi.read())
@@ -119,13 +159,25 @@ class BuildPacksTest(unittest.TestCase):
             (sid,) = web.execute("SELECT id FROM stops WHERE ref = ?", (ref,)).fetchone()
             row = web.execute("SELECT data FROM stop_departures WHERE id = ?", (sid,)).fetchone()
             got = []
-            for _pid, dep, line, _cat, _typ, head, deltas, svcs, _agency in (json.loads(zlib.decompress(row[0])) if row else []):
+            for _pid, dep, line, _cat, _typ, head, deltas, svcs, _agency, _fs in (
+                json.loads(zlib.decompress(row[0])) if row else []
+            ):
                 start = 0
                 for d, svc in zip(deltas, svcs):
                     start += d
                     got.append((start + dep, line, head, svc))
             want = self.db.execute(DEPARTURES_SQL, (ref, -10**6, 10**6)).fetchall()
             self.assertEqual(sorted(got), sorted(want), ref)
+        # Features and occupancy of t1 (08:00 on Tuesday, day 1) at HB: the first trip of line 4.
+        (hb_id,) = web.execute("SELECT id FROM stops WHERE ref = ?", (HB,)).fetchone()
+        entries = json.loads(zlib.decompress(web.execute(
+            "SELECT data FROM stop_departures WHERE id = ?", (hb_id,)).fetchone()[0]))
+        line4 = next(e for e in entries if e[2] == "4" and e[6][0] == 8 * 3600)
+        sets = json.loads(zlib.decompress(web.execute("SELECT data FROM blobs WHERE name = 'feature_sets'").fetchone()[0]))
+        self.assertEqual(sets[str(line4[9][0])], "NF VR WR")
+        occ = json.loads(zlib.decompress(web.execute(
+            "SELECT data FROM stop_occupancy WHERE id = ? AND day = 1", (hb_id,)).fetchone()[0]))
+        self.assertIn([line4[0], 0, 6], occ)
         words = {w for (w,) in web.execute("SELECT word FROM stop_words")}
         self.assertTrue({"zurich", "hb", "tiefenbrunnen"} <= words, words)
         web.close()
@@ -178,6 +230,30 @@ class BuildPacksTest(unittest.TestCase):
     def test_after_midnight(self):
         tue = dt.date(2026, 12, 8)
         self.assertEqual(self.departures(CENTRAL, tue, 24 * 3600, 25 * 3600)[0][0], 24 * 3600 + 32 * 60)
+
+    def test_features_from_hints(self):
+        rows = self.db.execute(
+            "SELECT t.start, f.codes FROM trips t JOIN patterns p ON p.id = t.pattern_id "
+            "JOIN routes r ON r.id = p.route_id LEFT JOIN feature_sets f ON f.id = t.features "
+            "WHERE r.short_name = '4' ORDER BY t.start").fetchall()
+        by_start = dict(rows)
+        self.assertEqual(by_start[8 * 3600], "NF VR WR")  # t1, unknown codes dropped
+        self.assertEqual(by_start[9 * 3600], "NF VR WR")  # t3 shares the set
+        self.assertIsNone(by_start[8 * 3600 + 15 * 60])  # t2: only codes the app does not show
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM feature_sets").fetchone(), (1,))
+        self.assertEqual(self.db.execute("SELECT value FROM meta WHERE key = 'extras'").fetchone(),
+                         ("features occupancy",))
+
+    def test_occupancy_per_stop_and_day(self):
+        rows = self.db.execute("SELECT start, day, levels FROM occupancy ORDER BY day").fetchall()
+        # 4 x first + second class at each stop: HB 1 and 2, Central unknown and 3, last stop none
+        self.assertEqual(rows, [(8 * 3600, 1, "630"), (9 * 3600, 5, "900")])
+
+    def test_station_uic(self):
+        self.assertEqual(build_packs.station_uic("Parentch:1:sloid:3000", {}), "8503000")
+        self.assertEqual(build_packs.station_uic("Parentch:1:sloid:3000", {"Parentch:1:sloid:3000": "8503000"}),
+                         "8503000")
+        self.assertIsNone(build_packs.station_uic("Parent8001093", {}))
 
     def test_frequencies_expand(self):
         tue = dt.date(2026, 12, 8)

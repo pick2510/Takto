@@ -55,6 +55,31 @@ void main() {
         expect(r.first.realtime, isFalse);
       });
 
+      test('features and occupancy forecast of a trip', () async {
+        final r = await db.departures(hb, DateTime(2026, 12, 8, 7, 59), DateTime(2026, 12, 8, 8, 20));
+        final t1 = r.firstWhere((d) => d.planned == DateTime(2026, 12, 8, 8));
+        // The other one is t2's duplicate kept on Tuesdays (08:14), with neither.
+        final t2 = r.firstWhere((d) => d != t1);
+        expect(t1.features.map((f) => f.code), ['A__NF', 'A__VR', 'A__WR']);
+        expect(t1.features.first.text, isEmpty); // the UI shows the localized text
+        expect((t1.occupancyFirst, t1.occupancySecond), (Occupancy.low, Occupancy.medium));
+        expect(t2.features, isEmpty);
+        expect((t2.occupancyFirst, t2.occupancySecond), (null, null));
+
+        // From the next stop on, the forecast of that stop.
+        final next = await db.departures(central, DateTime(2026, 12, 8, 8), DateTime(2026, 12, 8, 8, 5));
+        expect((next.single.occupancyFirst, next.single.occupancySecond), (null, Occupancy.high));
+
+        // The same train number on Saturday is another trip, with its own forecast.
+        final sat = await db.departures(hb, DateTime(2026, 12, 12, 9), DateTime(2026, 12, 12, 9, 1));
+        expect((sat.single.occupancyFirst, sat.single.occupancySecond), (Occupancy.medium, Occupancy.low));
+
+        // No forecast for days it does not cover.
+        final later = await db.departures(hb, DateTime(2026, 12, 15, 7, 59), DateTime(2026, 12, 15, 8, 1));
+        expect(later.single.features, isNotEmpty);
+        expect(later.single.occupancyFirst, isNull);
+      });
+
       test('holiday Monday runs the weekend service', () async {
         final r = await db.departures(central, DateTime(2026, 12, 14, 7), DateTime(2026, 12, 14, 10));
         expect(r.map((d) => d.planned), [DateTime(2026, 12, 14, 9, 2)]);
@@ -94,4 +119,10 @@ void main() {
       });
     });
   }
+
+  test('HRDF codes become OJP attribute codes', () {
+    expect(featureCode('WR'), 'A__WR');
+    expect(featureCode('R'), 'A___R');
+    expect(featureCode('2'), 'A___2');
+  });
 }

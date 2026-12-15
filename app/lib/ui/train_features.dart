@@ -92,6 +92,31 @@ TrainGlyph? glyphFor(String code) => switch (code) {
   _ => null,
 };
 
+/// The feature's text: OJP's own, or for the offline timetable, which has codes only, the official
+/// attribute text in the app's language.
+String featureLabel(TrainFeature f) {
+  if (f.text.isNotEmpty) return f.text;
+  return switch (f.code) {
+    'A__WR' => t.featureRestaurant,
+    'A__WS' => t.featureBistro,
+    'A__SN' => t.featureCatering,
+    'A__FA' => t.featureFamilyCoach,
+    'A__FZ' => t.featureFamilyZone,
+    'A__RZ' => t.featureQuietZone,
+    'A__BZ' => t.featureBusinessZone,
+    'A__NF' => t.featureLowFloor,
+    'A__PH' => t.featureStep,
+    'A___R' => t.featureSeatReservation,
+    'A___2' => t.featureSecondClassOnly,
+    'A__WV' => t.featureWifi,
+    'A__FS' => t.featureFreeSurf,
+    'A__VR' => t.featureBikeReservation,
+    'A__VB' => t.featureBikeLimited,
+    'A__VN' => t.featureNoBike,
+    _ => f.code,
+  };
+}
+
 /// Board rows show only what sets a vehicle apart, at most one per group: step-free access, Wi-Fi
 /// and reservations are on nearly every train and would only fill the row.
 const _boardGroups = [
@@ -105,7 +130,7 @@ const _boardGroups = [
 
 /// The features a board row shows, with their texts, at most [max].
 List<(TrainGlyph, String)> boardFeatures(List<TrainFeature> features, {int max = 4}) {
-  final have = {for (final f in features) ?glyphFor(f.code): f.text};
+  final have = {for (final f in features) ?glyphFor(f.code): featureLabel(f)};
   return [
     for (final group in _boardGroups)
       if (group.where(have.containsKey).firstOrNull case final g?) (g, have[g]!),
@@ -210,7 +235,7 @@ class OnBoardCard extends StatelessWidget {
                   if (o != null) row(GlyphIcon(occupancyGlyph(o), size: 20), occupancyText(o), label: cls),
                 for (final f in d.features)
                   // OJP lists Wi-Fi twice (hotspot and FreeSurf), with different texts: both are kept.
-                  if (seen.add(f.text))
+                  if (seen.add(featureLabel(f)))
                     row(switch (glyphFor(f.code)) {
                       final g? => GlyphIcon(g, size: 20),
                       null => Icon(
@@ -218,7 +243,7 @@ class OnBoardCard extends StatelessWidget {
                         size: 18,
                         color: cs.onSurfaceVariant,
                       ),
-                    }, f.text),
+                    }, featureLabel(f)),
               ],
             ),
           ),

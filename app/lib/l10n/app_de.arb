@@ -105,5 +105,21 @@
   "pickTime": "Datum und Zeit",
   "timeNow": "Jetzt",
   "departuresAt": "Abfahrten ab {when}",
-  "moreLines": "{count, plural, =1{und 1 weitere Linie} other{und {count} weitere Linien}}"
+  "moreLines": "{count, plural, =1{und 1 weitere Linie} other{und {count} weitere Linien}}",
+  "featureRestaurant": "Restaurant",
+  "featureBistro": "Bistro",
+  "featureCatering": "Cateringzone / Automaten",
+  "featureFamilyCoach": "Familienwagen mit Spielplatz",
+  "featureFamilyZone": "Familienzone ohne Spielplatz",
+  "featureQuietZone": "Ruhezone in 1. Klasse",
+  "featureBusinessZone": "Businesszone in 1. Klasse",
+  "featureLowFloor": "Niederflureinstieg",
+  "featureStep": "Kein Niederflur",
+  "featureSeatReservation": "Platzreservierung möglich",
+  "featureSecondClassOnly": "Nur 2. Klasse",
+  "featureWifi": "WLAN Hotspot verfügbar",
+  "featureFreeSurf": "Gratis-Internet mit der App SBB FreeSurf",
+  "featureBikeReservation": "VELOS: Reservierung obligatorisch",
+  "featureBikeLimited": "VELOS: Platzzahl eingeschränkt",
+  "featureNoBike": "VELOS: Keine Beförderung möglich"
 }

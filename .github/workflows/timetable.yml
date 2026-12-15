@@ -75,9 +75,20 @@ jobs:
           test -s gtfs.zip
           unzip -p gtfs.zip feed_info.txt
 
+      # The occupancy forecast (SBB, BLS, Thurbo, SOB, zb), rebuilt daily for the next ~3 months.
+      # It only adds to the pack: without it the timetable is still published.
+      - name: Download occupancy forecast
+        if: steps.check.outputs.build == 'true'
+        run: |
+          curl -fsSL --retry 3 -o occupancy.zip \
+            https://data.opentransportdata.swiss/dataset/occupancy-forecast-json-dataset/permalink \
+            && unzip -tq occupancy.zip || { echo "::warning::No occupancy forecast"; rm -f occupancy.zip; }
+
       - name: Build pack
         if: steps.check.outputs.build == 'true'
-        run: python pipeline/build_packs.py gtfs.zip --out dist
+        run: |
+          if [ -s occupancy.zip ]; then occ="--occupancy occupancy.zip"; else occ=""; fi
+          python pipeline/build_packs.py gtfs.zip --out dist $occ
 
       - name: Publish release
         if: steps.check.outputs.build == 'true'

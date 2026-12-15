@@ -379,4 +379,52 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get featureRestaurant => 'Restaurant';
+
+  @override
+  String get featureBistro => 'Bistro';
+
+  @override
+  String get featureCatering => 'Catering zone / Vending machine';
+
+  @override
+  String get featureFamilyCoach => 'Family Coach with play area';
+
+  @override
+  String get featureFamilyZone => 'Family zone without play area';
+
+  @override
+  String get featureQuietZone => 'Quiet zone in 1st class';
+
+  @override
+  String get featureBusinessZone => 'Business zone in 1st class';
+
+  @override
+  String get featureLowFloor => 'Low-floor access';
+
+  @override
+  String get featureStep => 'Access with step';
+
+  @override
+  String get featureSeatReservation => 'Seat reservation possible';
+
+  @override
+  String get featureSecondClassOnly => '2nd class only';
+
+  @override
+  String get featureWifi => 'WiFi Hotspot available';
+
+  @override
+  String get featureFreeSurf => 'Free Internet with the SBB FreeSurf app';
+
+  @override
+  String get featureBikeReservation => 'BICYCLES: Reservation required';
+
+  @override
+  String get featureBikeLimited => 'BICYCLES: Limited number of places';
+
+  @override
+  String get featureNoBike => 'BICYCLES: Carriage not possible';
 }

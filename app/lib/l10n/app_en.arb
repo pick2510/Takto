@@ -95,7 +95,9 @@
   "occupancyLow": "Low occupancy expected",
   "occupancyMedium": "Medium occupancy expected",
   "occupancyHigh": "High occupancy expected",
-  "@onBoard": {"description": "Journey view: card with occupancy and the vehicle's features (restaurant, family zone, bikes)"},
+  "@onBoard": {
+    "description": "Journey view: card with occupancy and the vehicle's features (restaurant, family zone, bikes)"
+  },
   "live": "Live",
   "offlineNoRealtime": "Offline timetable, no real-time data",
   "noData": "No data.",
@@ -267,5 +269,69 @@
         "type": "int"
       }
     }
+  },
+  "featureRestaurant": "Restaurant",
+  "@featureRestaurant": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureBistro": "Bistro",
+  "@featureBistro": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureCatering": "Catering zone / Vending machine",
+  "@featureCatering": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureFamilyCoach": "Family Coach with play area",
+  "@featureFamilyCoach": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureFamilyZone": "Family zone without play area",
+  "@featureFamilyZone": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureQuietZone": "Quiet zone in 1st class",
+  "@featureQuietZone": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureBusinessZone": "Business zone in 1st class",
+  "@featureBusinessZone": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureLowFloor": "Low-floor access",
+  "@featureLowFloor": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureStep": "Access with step",
+  "@featureStep": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureSeatReservation": "Seat reservation possible",
+  "@featureSeatReservation": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureSecondClassOnly": "2nd class only",
+  "@featureSecondClassOnly": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureWifi": "WiFi Hotspot available",
+  "@featureWifi": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureFreeSurf": "Free Internet with the SBB FreeSurf app",
+  "@featureFreeSurf": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureBikeReservation": "BICYCLES: Reservation required",
+  "@featureBikeReservation": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureBikeLimited": "BICYCLES: Limited number of places",
+  "@featureBikeLimited": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
+  },
+  "featureNoBike": "BICYCLES: Carriage not possible",
+  "@featureNoBike": {
+    "description": "On-board feature of a trip from the offline timetable (HRDF attribute text)"
   }
 }
