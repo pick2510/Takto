@@ -125,10 +125,12 @@ ICONS = {
         ("stroke", "M8 10.5V7.5a4 4 0 0 1 8 0v3"),
         ("fill", ("circle", 12, 15.5, 1.4)),
     ],
+    # Side view, cab to the right; the coach strip mirrors it to point out of the train.
     "locomotive": [
-        ("stroke", "M4.5 18V9.5a4 4 0 0 1 4-4h7a4 4 0 0 1 4 4V18zM7.5 8.8h9v3.4h-9zM3 21h18M8 18l-1.5 3M16 18l1.5 3"),
-        ("fill", ("circle", 8, 15, 1.1)),
-        ("fill", ("circle", 16, 15, 1.1)),
+        ("stroke", "M2.5 16.5V9a2 2 0 0 1 2-2h11l5.5 5.5v4zM15.5 7v5.5h5.5M2 20.5h20M9.5 7l3.5-2.2-2.5-1.8M8 3h5"),
+        ("stroke", ("rect", 5.5, 9.5, 6.5, 3, 1)),
+        ("fill", ("circle", 7, 18.4, 1.6)),
+        ("fill", ("circle", 16.5, 18.4, 1.6)),
     ],
     "occupancyLow": occupancy(1),
     "occupancyMedium": occupancy(2),

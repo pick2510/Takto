@@ -107,9 +107,10 @@ void paintGlyph(TrainGlyph glyph, GlyphInk ink) {
       ink.stroke(Path()..moveTo(8, 10.5)..lineTo(8, 7.5)..arcToPoint(const Offset(16, 7.5), radius: const Radius.elliptical(4, 4), rotation: 0, largeArc: false, clockwise: true)..lineTo(16, 10.5), 1.8);
       ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(12, 15.5), radius: 1.4)), 1);
     case TrainGlyph.locomotive:
-      ink.stroke(Path()..moveTo(4.5, 18)..lineTo(4.5, 9.5)..arcToPoint(const Offset(8.5, 5.5), radius: const Radius.elliptical(4, 4), rotation: 0, largeArc: false, clockwise: true)..lineTo(15.5, 5.5)..arcToPoint(const Offset(19.5, 9.5), radius: const Radius.elliptical(4, 4), rotation: 0, largeArc: false, clockwise: true)..lineTo(19.5, 18)..close()..moveTo(7.5, 8.8)..lineTo(16.5, 8.8)..lineTo(16.5, 12.2)..lineTo(7.5, 12.2)..close()..moveTo(3, 21)..lineTo(21, 21)..moveTo(8, 18)..lineTo(6.5, 21)..moveTo(16, 18)..lineTo(17.5, 21), 1.8);
-      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(8, 15), radius: 1.1)), 1);
-      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(16, 15), radius: 1.1)), 1);
+      ink.stroke(Path()..moveTo(2.5, 16.5)..lineTo(2.5, 9)..arcToPoint(const Offset(4.5, 7), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)..lineTo(15.5, 7)..lineTo(21, 12.5)..lineTo(21, 16.5)..close()..moveTo(15.5, 7)..lineTo(15.5, 12.5)..lineTo(21, 12.5)..moveTo(2, 20.5)..lineTo(22, 20.5)..moveTo(9.5, 7)..lineTo(13, 4.8)..lineTo(10.5, 3)..moveTo(8, 3)..lineTo(13, 3), 1.8);
+      ink.stroke(Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(5.5, 9.5, 6.5, 3), const Radius.circular(1))), 1.8);
+      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(7, 18.4), radius: 1.6)), 1);
+      ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(16.5, 18.4), radius: 1.6)), 1);
     case TrainGlyph.occupancyLow:
       ink.fill(Path()..addOval(Rect.fromCircle(center: const Offset(5, 6.2), radius: 2.3)), 1);
       ink.fill(Path()..moveTo(1.9, 20.5)..lineTo(1.9, 13.7)..arcToPoint(const Offset(8.1, 13.7), radius: const Radius.elliptical(3.1, 3.1), rotation: 0, largeArc: false, clockwise: true)..lineTo(8.1, 20.5)..close(), 1);

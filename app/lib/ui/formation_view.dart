@@ -86,6 +86,11 @@ class CoachStrip extends StatelessWidget {
   final FormationStop stop;
 
   static const coachWidth = 46.0;
+
+  /// Locomotives are shorter than coaches (about 19 m against 27 m).
+  static const locomotiveWidth = 36.0;
+
+  static double widthOf(Coach c) => c.type == CoachType.locomotive ? locomotiveWidth : coachWidth;
   static const _gap = 3.0;
 
   /// Between units, where there is no way through: a wider gap.
@@ -111,7 +116,7 @@ class CoachStrip extends StatelessWidget {
     // Sector letters over the coaches in each sector.
     final sectors = <(String, double)>[];
     for (final (i, c) in shown.indexed) {
-      final width = coachWidth + (i < gaps.length ? gaps[i] : 0);
+      final width = widthOf(c) + (i < gaps.length ? gaps[i] : 0);
       if (sectors.isNotEmpty && sectors.last.$1 == (c.sector ?? '')) {
         sectors[sectors.length - 1] = (sectors.last.$1, sectors.last.$2 + width);
       } else {
@@ -169,7 +174,12 @@ class CoachStrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final (i, c) in shown.indexed) ...[
-                    CoachTile(coach: c, iconRows: iconRows),
+                    CoachTile(
+                      coach: c,
+                      iconRows: iconRows,
+                      // Out of the train at its ends; in the middle, towards where it goes.
+                      noseLeft: i == 0 || (i < shown.length - 1 && !frontRight),
+                    ),
                     if (i < gaps.length) SizedBox(width: gaps[i]),
                   ],
                 ],
@@ -183,17 +193,23 @@ class CoachStrip extends StatelessWidget {
 
   /// Whether [a] and its neighbour [b] (as shown, left to right) belong to different units.
   static bool _separated(Coach a, Coach b, bool frontRight) =>
-      frontRight ? (a.noPassageAhead || b.noPassageBehind) : (a.noPassageBehind || b.noPassageAhead);
+      // A locomotive has no way through either, but belongs to the coaches it pulls.
+      a.type != CoachType.locomotive &&
+      b.type != CoachType.locomotive &&
+      (frontRight ? (a.noPassageAhead || b.noPassageBehind) : (a.noPassageBehind || b.noPassageAhead));
 }
 
 /// One coach: its class (or what it is), its number, and below the icons of what it has room for.
 class CoachTile extends StatelessWidget {
-  const CoachTile({super.key, required this.coach, this.iconRows = 2});
+  const CoachTile({super.key, required this.coach, this.iconRows = 2, this.noseLeft = false});
 
   final Coach coach;
 
   /// Rows kept for the icons under the coach (three a row), the same for all coaches of a strip.
   final int iconRows;
+
+  /// Which way a locomotive's cab points, as shown.
+  final bool noseLeft;
 
   /// The yellow band of first-class coaches, as painted above the doors on Swiss trains.
   static const firstClassBand = Color(0xFFF2C230);
@@ -206,13 +222,17 @@ class CoachTile extends StatelessWidget {
     final kind = _kindGlyph(c);
     final offers = offersOf(c);
     final locomotive = c.type == CoachType.locomotive;
+    // A locomotive: rounded towards its cab, in the colour of the card rather than of a coach.
+    const nose = Radius.circular(14), tail = Radius.circular(6);
     final body = Container(
-      width: CoachStrip.coachWidth,
+      width: CoachStrip.widthOf(c),
       height: 32,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: locomotive ? cs.onSurfaceVariant : cs.surface,
-        borderRadius: BorderRadius.circular(6),
+        color: locomotive ? Color.alphaBlend(cs.onSurface.withValues(alpha: 0.12), cs.surface) : cs.surface,
+        borderRadius: locomotive
+            ? BorderRadius.horizontal(left: noseLeft ? nose : tail, right: noseLeft ? tail : nose)
+            : BorderRadius.circular(6),
         border: Border.all(color: cs.outlineVariant),
       ),
       child: Column(
@@ -223,7 +243,10 @@ class CoachTile extends StatelessWidget {
               child: c.closed
                   ? GlyphIcon(TrainGlyph.closed, size: 15, color: cs.onSurfaceVariant)
                   : kind != null
-                  ? GlyphIcon(kind, size: 15, color: locomotive ? cs.surface : cs.onSurface)
+                  ? Transform.flip(
+                      flipX: locomotive && noseLeft,
+                      child: GlyphIcon(kind, size: locomotive ? 20 : 15, color: cs.onSurface),
+                    )
                   : Text(
                       c.classes.isEmpty ? '' : c.classes.join('/'),
                       style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1),
@@ -249,7 +272,7 @@ class CoachTile extends StatelessWidget {
         child: Opacity(
           opacity: c.closed ? 0.45 : 1,
           child: SizedBox(
-            width: CoachStrip.coachWidth,
+            width: CoachStrip.widthOf(c),
             child: Column(
               children: [
                 body,
