@@ -1,8 +1,9 @@
 name: Store listing
 
 # Uploads the App Store texts and screenshots (app/store/) to App Store Connect, for the version
-# given, with fastlane deliver. Started by hand only; it never uploads a build and never submits
-# for review: that stays a decision on the App Store Connect website.
+# given, with fastlane deliver. Started by hand only; it never uploads a build (TestFlight does).
+# With "submit" ticked it also attaches the given TestFlight build and submits the version for
+# review; release after approval stays manual.
 #
 # Uses the App Store Connect API key of the TestFlight workflow (APPSTORE_KEY_ID,
 # APPSTORE_ISSUER_ID, APPSTORE_API_KEY).
@@ -20,6 +21,13 @@ on:
         description: "Replace the screenshots"
         type: boolean
         default: true
+      build:
+        description: "TestFlight build number to attach (the TestFlight run number), needed to submit"
+        required: false
+      submit:
+        description: "Submit the version with that build for App Review"
+        type: boolean
+        default: false
 
 jobs:
   upload:
@@ -46,10 +54,21 @@ jobs:
       - name: Upload to App Store Connect
         env:
           VERSION_INPUT: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          SUBMIT: ${{ inputs.submit }}
           FASTLANE_OPT_OUT_USAGE: "YES"
         run: |
           version="${VERSION_INPUT:-$(sed -n 's/^version: \([0-9.]*\).*/\1/p' app/pubspec.yaml)}"
           echo "Version $version"
+          submit=()
+          if [ "$SUBMIT" = "true" ]; then
+            [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Submitting needs a build number"; exit 1; }
+            # Encryption is declared in Info.plist (ITSAppUsesNonExemptEncryption), so no question is left.
+            submit=(--build_number "$BUILD" --submit_for_review true
+                    --submission_information '{"add_id_info_uses_idfa": false}')
+          else
+            submit=(--submit_for_review false)
+          fi
           # Without a Deliverfile, deliver starts an interactive setup; every setting is given below.
           cd "$RUNNER_TEMP/listing"
           mkdir -p fastlane
@@ -65,7 +84,7 @@ jobs:
             --overwrite_screenshots true \
             --skip_binary_upload true \
             --skip_app_version_update false \
-            --submit_for_review false \
+            "${submit[@]}" \
             --automatic_release false \
             --run_precheck_before_submit false \
             --force true

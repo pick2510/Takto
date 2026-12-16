@@ -25,8 +25,9 @@ no other data is collected (favourites and settings stay on the device; the prox
 ## Upload
 
 The GitHub workflow "Store listing" (`.github/workflows/store-listing.yml`, started by hand) uploads the texts and
-screenshots to App Store Connect with fastlane deliver and the TestFlight API key. It does not upload a build and
-does not submit for review. "What's New" goes up only when ticked: App Store Connect refuses it for the first
+screenshots to App Store Connect with fastlane deliver and the TestFlight API key. It does not upload a build.
+With "submit" ticked and a build number (the TestFlight run number) it attaches that build and submits the version
+for review; release after approval stays manual. "What's New" goes up only when ticked: App Store Connect refuses it for the first
 version. To check the result before: `python3 app/store/to_fastlane.py /tmp/listing` writes what would be uploaded.
 
 App Privacy, the EU trader status and content rights are not in the API: set them on the website.

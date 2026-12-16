@@ -42,4 +42,4 @@ Kein Konto, keine Werbung, kein Tracking. Favoriten bleiben auf deinem Telefon.
 Daten: opentransportdata.swiss, die Open-Data-Plattform des Schweizer öV. Takto ist eine unabhängige App und gehört zu keinem Transportunternehmen.
 
 # What's New
-Erste Version.
+Zugformation: Sehen, wo auf dem Perron welcher Wagen hält, mit 1. Klasse, Restaurant, Velos und Rollstuhlplätzen. Kleine Verbesserungen.
