@@ -474,6 +474,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get coachRestaurant => 'Restaurant';
 
   @override
+  String get coachFamily => 'Familienwagen';
+
+  @override
   String get coachSleeper => 'Schlafwagen';
 
   @override

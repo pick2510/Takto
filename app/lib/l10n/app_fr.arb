@@ -130,6 +130,7 @@
   "coachesTo": "Voitures {range} pour {destination}",
   "coachClosed": "fermée",
   "coachRestaurant": "voiture-restaurant",
+  "coachFamily": "voiture famille",
   "coachSleeper": "voiture-lits",
   "coachCouchette": "voiture-couchettes",
   "coachNoSeats": "sans places assises",

@@ -387,6 +387,7 @@
   "@coachRestaurant": {
     "description": "Train formation (coach strip on a train's journey)"
   },
+  "coachFamily": "family coach",
   "coachSleeper": "sleeper",
   "@coachSleeper": {
     "description": "Train formation (coach strip on a train's journey)"

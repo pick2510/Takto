@@ -122,9 +122,7 @@ class CoachStrip extends StatelessWidget {
         ? seated.map((c) => c.offers).reduce((a, b) => a.intersection(b))
         : const <CoachOffer>{};
     // Three icons fit a row; every tile keeps room for as many rows as the fullest coach needs.
-    final iconRows = coaches
-        .map((c) => (CoachTile.offersOf(c).where((o) => !common.contains(o)).length.clamp(0, 6) + 2) ~/ 3)
-        .fold(0, max);
+    final iconRows = coaches.map((c) => (CoachTile.iconsOf(c, common).length.clamp(0, 6) + 2) ~/ 3).fold(0, max);
     final apart = [for (var i = 0; i < shown.length - 1; i++) _separated(shown[i], shown[i + 1], frontRight)];
     final gaps = [for (final a in apart) a ? _unitGap : _gap];
     // A locomotive at the end of its unit faces out of it, whichever way the train goes; one alone or
@@ -257,11 +255,8 @@ class CoachTile extends StatelessWidget {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final c = coach;
-    final kind = _kindGlyph(c);
-    final offers = [
-      for (final o in offersOf(c))
-        if (!hidden.contains(o)) o,
-    ];
+    final kind = _tileGlyph(c);
+    final icons = iconsOf(c, hidden);
     final locomotive = c.type == CoachType.locomotive;
     final body = Container(
       width: CoachStrip.widthOf(c),
@@ -322,7 +317,7 @@ class CoachTile extends StatelessWidget {
                     alignment: WrapAlignment.center,
                     spacing: 2,
                     runSpacing: 2,
-                    children: [for (final o in offers.take(6)) GlyphIcon(offerGlyph(o), size: 13)],
+                    children: [for (final g in icons.take(6)) GlyphIcon(g, size: 13)],
                   ),
                 ),
               ],
@@ -349,14 +344,28 @@ class CoachTile extends StatelessWidget {
     CoachOffer.lowFloor,
   ];
 
-  static TrainGlyph? _kindGlyph(Coach c) => switch (c.type) {
-    CoachType.restaurant => TrainGlyph.restaurant,
+  /// What stands on the coach instead of its class: a coach with seats of a class shows the class, and
+  /// what else it is goes under it with the offers.
+  static TrainGlyph? _tileGlyph(Coach c) => switch (c.type) {
     CoachType.sleeper => TrainGlyph.sleeper,
     CoachType.couchette => TrainGlyph.couchette,
     CoachType.locomotive => TrainGlyph.locomotive,
+    CoachType.restaurant || CoachType.family when c.classes.isEmpty => _kindGlyph(c),
+    _ => null,
+  };
+
+  static TrainGlyph? _kindGlyph(Coach c) => switch (c.type) {
+    CoachType.restaurant => TrainGlyph.restaurant,
     CoachType.family => TrainGlyph.playArea,
     _ => null,
   };
+
+  /// The icons under a coach: what it is, when its class stands on it, then what it offers but [hidden].
+  static List<TrainGlyph> iconsOf(Coach c, Set<CoachOffer> hidden) => [
+    if (c.classes.isNotEmpty) ?_kindGlyph(c),
+    for (final o in offersOf(c))
+      if (!hidden.contains(o) && !(o == CoachOffer.family && c.type == CoachType.family)) offerGlyph(o),
+  ];
 
   static TrainGlyph offerGlyph(CoachOffer o) => switch (o) {
     CoachOffer.wheelchair => TrainGlyph.wheelchairSpace,
@@ -373,6 +382,7 @@ class CoachTile extends StatelessWidget {
     if (c.number case final n?) t.coachNumber(n),
     switch (c.type) {
       CoachType.restaurant => t.coachRestaurant,
+      CoachType.family => t.coachFamily,
       CoachType.sleeper => t.coachSleeper,
       CoachType.couchette => t.coachCouchette,
       CoachType.baggage => t.coachNoSeats,

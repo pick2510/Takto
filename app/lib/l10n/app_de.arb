@@ -130,6 +130,7 @@
   "coachesTo": "Wagen {range} nach {destination}",
   "coachClosed": "geschlossen",
   "coachRestaurant": "Restaurant",
+  "coachFamily": "Familienwagen",
   "coachSleeper": "Schlafwagen",
   "coachCouchette": "Liegewagen",
   "coachNoSeats": "ohne Sitzplätze",

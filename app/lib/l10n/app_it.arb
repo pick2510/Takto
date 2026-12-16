@@ -130,6 +130,7 @@
   "coachesTo": "Carrozze {range} per {destination}",
   "coachClosed": "chiusa",
   "coachRestaurant": "carrozza ristorante",
+  "coachFamily": "carrozza famiglia",
   "coachSleeper": "vagone letto",
   "coachCouchette": "carrozza cuccette",
   "coachNoSeats": "senza posti a sedere",

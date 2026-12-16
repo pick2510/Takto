@@ -42,4 +42,4 @@ Ni compte, ni publicité, ni pistage. Vos favoris restent sur votre téléphone.
 Données : opentransportdata.swiss, la plateforme de données ouvertes des transports publics suisses. Takto est une app indépendante, sans lien avec une entreprise de transport.
 
 # What's New
-Composition des trains : voyez où s'arrête chaque voiture sur le quai, avec 1re classe, restaurant, vélos et places pour fauteuils roulants. Petites corrections.
+Composition des trains : voyez où s'arrête chaque voiture sur le quai, avec classe, restaurant, voiture famille, vélos et places pour fauteuils roulants. Les locomotives sont dessinées comme elles sont attelées. Petites corrections.

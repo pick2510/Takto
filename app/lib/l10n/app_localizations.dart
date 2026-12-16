@@ -882,6 +882,12 @@ abstract class AppLocalizations {
   /// **'restaurant'**
   String get coachRestaurant;
 
+  /// No description provided for @coachFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'family coach'**
+  String get coachFamily;
+
   /// Train formation (coach strip on a train's journey)
   ///
   /// In en, this message translates to:
