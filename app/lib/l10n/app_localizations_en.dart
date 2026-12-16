@@ -271,6 +271,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not installed. Without it, departures need a connection.';
 
   @override
+  String packAsOf(String date) {
+    return 'Timetable of $date';
+  }
+
+  @override
+  String get packOfferTitle => 'Download the timetable?';
+
+  @override
+  String get packOfferBody =>
+      'With the timetable for all of Switzerland on your phone, Takto shows departures without a connection too. Afterwards it keeps itself up to date on Wi-Fi. You can also do this later in Settings.';
+
+  @override
+  String get later => 'Later';
+
+  @override
   String get download => 'Download';
 
   @override

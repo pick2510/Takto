@@ -168,6 +168,17 @@
   },
   "packNotDownloaded": "Not downloaded: read from the server as needed. Download it to use Takto without a connection.",
   "packNotInstalled": "Not installed. Without it, departures need a connection.",
+  "packAsOf": "Timetable of {date}",
+  "@packAsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "packOfferTitle": "Download the timetable?",
+  "packOfferBody": "With the timetable for all of Switzerland on your phone, Takto shows departures without a connection too. Afterwards it keeps itself up to date on Wi-Fi. You can also do this later in Settings.",
+  "later": "Later",
   "download": "Download",
   "update": "Update",
   "withSize": "{label} ({mb} MB)",

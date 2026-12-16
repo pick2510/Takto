@@ -198,6 +198,16 @@ class _PackCard extends StatelessWidget {
               Expanded(child: Text(status, style: theme.textTheme.bodyLarge)),
             ],
           ),
+          // The end date stays the same all year; this one shows that the daily updates arrive.
+          if (db != null && packs.state != PackState.downloading)
+            if (DateTime.tryParse(db.created) case final created?)
+              Padding(
+                padding: const EdgeInsets.only(left: 36, top: 2),
+                child: Text(
+                  t.packAsOf(DateFormat.yMd(t.localeName).add_Hm().format(created.toLocal())),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
           if (packs.state == PackState.downloading) ...[
             const SizedBox(height: 12),
             LinearProgressIndicator(value: packs.progress),

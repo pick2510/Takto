@@ -77,6 +77,13 @@ class SettingsStore extends ChangeNotifier {
     return null;
   }
 
+  /// Whether the timetable download was offered at the first start; asked once, whatever the answer.
+  bool get packOffered => _prefs.getBool('packOffered') ?? false;
+  set packOffered(bool v) {
+    _prefs.setBool('packOffered', v);
+    notifyListeners();
+  }
+
   bool get onboarded => _prefs.getBool('onboarded') ?? false;
   set onboarded(bool v) {
     _prefs.setBool('onboarded', v);

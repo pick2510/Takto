@@ -552,6 +552,30 @@ abstract class AppLocalizations {
   /// **'Not installed. Without it, departures need a connection.'**
   String get packNotInstalled;
 
+  /// No description provided for @packAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable of {date}'**
+  String packAsOf(String date);
+
+  /// No description provided for @packOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the timetable?'**
+  String get packOfferTitle;
+
+  /// No description provided for @packOfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'With the timetable for all of Switzerland on your phone, Takto shows departures without a connection too. Afterwards it keeps itself up to date on Wi-Fi. You can also do this later in Settings.'**
+  String get packOfferBody;
+
+  /// No description provided for @later.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get later;
+
   /// No description provided for @download.
   ///
   /// In en, this message translates to:

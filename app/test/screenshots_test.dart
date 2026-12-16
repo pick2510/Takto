@@ -13,6 +13,8 @@ import 'dart:io';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:takto/data/store/pack_store_io.dart';
@@ -198,6 +200,9 @@ class FakeRepository implements TransitRepository {
   DateTime? lastFrom;
   int departureCalls = 0;
 
+  /// Calls that skipped the cache.
+  int refreshes = 0;
+
   @override
   Future<List<Stop>> around(Stop stop, {double radius = 400}) async => const [];
 
@@ -213,6 +218,7 @@ class FakeRepository implements TransitRepository {
   }) async {
     lastFrom = from;
     departureCalls++;
+    if (refresh) refreshes++;
     // A later day (picked date) gets the same timetable, moved to that day.
     final days = from == null ? 0 : DateTime(from.year, from.month, from.day).difference(DateTime(2026, 12, 14)).inDays;
     Departure moved(Departure d) => days == 0
@@ -409,8 +415,11 @@ Future<Widget> app(
   Locale locale = const Locale('en'),
   FakeRepository? repository,
   Future<(double, double)> Function()? locator,
+  PackManager? packs,
+  bool packOffered = true,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  // The first-start timetable offer is tested on its own.
+  SharedPreferences.setMockInitialValues({'packOffered': packOffered});
   final settings = await SettingsStore.load();
   for (final s in [stauffacher, hb, bellevue]) {
     settings.toggleFavorite(s);
@@ -427,7 +436,7 @@ Future<Widget> app(
   return AppScope(
     repository: repository ?? FakeRepository(),
     settings: settings,
-    packs: PackManager(store: FilePackStore(() async => Directory.systemTemp)),
+    packs: packs ?? PackManager(store: FilePackStore(() async => Directory.systemTemp)),
     locator: locator ?? () async => (47.3734, 8.5293),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -857,6 +866,100 @@ void main() {
       expect(checked, greaterThan(2));
     });
   }
+
+  group('first start offers the timetable once', () {
+    late int packRequests;
+    PackManager packs() {
+      packRequests = 0;
+      final client = MockClient((req) async {
+        if (req.url.path.endsWith('manifest.json')) {
+          return http.Response(
+            jsonEncode({
+              'created': '2026-12-15T18:45:36Z',
+              'packs': [
+                {
+                  'id': 'ch',
+                  'name': 'Schweiz',
+                  'url': 'switzerland.sqlite.gz',
+                  'size': 32070563,
+                  'sha256': '0',
+                  'feed_start': '20261213',
+                  'feed_end': '20271211',
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        packRequests++;
+        return http.Response('', 404);
+      });
+      final dir = Directory.systemTemp.createTempSync('offer');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      return PackManager(
+        client: client,
+        store: FilePackStore(() async => dir),
+        manifestUrl: 'https://x.org/manifest.json',
+      );
+    }
+
+    Future<SettingsStore> start(WidgetTester tester, PackManager p) async {
+      final shell = (await tester.runAsync(() => app(const HomeShell(initialTab: 3), packs: p, packOffered: false)))!;
+      await tester.pumpWidget(shell);
+      await tester.pumpAndSettle();
+      return AppScope.of(tester.element(find.byType(HomeShell))).settings;
+    }
+
+    testWidgets('later', (tester) async {
+      final settings = await start(tester, packs());
+      expect(find.text('Download the timetable?'), findsOneWidget);
+      expect(find.text('Download (32 MB)'), findsWidgets);
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+      expect(find.text('Download the timetable?'), findsNothing);
+      expect(settings.packOffered, isTrue);
+      expect(packRequests, 0);
+    });
+
+    testWidgets('download, on any connection', (tester) async {
+      await start(tester, packs());
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Download (32 MB)')));
+      await tester.pumpAndSettle();
+      expect(packRequests, 1);
+    });
+  });
+
+  testWidgets('a board from now is fetched afresh when opened and when back from a journey', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final repo = FakeRepository();
+    // The real clock: only a board from now refreshes.
+    final board = (await tester.runAsync(() => app(DeparturesScreen(stop: hb), repository: repo)))!;
+    await tester.pumpWidget(board);
+    await tester.pumpAndSettle();
+    expect(repo.refreshes, 1);
+
+    await tester.tap(find.byType(DepartureTile).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(TripScreen), findsOneWidget);
+    expect(repo.refreshes, 1, reason: 'nothing fetched for the board while the journey is open');
+    Navigator.of(tester.element(find.byType(TripScreen))).pop();
+    await tester.pumpAndSettle();
+    expect(repo.refreshes, 2);
+
+    // From a picked time: the cache is fine.
+    final picked = (await tester.runAsync(
+      () => app(
+        DeparturesScreen(stop: hb, at: DateTime(2026, 12, 14, 9)),
+        repository: repo,
+      ),
+    ))!;
+    await tester.pumpWidget(picked);
+    await tester.pumpAndSettle();
+    expect(repo.refreshes, 2);
+    await tester.pumpWidget(const SizedBox()); // stops the board's timers
+  });
 
   testWidgets('favourites: previews refresh every 30 s while visible, and on coming back', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);

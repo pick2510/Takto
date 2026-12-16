@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
 
@@ -164,6 +166,39 @@ class _HomeShellState extends State<HomeShell> {
     SearchScreen(onCancel: () => _select(_previous)),
     const SettingsScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerPack());
+  }
+
+  /// At the first start, offers the offline timetable once. Asked for here, it downloads on any
+  /// connection; later updates wait for Wi-Fi.
+  Future<void> _offerPack() async {
+    final scope = AppScope.of(context);
+    final packs = scope.packs, settings = scope.settings;
+    if (settings.packOffered || !packs.canDownload || packs.db != null) return;
+    // Offline at the first start: ask at a later one, when the download can work.
+    final info = packs.available ?? await packs.checkForUpdate();
+    if (info == null || !mounted || settings.packOffered || packs.db != null) return;
+    settings.packOffered = true;
+    final yes = await showAppDialog<bool>(
+      context,
+      title: t.packOfferTitle,
+      content: (c) => Text(t.packOfferBody),
+      actions: (c) => [
+        dialogAction(c, label: t.later, onPressed: () => Navigator.pop(c, false)),
+        dialogAction(
+          c,
+          label: t.withSize(t.download, (info.size / 1e6).round()),
+          primary: true,
+          onPressed: () => Navigator.pop(c, true),
+        ),
+      ],
+    );
+    if (yes == true) unawaited(packs.install());
+  }
 
   void _select(int i) => setState(() {
     if (i != _tab) _previous = _tab;

@@ -275,6 +275,21 @@ class AppLocalizationsFr extends AppLocalizations {
       'Non installé. Sans lui, les départs nécessitent une connexion.';
 
   @override
+  String packAsOf(String date) {
+    return 'Horaire du $date';
+  }
+
+  @override
+  String get packOfferTitle => 'Télécharger l\'horaire ?';
+
+  @override
+  String get packOfferBody =>
+      'Avec l\'horaire de toute la Suisse sur votre téléphone, Takto affiche les départs même sans connexion. Il se met ensuite à jour tout seul en Wi-Fi. Vous pouvez aussi le faire plus tard dans les réglages.';
+
+  @override
+  String get later => 'Plus tard';
+
+  @override
   String get download => 'Télécharger';
 
   @override

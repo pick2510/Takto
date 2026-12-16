@@ -274,6 +274,21 @@ class AppLocalizationsIt extends AppLocalizations {
       'Non installato. Senza, le partenze richiedono una connessione.';
 
   @override
+  String packAsOf(String date) {
+    return 'Orario del $date';
+  }
+
+  @override
+  String get packOfferTitle => 'Scaricare l\'orario?';
+
+  @override
+  String get packOfferBody =>
+      'Con l\'orario di tutta la Svizzera sul telefono, Takto mostra le partenze anche senza connessione. Poi si mantiene aggiornato da solo in Wi-Fi. Potete farlo anche più tardi nelle impostazioni.';
+
+  @override
+  String get later => 'Più tardi';
+
+  @override
   String get download => 'Scarica';
 
   @override

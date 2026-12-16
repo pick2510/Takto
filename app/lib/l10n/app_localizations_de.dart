@@ -273,6 +273,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nicht installiert. Ohne ihn brauchen Abfahrten eine Verbindung.';
 
   @override
+  String packAsOf(String date) {
+    return 'Fahrplan vom $date';
+  }
+
+  @override
+  String get packOfferTitle => 'Fahrplan herunterladen?';
+
+  @override
+  String get packOfferBody =>
+      'Mit dem Fahrplan der ganzen Schweiz auf dem Telefon zeigt Takto Abfahrten auch ohne Verbindung. Danach hält er sich im WLAN selbst aktuell. Das geht auch später in den Einstellungen.';
+
+  @override
+  String get later => 'Später';
+
+  @override
   String get download => 'Herunterladen';
 
   @override

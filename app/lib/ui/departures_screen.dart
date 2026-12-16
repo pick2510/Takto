@@ -87,7 +87,8 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
       // Not during build: the search screen listens to the recents and would rebuild mid-frame.
       final settings = AppScope.of(context).settings;
       WidgetsBinding.instance.addPostFrameCallback((_) => settings.addRecent(widget.stop));
-      _load();
+      // A board from now is fetched afresh when opened, not taken from the 30 s cache.
+      _load(refresh: _live);
       _loadAround();
       if (widget.now == null) {
         // Repaint relative times every 15 s; refetch live data every 30 s.
@@ -108,6 +109,9 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
     _tick?.cancel();
     super.dispose();
   }
+
+  /// The board starts now (no picked time, no arrival ahead) on the real clock.
+  bool get _live => _start == null && widget.now == null;
 
   bool get _visible =>
       mounted &&
@@ -271,11 +275,15 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
             // Tap a time: minutes <-> clock times. From a picked time or an arrival
             // it is always clock times ("3'" would read as from now).
             onTimeTap: _start == null ? _toggleRelative : null,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => TripScreen(departure: d, from: widget.stop),
-              ),
-            ),
+            onTap: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => TripScreen(departure: d, from: widget.stop),
+                ),
+              );
+              // Back from the journey: the board from now is fetched afresh, the list kept meanwhile.
+              if (mounted && _live) _load(quiet: true, refresh: true);
+            },
           ),
         ],
         if (_window < _windows.length - 1 && b.source != DataSource.none)
