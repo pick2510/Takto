@@ -125,9 +125,15 @@ class CoachStrip extends StatelessWidget {
     final iconRows = coaches
         .map((c) => (CoachTile.offersOf(c).where((o) => !common.contains(o)).length.clamp(0, 6) + 2) ~/ 3)
         .fold(0, max);
-    final gaps = [
-      for (var i = 0; i < shown.length - 1; i++) _separated(shown[i], shown[i + 1], frontRight) ? _unitGap : _gap,
-    ];
+    final apart = [for (var i = 0; i < shown.length - 1; i++) _separated(shown[i], shown[i + 1], frontRight)];
+    final gaps = [for (final a in apart) a ? _unitGap : _gap];
+    // A locomotive at the end of its unit faces out of it, whichever way the train goes; one alone or
+    // in the middle points where the train goes.
+    bool facesLeft(int i) {
+      final left = i > 0 && !apart[i - 1], right = i < apart.length && !apart[i];
+      return left == right ? !frontRight : right;
+    }
+
     // Sector letters over the coaches in each sector.
     final sectors = <(String, double)>[];
     for (final (i, c) in shown.indexed) {
@@ -189,14 +195,7 @@ class CoachStrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final (i, c) in shown.indexed) ...[
-                    CoachTile(
-                      coach: c,
-                      iconRows: iconRows,
-                      hidden: common,
-                      // The data does not say which way a locomotive's cab faces: all point where the
-                      // train goes, none at another.
-                      facesLeft: !frontRight,
-                    ),
+                    CoachTile(coach: c, iconRows: iconRows, hidden: common, facesLeft: facesLeft(i)),
                     if (i < gaps.length) SizedBox(width: gaps[i]),
                   ],
                 ],
