@@ -3,7 +3,7 @@ name: Store listing
 # Uploads the App Store texts and screenshots (app/store/) to App Store Connect, for the version
 # given, with fastlane deliver. Started by hand only; it never uploads a build (TestFlight does).
 # With "submit" ticked it also attaches the given TestFlight build and submits the version for
-# review; release after approval stays manual.
+# review, taking back a version still waiting for review; release after approval stays manual.
 #
 # Uses the App Store Connect API key of the TestFlight workflow (APPSTORE_KEY_ID,
 # APPSTORE_ISSUER_ID, APPSTORE_API_KEY).
@@ -64,7 +64,8 @@ jobs:
           if [ "$SUBMIT" = "true" ]; then
             [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Submitting needs a build number"; exit 1; }
             # Encryption is declared in Info.plist (ITSAppUsesNonExemptEncryption), so no question is left.
-            submit=(--build_number "$BUILD" --submit_for_review true
+            # A version still waiting for review is taken back first: the new one replaces it.
+            submit=(--build_number "$BUILD" --submit_for_review true --reject_if_possible true
                     --submission_information '{"add_id_info_uses_idfa": false}')
           else
             submit=(--submit_for_review false)

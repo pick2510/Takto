@@ -42,4 +42,4 @@ Nessun account, nessuna pubblicità, nessun tracciamento. I preferiti restano su
 Dati: opentransportdata.swiss, la piattaforma open data dei trasporti pubblici svizzeri. Takto è un'app indipendente e non è legata ad alcuna impresa di trasporto.
 
 # What's New
-Composizione dei treni: vedete dove si ferma ogni carrozza sul marciapiede, con classe, ristorante, carrozza famiglia, biciclette e posti per sedie a rotelle. Le locomotive sono disegnate come sono agganciate. Piccole correzioni.
+Composizione dei treni: vedete dove si ferma ogni carrozza sul marciapiede, con classe, ristorante, carrozza famiglia, biciclette e posti per sedie a rotelle. Le locomotive sono disegnate come sono agganciate. L'orario offline viene proposto al primo avvio e mostra la sua data nelle impostazioni. Le partenze vengono ricaricate all'apertura di una fermata e al ritorno da un viaggio. Piccole correzioni.
