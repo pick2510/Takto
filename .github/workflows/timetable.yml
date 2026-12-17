@@ -7,6 +7,9 @@ name: Timetable pack
 on:
   schedule:
     - cron: "30 4 * * *" # the check is one HEAD request; the feed changes about twice a week
+    # The night of the December timetable change (second Sunday, 8 to 14 December) after 03:00 Swiss time,
+    # so that the pack of the new year is out before the first trains.
+    - cron: "15 2 8-14 12 *"
   push:
     branches: [main]
     paths: ["pipeline/**", ".github/workflows/timetable.yml"]
@@ -40,9 +43,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # From mid-December the next timetable year is current; fall back to this year.
-          y=$(date +%Y); m=$(date +%m); d=$(date +%d)
-          if [ "$m" = "12" ] && [ "$d" -ge 10 ]; then years="$((y+1)) $y"; else years="$y $((y-1))"; fi
+          # Next year's feed starts with the timetable change on the second Sunday of December and is
+          # published days before: it is current from 03:00 that Sunday (Swiss time), as in the server's
+          # update-index.sh. Before that this year's; a year not published yet falls back to the one before.
+          now=$(TZ=Europe/Zurich date '+%Y-%m-%d %H:%M'); y=${now:0:4}
+          first_sunday=$(( 1 + (7 - $(date -d "$y-12-01" +%u)) % 7 ))
+          change=$(printf '%s-12-%02d 03:00' "$y" $((first_sunday + 7)))
+          if [[ ! "$now" < "$change" ]]; then years="$((y+1)) $y"; else years="$y $((y-1))"; fi
+          echo "now $now, timetable change $change: years $years"
           for yr in $years; do
             url="https://data.opentransportdata.swiss/dataset/timetable-${yr}-gtfs2020/permalink"
             # A year not published yet answers 404: try the next one.
