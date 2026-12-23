@@ -16,7 +16,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 
-export 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons, CupertinoColors;
+export 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons, CupertinoColors, CupertinoSlidingSegmentedControl;
 
 /// iPhone (and iPad, Mac): the controls look like iOS. Android and the web on
 /// other systems keep Material.

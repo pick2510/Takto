@@ -193,6 +193,34 @@ void main() {
     expect(body.findAllElements('UseRealtimeData').single.innerText, 'explanatory');
   });
 
+  test('arrivals: asked as such, with the arrival time and the origin', () async {
+    late http.Request sent;
+    final client = OjpClient(
+      token: 'k',
+      httpClient: MockClient((req) async {
+        sent = req;
+        return http.Response(
+          '''<OJP xmlns="http://www.vdv.de/ojp" xmlns:siri="http://www.siri.org.uk/siri" version="2.0">
+<OJPResponse><siri:ServiceDelivery><OJPStopEventDelivery><StopEventResult><StopEvent>
+ <ThisCall><CallAtStop>
+  <ServiceArrival><TimetabledTime>2026-12-14T08:00:00Z</TimetabledTime><EstimatedTime>2026-12-14T08:03:00Z</EstimatedTime></ServiceArrival>
+  <ServiceDeparture><TimetabledTime>2026-12-14T08:10:00Z</TimetabledTime></ServiceDeparture>
+ </CallAtStop></ThisCall>
+ <Service><Mode><PtMode>rail</PtMode></Mode><PublishedServiceName><Text>IC5</Text></PublishedServiceName>
+  <OriginText><Text>Lausanne</Text></OriginText><DestinationText><Text>Rorschach</Text></DestinationText></Service>
+</StopEvent></StopEventResult></OJPStopEventDelivery></siri:ServiceDelivery></OJPResponse></OJP>''',
+          200,
+          headers: {'content-type': 'application/xml; charset=utf-8'},
+        );
+      }),
+    );
+    final d = (await client.departures('ch:1:sloid:3000', arrivals: true)).departures.single;
+    expect(XmlDocument.parse(sent.body).findAllElements('StopEventType').single.innerText, 'arrival');
+    expect(d.planned.toUtc(), DateTime.utc(2026, 12, 14, 8));
+    expect(d.delayMinutes, 3);
+    expect((d.origin, d.destination, d.arrival), ('Lausanne', 'Rorschach', true));
+  });
+
   test('HTTP errors become OjpException', () async {
     final client = OjpClient(token: 'x', httpClient: MockClient((_) async => http.Response('', 401)));
     expect(

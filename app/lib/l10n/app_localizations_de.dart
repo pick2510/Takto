@@ -28,8 +28,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get clear => 'Löschen';
 
   @override
-  String get searchIntro =>
-      'Gib den Namen einer Haltestelle, eines Bahnhofs oder Orts ein.';
+  String get searchIntro => 'Gib den Namen einer Haltestelle, eines Bahnhofs oder Orts ein.';
 
   @override
   String get recent => 'Zuletzt gesucht';
@@ -58,15 +57,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Fahrplan ist nicht erreichbar. Prüfe die Verbindung und lade die Seite neu.';
 
   @override
-  String get downloadSwissTimetable =>
-      'Lade den Schweizer Fahrplan (rund 30 MB) in den Einstellungen herunter.';
+  String get downloadSwissTimetable => 'Lade den Schweizer Fahrplan (rund 30 MB) in den Einstellungen herunter.';
 
   @override
   String get locationOff => 'Die Ortungsdienste sind ausgeschaltet.';
 
   @override
-  String get locationDenied =>
-      'Takto darf deinen Standort nicht verwenden. Erlaube es in den Systemeinstellungen.';
+  String get locationDenied => 'Takto darf deinen Standort nicht verwenden. Erlaube es in den Systemeinstellungen.';
 
   @override
   String get list => 'Liste';
@@ -86,8 +83,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get noStopsHint =>
-      'Lade den Fahrplan herunter oder hinterlege einen API-Schlüssel in den Einstellungen.';
+  String get noStopsHint => 'Lade den Fahrplan herunter oder hinterlege einen API-Schlüssel in den Einstellungen.';
 
   @override
   String widerRadius(String near, String far) {
@@ -168,12 +164,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noData => 'Keine Daten.';
 
   @override
-  String get downloadOfflineInSettings =>
-      'Lade den Offline-Fahrplan in den Einstellungen herunter.';
+  String get downloadOfflineInSettings => 'Lade den Offline-Fahrplan in den Einstellungen herunter.';
 
   @override
-  String get tripUnavailable =>
-      'Die Haltestellen dieser Fahrt sind nicht verfügbar.';
+  String get tripUnavailable => 'Die Haltestellen dieser Fahrt sind nicht verfügbar.';
 
   @override
   String get sectionOffline => 'Offline-Fahrplan';
@@ -185,15 +179,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get onlyInApp => 'Nur in der App';
 
   @override
-  String get webRealtimeHint =>
-      'Die Webversion zeigt den Fahrplan. Verspätungen und Störungen gibt es nur in der App.';
+  String get webRealtimeHint => 'Die Webversion zeigt den Fahrplan. Verspätungen und Störungen gibt es nur in der App.';
 
   @override
   String get apiKeySetting => 'API-Schlüssel für opentransportdata.swiss';
 
   @override
-  String get keyNotSet =>
-      'Nicht gesetzt: nur der Offline-Fahrplan wird verwendet';
+  String get keyNotSet => 'Nicht gesetzt: nur der Offline-Fahrplan wird verwendet';
 
   @override
   String yourKey(String suffix) {
@@ -269,8 +261,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nicht heruntergeladen: wird bei Bedarf vom Server gelesen. Lade ihn herunter, um Takto ohne Verbindung zu nutzen.';
 
   @override
-  String get packNotInstalled =>
-      'Nicht installiert. Ohne ihn brauchen Abfahrten eine Verbindung.';
+  String get packNotInstalled => 'Nicht installiert. Ohne ihn brauchen Abfahrten eine Verbindung.';
 
   @override
   String packAsOf(String date) {
@@ -305,15 +296,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteTimetableQ => 'Offline-Fahrplan löschen?';
 
   @override
-  String get deleteTimetableBody =>
-      'Abfahrten werden dann nur noch mit Verbindung angezeigt.';
+  String get deleteTimetableBody => 'Abfahrten werden dann nur noch mit Verbindung angezeigt.';
 
   @override
   String get checkForUpdate => 'Nach Update suchen';
 
   @override
-  String get errApiKeyRejected =>
-      'API-Schlüssel abgelehnt, prüfe ihn in den Einstellungen';
+  String get errApiKeyRejected => 'API-Schlüssel abgelehnt, prüfe ihn in den Einstellungen';
 
   @override
   String get errWebTimetableOnly => 'Webversion: nur Fahrplan';
@@ -322,8 +311,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get errNoApiKey => 'Kein API-Schlüssel: Fahrplan wird angezeigt';
 
   @override
-  String get errNoConnectionNoPack =>
-      'Keine Verbindung, und der Fahrplan ist nicht heruntergeladen';
+  String get errNoConnectionNoPack => 'Keine Verbindung, und der Fahrplan ist nicht heruntergeladen';
 
   @override
   String get errTimeout => 'Der Server hat nicht rechtzeitig geantwortet';
@@ -334,8 +322,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get errTooManyRequests =>
-      'Zu viele Anfragen, versuche es in einer Minute erneut';
+  String get errTooManyRequests => 'Zu viele Anfragen, versuche es in einer Minute erneut';
 
   @override
   String errServer(int code) {
@@ -526,4 +513,31 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get allCoaches => 'Alle Wagen';
+
+  @override
+  String get departures => 'Abfahrt';
+
+  @override
+  String get arrivals => 'Ankunft';
+
+  @override
+  String arrivalFrom(String origin) {
+    return 'von $origin';
+  }
+
+  @override
+  String get nowArriving => 'jetzt';
+
+  @override
+  String arrivalsAt(String when) {
+    return 'Ankünfte ab $when';
+  }
+
+  @override
+  String noArrivalsHours(int hours) {
+    return 'Keine Ankünfte in den nächsten $hours Stunden';
+  }
+
+  @override
+  String get arrivalsNeedLive => 'Ankünfte gibt es hier nur mit Echtzeitdaten.';
 }

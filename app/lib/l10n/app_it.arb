@@ -146,5 +146,12 @@
   "offerBicycle": "biciclette",
   "offerBicycleReservation": "biciclette, prenotazione obbligatoria",
   "offerLowFloor": "accesso a pianale ribassato",
-  "allCoaches": "Tutte le carrozze"
+  "allCoaches": "Tutte le carrozze",
+  "departures": "Partenza",
+  "arrivals": "Arrivo",
+  "arrivalFrom": "da {origin}",
+  "nowArriving": "ora",
+  "arrivalsAt": "Arrivi dalle {when}",
+  "noArrivalsHours": "Nessun arrivo nelle prossime {hours} ore",
+  "arrivalsNeedLive": "Qui gli arrivi richiedono i dati in tempo reale."
 }

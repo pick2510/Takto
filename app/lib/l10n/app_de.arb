@@ -146,5 +146,12 @@
   "offerBicycle": "Velos",
   "offerBicycleReservation": "Velos, Reservation obligatorisch",
   "offerLowFloor": "Niederflureinstieg",
-  "allCoaches": "Alle Wagen"
+  "allCoaches": "Alle Wagen",
+  "departures": "Abfahrt",
+  "arrivals": "Ankunft",
+  "arrivalFrom": "von {origin}",
+  "nowArriving": "jetzt",
+  "arrivalsAt": "Ankünfte ab {when}",
+  "noArrivalsHours": "Keine Ankünfte in den nächsten {hours} Stunden",
+  "arrivalsNeedLive": "Ankünfte gibt es hier nur mit Echtzeitdaten."
 }

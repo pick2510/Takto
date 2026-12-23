@@ -230,26 +230,44 @@ class TimetableDb {
 
   // ---------------------------------------------------------------- departures
 
-  static String _departuresSql(bool features) =>
-      '''
-SELECT t.start + ps.dep AS dep, t.start AS start, t.service_id AS service_id, ps.pattern_id AS pattern_id,
+  /// The web layout's blocks hold each stop's departures only.
+  bool get hasArrivals => !webLayout;
+
+  static String _departuresSql(bool features, bool arrivals) {
+    final time = arrivals ? 'ps.arr' : 'ps.dep';
+    return '''
+SELECT t.start + $time AS dep, t.start AS start, t.service_id AS service_id, ps.pattern_id AS pattern_id,
        r.short_name AS line, r.category AS category, r.type AS type, p.headsign AS headsign, r.agency AS agency,
-       ps.seq AS seq${features ? ', t.features AS features' : ''}
+       ps.seq AS seq${features ? ', t.features AS features' : ''}${arrivals ? ', $_originSql AS origin' : ''}
 FROM stops s
 JOIN pattern_stops ps ON ps.stop_id = s.id
 JOIN patterns p ON p.id = ps.pattern_id
 JOIN routes r ON r.id = p.route_id
 JOIN trips t ON t.pattern_id = ps.pattern_id
-WHERE s.ref = ? AND ps.board = 1
-  AND t.start BETWEEN ? - ps.dep AND ? - ps.dep
-  AND ps.seq < (SELECT MAX(seq) FROM pattern_stops x WHERE x.pattern_id = ps.pattern_id)
+WHERE s.ref = ?
+  AND t.start BETWEEN ? - $time AND ? - $time
+  AND ${arrivals ? 'ps.seq > (SELECT MIN(seq)' : 'ps.board = 1 AND ps.seq < (SELECT MAX(seq)'} FROM pattern_stops x WHERE x.pattern_id = ps.pattern_id)
 ORDER BY dep''';
+  }
 
-  /// Scheduled departures at [stopRef] between [from] and [to] (local time).
+  /// The name of the stop where the pattern starts.
+  static const _originSql =
+      '(SELECT o.name FROM pattern_stops f JOIN stops o ON o.id = f.stop_id '
+      'WHERE f.pattern_id = ps.pattern_id ORDER BY f.seq LIMIT 1)';
+
+  /// Scheduled departures at [stopRef] between [from] and [to] (local time); with [arrivals], what
+  /// arrives there (only where [hasArrivals]).
   ///
   /// Trips of the previous service day are included, since GTFS times can
   /// exceed 24:00 (a 25:10 departure belongs to yesterday's service).
-  Future<List<Departure>> departures(String stopRef, DateTime from, DateTime to, {int limit = 300}) async {
+  Future<List<Departure>> departures(
+    String stopRef,
+    DateTime from,
+    DateTime to, {
+    int limit = 300,
+    bool arrivals = false,
+  }) async {
+    if (arrivals && !hasArrivals) return const [];
     if (webLayout) return _departuresFromBlock(stopRef, from, to, limit);
     final out = <Departure>[];
     final firstDay = DateTime(from.year, from.month, from.day).subtract(const Duration(days: 1));
@@ -257,14 +275,15 @@ ORDER BY dep''';
       final lo = from.difference(day).inSeconds;
       final hi = to.difference(day).inSeconds;
       if (hi < 0) continue;
-      final all = await _db.query(_departuresSql(hasFeatures), [stopRef, math.max(lo, 0), hi]);
+      final all = await _db.query(_departuresSql(hasFeatures, arrivals), [stopRef, math.max(lo, 0), hi]);
       await _loadServices(all.map((r) => r['service_id'] as int));
       final rows = [
         for (final r in all)
           if (_runs(r['service_id'] as int, day)) r,
       ];
       if (hasFeatures) await _loadFeatureSets(rows.map((r) => r['features'] as int?).nonNulls);
-      final occupancy = hasOccupancy ? await _occupancy(day, rows) : const <String, String>{};
+      // The forecast is for leaving the stop.
+      final occupancy = hasOccupancy && !arrivals ? await _occupancy(day, rows) : const <String, String>{};
       for (final r in rows) {
         final secs = r['dep'] as int;
         final levels = occupancy['${r['pattern_id']}|${r['start']}'];
@@ -289,6 +308,8 @@ ORDER BY dep''';
             ],
             occupancyFirst: _level(level ~/ 4),
             occupancySecond: _level(level % 4),
+            origin: arrivals ? r['origin'] as String? : null,
+            arrival: arrivals,
           ),
         );
       }

@@ -11,11 +11,14 @@ import 'glass.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
 
-/// Departure board of one stop. Live data refreshes every 30 s.
+/// Departure board of one stop, or its arrivals. Live data refreshes every 30 s.
 class DeparturesScreen extends StatefulWidget {
-  const DeparturesScreen({super.key, required this.stop, this.now, this.after, this.at});
+  const DeparturesScreen({super.key, required this.stop, this.now, this.after, this.at, this.arrivals = false});
 
   final Stop stop;
+
+  /// Opens with the arrivals instead of the departures.
+  final bool arrivals;
 
   /// Departures from a date and time the user chose instead of now.
   final DateTime? at;
@@ -47,6 +50,20 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
   DateTime get _now => widget.now ?? DateTime.now();
 
   bool _fromNow = false;
+
+  late bool _arrivals = widget.arrivals;
+
+  void _showArrivals(bool arrivals) {
+    if (arrivals == _arrivals) return;
+    setState(() {
+      _arrivals = arrivals;
+      _board = null; // departures must not stand under "Arrivals" while those load
+      _error = null;
+      _lineFilter = null;
+      _window = 0;
+    });
+    _load(refresh: _live);
+  }
 
   /// The date and time the user picked; null: now (or the arrival).
   late DateTime? _chosen = widget.at;
@@ -120,23 +137,27 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
 
   Future<void> _load({bool quiet = false, bool refresh = false}) async {
     if (!quiet) setState(() => _loading = true);
+    final arrivals = _arrivals;
+    // Switched meanwhile: this answer belongs to the other board.
+    bool current() => mounted && arrivals == _arrivals;
     try {
       final b = await AppScope.of(context).repository.departures(
         widget.stop,
         from: _start ?? widget.now?.subtract(const Duration(minutes: 1)),
         window: _windows[_window],
         refresh: refresh,
+        arrivals: arrivals,
       );
-      if (mounted) {
+      if (current()) {
         setState(() {
           _board = b;
           _error = null;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (current()) setState(() => _error = e);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (current()) setState(() => _loading = false);
     }
   }
 
@@ -209,9 +230,19 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
 
   Widget _body(BuildContext context, bool relative) {
     final b = _board;
+    final mode = _ModeSwitch(arrivals: _arrivals, onChanged: _showArrivals);
     if (b == null) {
-      if (_error != null) return EmptyState(icon: Icons.error_outline, text: '$_error');
-      return const Center(child: CircularProgressIndicator.adaptive());
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          _TopRow(mode: mode),
+          const SizedBox(height: 160),
+          if (_error != null)
+            EmptyState(icon: Icons.error_outline, text: '$_error')
+          else
+            const Center(child: CircularProgressIndicator.adaptive()),
+        ],
+      );
     }
     final lines = <String, Departure>{for (final d in b.departures) d.line: d};
     final deps = _lineFilter == null ? b.departures : b.departures.where((d) => d.line == _lineFilter).toList();
@@ -221,15 +252,20 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        SourceBanner(source: b.source, reason: b.onlineError),
+        _TopRow(mode: mode, live: b.source == DataSource.live),
+        if (b.source != DataSource.live) SourceBanner(source: b.source, reason: b.onlineError),
         if (_start case final start?)
           _StartBar(
-            text: _chosen != null ? t.departuresAt(formatDayTime(start, now)) : t.afterArrival(formatClock(start)),
+            text: _chosen == null
+                ? t.afterArrival(formatClock(start))
+                : _arrivals
+                ? t.arrivalsAt(formatDayTime(start, now))
+                : t.departuresAt(formatDayTime(start, now)),
             icon: _chosen != null ? Icons.event : Icons.login,
             onFromNow: _backToNow,
             onChange: _pickTime,
           ),
-        if (_around.isNotEmpty) _AroundRow(stops: _around, at: _chosen, after: _after),
+        if (_around.isNotEmpty) _AroundRow(stops: _around, at: _chosen, after: _after, arrivals: _arrivals),
         for (final s in b.situations) SituationCard(situation: s),
         if (lines.length > 1)
           SizedBox(
@@ -262,7 +298,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
         if (deps.isEmpty && b.source != DataSource.none)
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(t.noDeparturesHours(hours), textAlign: TextAlign.center),
+            child: Text(_arrivals ? t.noArrivalsHours(hours) : t.noDeparturesHours(hours), textAlign: TextAlign.center),
           ),
         for (final (i, d) in deps.indexed) ...[
           if (i > 0 && !_sameDay(deps[i - 1].planned, d.planned)) _DayDivider(day: d.planned),
@@ -304,6 +340,64 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
   }
 }
 
+/// "Live" on the left, the departures/arrivals switch on the right, always in the same place.
+class _TopRow extends StatelessWidget {
+  const _TopRow({required this.mode, this.live = false});
+
+  final Widget mode;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: live ? const SourceBanner(source: DataSource.live) : const SizedBox()),
+      Flexible(
+        flex: 2,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, 4, 16, 4),
+          child: Align(
+            alignment: Alignment.centerRight,
+            // Large text sizes on a narrow phone.
+            child: FittedBox(fit: BoxFit.scaleDown, child: mode),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({required this.arrivals, required this.onChanged});
+
+  final bool arrivals;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isApple(context)) {
+      Widget label(String text) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+      );
+      return CupertinoSlidingSegmentedControl<bool>(
+        groupValue: arrivals,
+        onValueChanged: (v) => onChanged(v ?? false),
+        children: {false: label(t.departures), true: label(t.arrivals)},
+      );
+    }
+    return SegmentedButton<bool>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      segments: [
+        ButtonSegment(value: false, label: Text(t.departures)),
+        ButtonSegment(value: true, label: Text(t.arrivals)),
+      ],
+      selected: {arrivals},
+      onSelectionChanged: (s) => onChanged(s.single),
+    );
+  }
+}
+
 bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
 class _DayDivider extends StatelessWidget {
@@ -326,7 +420,7 @@ class _DayDivider extends StatelessWidget {
 
 /// Nearby stops as chips: tap one to see its departures instead.
 class _AroundRow extends StatelessWidget {
-  const _AroundRow({required this.stops, this.at, this.after});
+  const _AroundRow({required this.stops, this.at, this.after, this.arrivals = false});
 
   final List<Stop> stops;
 
@@ -335,6 +429,9 @@ class _AroundRow extends StatelessWidget {
 
   /// Passed on, so changing to a nearby stop keeps the arrival time.
   final DateTime? after;
+
+  /// Passed on, so changing to a nearby stop keeps showing arrivals.
+  final bool arrivals;
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +456,7 @@ class _AroundRow extends StatelessWidget {
                 // Replaces this board, so going back returns to where you came from.
                 onPressed: () => Navigator.of(context).pushReplacement(
                   MaterialPageRoute(
-                    builder: (_) => DeparturesScreen(stop: s, at: at, after: after),
+                    builder: (_) => DeparturesScreen(stop: s, at: at, after: after, arrivals: arrivals),
                   ),
                 ),
               ),

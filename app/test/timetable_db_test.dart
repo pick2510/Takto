@@ -55,6 +55,42 @@ void main() {
         expect(r.first.realtime, isFalse);
       });
 
+      test('arrivals: at a terminus, from where, and not where a trip starts', () async {
+        if (db.webLayout) {
+          expect(db.hasArrivals, isFalse);
+          return;
+        }
+        final (from, to) = (DateTime(2026, 12, 8, 7, 59), DateTime(2026, 12, 8, 8, 20));
+        final leaving = (await db.departures(hb, from, to)).firstWhere((d) => d.planned == DateTime(2026, 12, 8, 8));
+        final calls = (await db.trip(leaving.offlineTrip!)).calls;
+        final last = calls.last;
+        final there = (await db.departures(
+          last.stop.ref,
+          from,
+          last.plannedArrival!,
+          arrivals: true,
+        )).firstWhere((d) => d.planned == last.plannedArrival && d.line == leaving.line);
+        expect((there.origin, there.arrival), (calls.first.stop.name, true));
+        // Nobody arrives where the trip starts, and no departures where it ends.
+        expect(
+          (await db.departures(
+            calls.first.stop.ref,
+            from,
+            to,
+            arrivals: true,
+          )).where((d) => d.offlineTrip!.patternId == leaving.offlineTrip!.patternId),
+          isEmpty,
+        );
+        expect(
+          (await db.departures(
+            last.stop.ref,
+            from,
+            last.plannedArrival!,
+          )).where((d) => d.offlineTrip!.patternId == leaving.offlineTrip!.patternId),
+          isEmpty,
+        );
+      });
+
       test('features and occupancy forecast of a trip', () async {
         final r = await db.departures(hb, DateTime(2026, 12, 8, 7, 59), DateTime(2026, 12, 8, 8, 20));
         final t1 = r.firstWhere((d) => d.planned == DateTime(2026, 12, 8, 8));

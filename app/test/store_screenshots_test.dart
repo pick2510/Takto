@@ -117,8 +117,9 @@ class StoreRepository extends s.FakeRepository {
     DateTime? from,
     Duration window = const Duration(hours: 2),
     bool refresh = false,
+    bool arrivals = false,
   }) async {
-    final b = await super.departures(stop, from: from, window: window, refresh: refresh);
+    final b = await super.departures(stop, from: from, window: window, refresh: refresh, arrivals: arrivals);
     return DepartureBoard(
       stop: b.stop,
       departures: [for (final d in b.departures) localized(d)],

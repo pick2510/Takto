@@ -7,6 +7,7 @@
 @Tags(['screenshots'])
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -108,6 +109,27 @@ final stauffacherDeps = <Departure>[
   dep('3', TransportMode.tram, 'Zürich, Klusplatz', at(8, 15), quay: 'C'),
 ]..sort((a, b) => a.effective.compareTo(b.effective)); // as the API delivers them
 
+Departure arr(String line, TransportMode mode, String from, DateTime planned, {int? delay, String? quay}) => Departure(
+  line: line,
+  mode: mode,
+  destination: 'Zürich HB',
+  origin: from,
+  arrival: true,
+  planned: planned,
+  estimated: delay == null ? null : planned.add(Duration(minutes: delay)),
+  plannedQuay: quay,
+  realtime: true,
+  operator: '11',
+);
+
+final hbArrivals = [
+  arr('IC5', TransportMode.train, 'Genève-Aéroport', at(8, 0), delay: 0, quay: '14'),
+  arr('S12', TransportMode.suburban, 'Brugg AG', at(8, 2), delay: 1, quay: '43/44'),
+  arr('RE48', TransportMode.train, 'Schaffhausen', at(8, 5), delay: 6, quay: '10'),
+  arr('IR36', TransportMode.train, 'Basel SBB', at(8, 12), delay: 0, quay: '16'),
+  arr('S25', TransportMode.suburban, 'Linthal', at(8, 18), quay: '8'),
+];
+
 final hbDeps = [
   dep('S6', TransportMode.suburban, 'Uetikon', at(8, 3), quay: '41', features: ['A__NF'], first: .low, second: .low),
   dep(
@@ -199,6 +221,10 @@ class FakeRepository implements TransitRepository {
   /// The start of the last departures request (null: now).
   DateTime? lastFrom;
   int departureCalls = 0;
+  bool lastArrivals = false;
+
+  /// Holds back the arrivals until completed.
+  Completer<void>? arrivalsGate;
 
   /// Calls that skipped the cache.
   int refreshes = 0;
@@ -215,7 +241,10 @@ class FakeRepository implements TransitRepository {
     DateTime? from,
     Duration window = const Duration(hours: 2),
     bool refresh = false,
+    bool arrivals = false,
   }) async {
+    lastArrivals = arrivals;
+    if (arrivals) await arrivalsGate?.future;
     lastFrom = from;
     departureCalls++;
     if (refresh) refreshes++;
@@ -238,7 +267,7 @@ class FakeRepository implements TransitRepository {
           );
     final deps = [
       for (final d in switch (stop.ref) {
-        'ch:1:sloid:3000' => hbDeps,
+        'ch:1:sloid:3000' => arrivals ? hbArrivals : hbDeps,
         'ch:1:sloid:91377' => bellevueDeps,
         _ => stauffacherDeps,
       })
@@ -603,6 +632,54 @@ void main() {
       platform: ios,
     ),
   );
+  for (final (name, platform, lang) in [
+    ('13_arrivals', TargetPlatform.android, 'en'),
+    ('ios_13_arrivals', ios, 'de'),
+  ]) {
+    testWidgets(
+      'arrivals: $name',
+      (t) => shot(
+        t,
+        name,
+        DeparturesScreen(stop: hb, now: now, arrivals: true),
+        platform: platform,
+        locale: Locale(lang),
+      ),
+    );
+  }
+  testWidgets('arrivals and departures: never one under the other', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final repo = FakeRepository()..arrivalsGate = Completer<void>();
+    await tester.pumpWidget(
+      (await tester.runAsync(
+        () => app(
+          DeparturesScreen(stop: hb, now: now),
+          repository: repo,
+        ),
+      ))!,
+    );
+    await tester.pumpAndSettle();
+    final departures = tester.widgetList(find.byType(DepartureTile)).length;
+
+    await tester.tap(find.text('Arrivals'));
+    await tester.pump();
+    expect(repo.lastArrivals, isTrue);
+    expect(find.byType(DepartureTile), findsNothing, reason: 'departures gone while the arrivals load');
+
+    // Back before they are here: the late arrivals must not replace the departures.
+    await tester.tap(find.text('Departures'));
+    await tester.pumpAndSettle();
+    repo.arrivalsGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(DepartureTile), findsNWidgets(departures));
+    expect(find.text('from Basel SBB'), findsNothing);
+
+    await tester.tap(find.text('Arrivals'));
+    await tester.pumpAndSettle();
+    expect(find.text('from Basel SBB'), findsOneWidget);
+  });
   testWidgets(
     'station dark',
     (t) => shot(

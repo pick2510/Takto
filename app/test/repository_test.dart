@@ -92,6 +92,16 @@ void main() {
     expect(requests, 1);
   });
 
+  test('arrivals and departures of a stop are cached apart', () async {
+    final r = await repo();
+    await r.departures(central);
+    await r.departures(central, arrivals: true);
+    expect(requests, 2);
+    await r.departures(central);
+    await r.departures(central, arrivals: true);
+    expect(requests, 2);
+  });
+
   test('pull to refresh bypasses the cache', () async {
     final r = await repo();
     await r.departures(central);

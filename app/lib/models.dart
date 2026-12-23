@@ -113,7 +113,15 @@ class Departure {
     this.features = const [],
     this.occupancyFirst,
     this.occupancySecond,
+    this.origin,
+    this.arrival = false,
   });
+
+  /// An arrival at the board's stop: [planned] and [estimated] are when it gets there.
+  final bool arrival;
+
+  /// Where the trip starts; what an arrivals board shows instead of [destination].
+  final String? origin;
 
   /// What the vehicle offers (restaurant, family zone, bikes...), as OJP lists it.
   final List<TrainFeature> features;
@@ -213,6 +221,8 @@ class Departure {
     features: features ?? this.features,
     occupancyFirst: occupancy == null ? occupancyFirst : occupancy.$1,
     occupancySecond: occupancy == null ? occupancySecond : occupancy.$2,
+    origin: origin,
+    arrival: arrival,
   );
 
   /// Delay in whole minutes, rounded down; 0 when on time or unknown.

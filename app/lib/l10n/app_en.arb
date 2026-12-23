@@ -446,5 +446,33 @@
   "allCoaches": "All coaches",
   "@allCoaches": {
     "description": "Train formation: before what every coach offers, shown once instead of under each coach"
-  }
+  },
+  "departures": "Departures",
+  "arrivals": "Arrivals",
+  "arrivalFrom": "from {origin}",
+  "@arrivalFrom": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "nowArriving": "now",
+  "arrivalsAt": "Arrivals from {when}",
+  "@arrivalsAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "noArrivalsHours": "No arrivals in the next {hours} hours",
+  "@noArrivalsHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "arrivalsNeedLive": "Arrivals need live data here."
 }

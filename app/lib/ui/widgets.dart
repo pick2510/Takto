@@ -159,9 +159,9 @@ String formatDayTime(DateTime time, DateTime now) {
 }
 
 /// "now", "3'", "58'", then the clock time beyond an hour.
-String formatRelative(DateTime time, DateTime now) {
+String formatRelative(DateTime time, DateTime now, {bool arrival = false}) {
   final m = time.difference(now).inSeconds / 60;
-  if (m < 0.5) return t.now;
+  if (m < 0.5) return arrival ? t.nowArriving : t.now;
   if (m < 60) return "${m.round()}'";
   return _hm.format(time);
 }
@@ -208,7 +208,7 @@ class DepartureTile extends StatelessWidget {
     final delay = d.delayMinutes;
     final late = delay >= 3;
     final strike = d.cancelled ? TextDecoration.lineThrough : null;
-    final timeText = relative ? formatRelative(d.effective, now) : formatClock(d.planned);
+    final timeText = relative ? formatRelative(d.effective, now, arrival: d.arrival) : formatClock(d.planned);
 
     final sub = <InlineSpan>[];
     if (d.quay != null) {
@@ -261,7 +261,7 @@ class DepartureTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    d.destination,
+                    d.arrival ? t.arrivalFrom(d.origin ?? '') : d.destination,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, decoration: strike),
@@ -337,7 +337,9 @@ class SourceBanner extends StatelessWidget {
               decoration: BoxDecoration(color: Colors.green.shade600, shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
-            Text(t.live, style: Theme.of(context).textTheme.labelMedium),
+            Flexible(
+              child: Text(t.live, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium),
+            ),
           ],
         ),
       );

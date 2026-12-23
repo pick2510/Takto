@@ -20,8 +20,8 @@ import '../util/text.dart';
 import '../l10n/l10n.dart';
 
 abstract class TransitRepository {
-  /// [refresh] skips the cache (pull to refresh).
-  Future<DepartureBoard> departures(Stop stop, {DateTime? from, Duration window, bool refresh});
+  /// [refresh] skips the cache (pull to refresh); [arrivals] asks for what arrives instead.
+  Future<DepartureBoard> departures(Stop stop, {DateTime? from, Duration window, bool refresh, bool arrivals});
 
   /// The stops of [d]'s journey; [at] is the stop the departure was seen at.
   Future<TripDetails> trip(Departure d, {Stop? at});
@@ -117,27 +117,31 @@ class DefaultRepository implements TransitRepository {
     DateTime? from,
     Duration window = const Duration(hours: 2),
     bool refresh = false,
+    bool arrivals = false,
   }) async {
     final start = from ?? _clock().subtract(const Duration(minutes: 1));
     final end = start.add(window);
-    final db = await packs.timetable();
+    var db = await packs.timetable();
+    // The web's timetable lists departures only.
+    final noArrivals = arrivals && db != null && !db.hasArrivals;
+    if (noArrivals) db = null;
     String? onlineError;
     final ojp = _ojp;
     if (ojp != null) {
       // Without an offline timetable, a long window needs more live results.
       final count = db == null && window.inHours >= 10 ? 120 : liveCount;
       // "Now" requests share one entry per stop, whatever the exact second.
-      final key = '${stop.ref}|$count|${from?.toIso8601String() ?? 'now'}';
+      final key = '${stop.ref}|$count|${from?.toIso8601String() ?? 'now'}${arrivals ? '|arr' : ''}';
       if (refresh) _boards.invalidate(key);
       try {
         final r = await _boards.get(key, () async {
           apiCalls++;
-          final first = await ojp.departures(stop.ref, from: start, limit: count);
+          final first = await ojp.departures(stop.ref, from: start, limit: count, arrivals: arrivals);
           // A dispatch copy can only be matched to its trip by the trip's planned start,
           // which comes with the previous stops: ask once more, only for such boards.
           if (!first.departures.any(isDispatchCopy)) return first;
           apiCalls++;
-          return ojp.departures(stop.ref, from: start, limit: count, withStart: true);
+          return ojp.departures(stop.ref, from: start, limit: count, withStart: true, arrivals: arrivals);
         });
         var deps = dropDuplicateTrips(r.departures)
             .where((d) => !d.effective.isBefore(start) && !d.planned.isAfter(end))
@@ -146,7 +150,12 @@ class DefaultRepository implements TransitRepository {
         if (db != null && r.departures.length >= count) {
           final lastLive = r.departures.map((d) => d.planned).reduce((a, b) => a.isAfter(b) ? a : b);
           if (lastLive.isBefore(end)) {
-            final later = await db.departures(stop.ref, lastLive.add(const Duration(seconds: 1)), end);
+            final later = await db.departures(
+              stop.ref,
+              lastLive.add(const Duration(seconds: 1)),
+              end,
+              arrivals: arrivals,
+            );
             deps = [...deps, ...later];
           }
         }
@@ -158,12 +167,13 @@ class DefaultRepository implements TransitRepository {
       onlineError = kIsWeb ? t.errWebTimetableOnly : t.errNoApiKey;
     }
     if (db == null) {
+      if (noArrivals) onlineError = t.arrivalsNeedLive;
       return DepartureBoard(stop: stop, departures: const [], source: DataSource.none, onlineError: onlineError);
     }
     try {
       return DepartureBoard(
         stop: stop,
-        departures: await db.departures(stop.ref, start, end),
+        departures: await db.departures(stop.ref, start, end, arrivals: arrivals),
         source: DataSource.offline,
         onlineError: onlineError,
       );
@@ -203,7 +213,10 @@ class DefaultRepository implements TransitRepository {
       // 2. The dispatch copy of a trip has no stops in the journey request, but the
       //    departures at [at] list them, with live times at every stop.
       if (at != null) {
-        final seen = await attempt('${d.journeyRef}|${at.ref}', () => ojp.tripAtStop(at.ref, d.journeyRef!, d.planned));
+        final seen = await attempt(
+          '${d.journeyRef}|${at.ref}${d.arrival ? '|arr' : ''}',
+          () => ojp.tripAtStop(at.ref, d.journeyRef!, d.planned, arrival: d.arrival),
+        );
         if (seen != null) return seen;
       }
       // 3. A merged copy's stops (timetable times), with this departure's delay carried on.
