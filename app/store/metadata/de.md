@@ -5,36 +5,37 @@ Takto
 Abfahrten live und offline
 
 # Promotional text
-Abfahrten und Ankünfte in Echtzeit für jede Haltestelle der Schweiz, mit Verspätungen, Gleisänderungen, Auslastung und Angebot an Bord. Auch offline mit ganzem Fahrplan.
+Abfahrten und Ankünfte live an jeder Haltestelle der Schweiz, mit Verspätungen, Gleisänderungen, Auslastung und Angebot an Bord. Auch offline, mit dem ganzen Fahrplan.
 
 # Keywords
 Abfahrten,Fahrplan,Tram,Bus,Zug,öV,Haltestelle,Zürich,Bern,Basel,Luzern,offline,live,Verspätung
 
 # Description
-Takto zeigt, wann dein Tram, Bus, Zug, Schiff oder deine Bahn fährt und ankommt: an jeder Haltestelle der Schweiz, auf einen Blick.
+Takto zeigt dir, wann Tram, Bus, Zug, Schiff oder Seilbahn abfährt und ankommt: an jeder Haltestelle der Schweiz, auf einen Blick.
 
 LIVE UND OFFLINE
 • Abfahrten in Echtzeit mit Verspätungen, Ausfällen und Gleisänderungen
-• Auch Ankünfte: was kommt, woher und wann, auch an Endstationen
+• Ankünfte in Echtzeit mit Herkunft, auch an Endstationen
 • Störungsmeldungen für Haltestelle und Linie
-• Der ganze Schweizer Fahrplan auf dem Telefon: ohne Verbindung zeigt Takto trotzdem jede Abfahrt und Ankunft
+• Der ganze Schweizer Fahrplan auf dem Telefon: Takto zeigt Abfahrten und Ankünfte auch ohne Verbindung
 
 FÜR ZÜGE
 • Erwartete Auslastung in der 1. und 2. Klasse
-• Was es an Bord gibt: Restaurant, Familienwagen, Ruhe- und Businesszone, Velos
+• Angebot an Bord: Restaurant, Familienwagen, Ruhe- und Businesszone, Veloplätze
 
 UM DICH HERUM
-• Favoriten mit ihren nächsten Abfahrten auf dem Startbildschirm
+• Favoriten mit ihren nächsten Abfahrten direkt beim Start
 • Haltestellen in der Nähe auf der Karte
-• Jede Haltestelle suchen, mit den Linien, die dort fahren
+• Suche nach jeder Haltestelle, mit den Linien, die dort halten
 
 DIE FAHRT
-• Alle Halte einer Fahrt mit Echtzeit
-• An jedem Halt die Linien zum Umsteigen
+• Alle Halte einer Fahrt in Echtzeit
+• Anschlusslinien an jedem Halt
 
 FÜRS IPHONE GEMACHT
-• Klare Linienfarben, Minuten oder Uhrzeit mit einem Tipp
-• Datum und Zeit wählen, um vorauszuplanen
+• Klare Linienfarben
+• Mit einem Tipp zwischen Minuten und Uhrzeit wechseln
+• Vorausplanen mit Datum und Uhrzeit
 • Auf Deutsch, Französisch, Italienisch und Englisch
 
 PRIVAT
@@ -43,4 +44,4 @@ Kein Konto, keine Werbung, kein Tracking. Favoriten bleiben auf deinem Telefon.
 Daten: opentransportdata.swiss, die Open-Data-Plattform des Schweizer öV. Takto ist eine unabhängige App und gehört zu keinem Transportunternehmen.
 
 # What's New
-Ankünfte: Jede Haltestelle zeigt neu auch, was ankommt, woher es kommt und wann es eintrifft, mit Echtzeit. Praktisch zum Abholen und an Endstationen. Oben auf der Tafel zwischen Abfahrt und Ankunft wechseln.
+Neu: Ankünfte in Echtzeit. Takto zeigt dir jetzt an jeder Haltestelle auch, welche Züge, Trams und Busse ankommen und woher sie kommen. Praktisch, wenn du jemanden abholst oder an einer Endstation wartest. Oben rechts wechselst du zwischen Abfahrt und Ankunft.

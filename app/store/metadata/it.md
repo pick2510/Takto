@@ -11,29 +11,30 @@ Partenze e arrivi in tempo reale per ogni fermata della Svizzera, con ritardi, c
 partenze,orario,tram,bus,treno,trasporti pubblici,fermata,Lugano,Bellinzona,Locarno,offline,live
 
 # Description
-Takto ti mostra quando parte e arriva il tuo tram, bus, treno, battello o funivia: a ogni fermata della Svizzera, a colpo d'occhio.
+Takto ti mostra quando partono e arrivano tram, bus, treni, battelli e funivie: a ogni fermata della Svizzera, a colpo d'occhio.
 
 LIVE E OFFLINE
 • Partenze in tempo reale con ritardi, soppressioni e cambi di binario
-• Anche gli arrivi: che cosa arriva, da dove e quando, anche ai capolinea
+• Arrivi in tempo reale con la provenienza, anche ai capolinea
 • Avvisi di perturbazione per la fermata e la linea
-• Tutto l'orario svizzero sul telefono: senza connessione, Takto mostra comunque ogni partenza e ogni arrivo
+• Tutto l'orario svizzero sul telefono: Takto mostra partenze e arrivi anche senza connessione
 
 PER I TRENI
 • Affluenza prevista in 1a e 2a classe
-• Cosa c'è a bordo: ristorante, carrozza famiglia, zona silenzio e zona business, biciclette
+• Servizi a bordo: ristorante, carrozza famiglia, zona silenzio, zona business, biciclette
 
 INTORNO A TE
 • I preferiti con le prossime partenze nella schermata iniziale
 • Le fermate vicine sulla mappa
-• Cerca ogni fermata, con le linee che vi partono
+• Cerca qualsiasi fermata e scopri quali linee la servono
 
 IL VIAGGIO
 • Tutte le fermate di una corsa con gli orari in tempo reale
-• A ogni fermata le linee in coincidenza
+• Le linee in coincidenza a ogni fermata
 
 PENSATA PER L'IPHONE
-• Colori delle linee chiari, minuti o orario con un tocco
+• Colori delle linee ben leggibili
+• Passa dai minuti all'orario con un tocco
 • Scegli data e ora per pianificare
 • In italiano, tedesco, francese e inglese
 
@@ -43,4 +44,4 @@ Nessun account, nessuna pubblicità, nessun tracciamento. I preferiti restano su
 Dati: opentransportdata.swiss, la piattaforma open data dei trasporti pubblici svizzeri. Takto è un'app indipendente e non è legata ad alcuna impresa di trasporto.
 
 # What's New
-Arrivi: ogni fermata mostra ora anche che cosa arriva, da dove e a che ora, in tempo reale. Comodo per andare a prendere qualcuno e ai capolinea. Passa da partenza ad arrivo in cima al tabellone.
+Novità: gli arrivi in tempo reale. A ogni fermata Takto ora mostra anche quali treni, tram e bus arrivano e da dove vengono. Comodo se vai a prendere qualcuno o se sei a un capolinea. In alto a destra passi dalle partenze agli arrivi.

@@ -5,42 +5,43 @@ Takto : départs en Suisse
 En direct et hors ligne
 
 # Promotional text
-Départs et arrivées en temps réel pour chaque arrêt de Suisse, avec retards, changements de voie, affluence et services à bord. Aussi hors ligne avec tout l'horaire.
+Départs et arrivées en temps réel à chaque arrêt de Suisse, avec retards, changements de voie, affluence et services à bord. Aussi hors ligne, avec l'horaire complet.
 
 # Keywords
 départs,horaire,tram,bus,train,transports publics,arrêt,Genève,Lausanne,Berne,Fribourg,hors ligne
 
 # Description
-Takto vous montre quand part et arrive votre tram, bus, train, bateau ou téléphérique : à chaque arrêt de Suisse, en un coup d'œil.
+Takto vous indique quand partent et arrivent trams, bus, trains, bateaux et téléphériques : à chaque arrêt de Suisse, en un coup d'œil.
 
 EN DIRECT ET HORS LIGNE
 • Départs en temps réel avec retards, suppressions et changements de voie
-• Les arrivées aussi : ce qui arrive, d'où et quand, même aux terminus
+• Arrivées en temps réel avec leur provenance, même aux terminus
 • Messages de perturbation pour l'arrêt et la ligne
-• Tout l'horaire suisse sur votre téléphone : sans connexion, Takto affiche quand même chaque départ et chaque arrivée
+• Tout l'horaire suisse sur votre téléphone : Takto affiche les départs et les arrivées même sans connexion
 
 POUR LES TRAINS
 • Affluence attendue en 1re et 2e classe
-• Ce qu'il y a à bord : restaurant, voiture-familles, espace silence et espace affaires, vélos
+• Services à bord : restaurant, voiture-familles, espace silence, espace affaires, vélos
 
 AUTOUR DE VOUS
 • Vos favoris avec leurs prochains départs dès l'écran d'accueil
 • Les arrêts à proximité sur une carte
-• Recherche de chaque arrêt, avec les lignes qui le desservent
+• Recherche d'arrêts, avec les lignes qui les desservent
 
 LE TRAJET
 • Tous les arrêts d'un trajet avec les horaires en temps réel
-• À chaque arrêt, les lignes en correspondance
+• Lignes en correspondance à chaque arrêt
 
 CONÇU POUR L'IPHONE
-• Couleurs de ligne claires, minutes ou heure d'un simple toucher
+• Couleurs de lignes bien lisibles
+• Minutes restantes ou heure de passage, d'un simple toucher
 • Choix de la date et de l'heure pour planifier
 • En français, allemand, italien et anglais
 
 PRIVÉ
-Ni compte, ni publicité, ni pistage. Vos favoris restent sur votre téléphone.
+Aucun compte, aucune publicité, aucun pistage. Vos favoris restent sur votre téléphone.
 
 Données : opentransportdata.swiss, la plateforme de données ouvertes des transports publics suisses. Takto est une app indépendante, sans lien avec une entreprise de transport.
 
 # What's New
-Arrivées : chaque arrêt affiche désormais aussi ce qui arrive, d'où et à quelle heure, en temps réel. Pratique pour accueillir quelqu'un et aux terminus. Passez du départ à l'arrivée en haut du tableau.
+Nouveau : les arrivées en temps réel. À chaque arrêt, Takto affiche maintenant aussi les trains, trams et bus qui arrivent, avec leur provenance. Pratique pour aller chercher quelqu'un ou si vous êtes à un terminus. En haut à droite, passez des départs aux arrivées.
