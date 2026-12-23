@@ -5,18 +5,19 @@ Takto: Swiss Departures
 Live and offline, every stop
 
 # Promotional text
-Live departures for every stop in Switzerland, with delays, platform changes, occupancy and what's on board. Works offline with the full timetable.
+Live departures and arrivals for every stop in Switzerland, with delays, platform changes, occupancy and what's on board. Works offline with the full timetable.
 
 # Keywords
 departures,timetable,tram,bus,train,public transport,stop,Zurich,Bern,Basel,Lucerne,offline,live
 
 # Description
-Takto shows when your tram, bus, train, boat or cable car leaves: at any stop in Switzerland, at a glance.
+Takto shows when your tram, bus, train, boat or cable car leaves and arrives: at any stop in Switzerland, at a glance.
 
 LIVE AND OFFLINE
 • Real-time departures with delays, cancellations and platform changes
+• Arrivals too: what is coming, from where and when, also at the end of a line
 • Service alerts for the stop and the line
-• The full Swiss timetable on your phone: without a connection, Takto still shows every departure
+• The full Swiss timetable on your phone: without a connection, Takto still shows every departure and arrival
 
 FOR TRAINS
 • Expected occupancy in 1st and 2nd class

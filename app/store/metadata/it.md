@@ -5,18 +5,19 @@ Takto: partenze in Svizzera
 Live e offline, ogni fermata
 
 # Promotional text
-Partenze in tempo reale per ogni fermata della Svizzera, con ritardi, cambi di binario, affluenza e servizi a bordo. Funziona anche offline con tutto l'orario.
+Partenze e arrivi in tempo reale per ogni fermata della Svizzera, con ritardi, cambi di binario, affluenza e servizi a bordo. Funziona anche offline con tutto l'orario.
 
 # Keywords
 partenze,orario,tram,bus,treno,trasporti pubblici,fermata,Lugano,Bellinzona,Locarno,offline,live
 
 # Description
-Takto ti mostra quando parte il tuo tram, bus, treno, battello o funivia: a ogni fermata della Svizzera, a colpo d'occhio.
+Takto ti mostra quando parte e arriva il tuo tram, bus, treno, battello o funivia: a ogni fermata della Svizzera, a colpo d'occhio.
 
 LIVE E OFFLINE
 • Partenze in tempo reale con ritardi, soppressioni e cambi di binario
+• Anche gli arrivi: che cosa arriva, da dove e quando, anche ai capolinea
 • Avvisi di perturbazione per la fermata e la linea
-• Tutto l'orario svizzero sul telefono: senza connessione, Takto mostra comunque ogni partenza
+• Tutto l'orario svizzero sul telefono: senza connessione, Takto mostra comunque ogni partenza e ogni arrivo
 
 PER I TRENI
 • Affluenza prevista in 1a e 2a classe
@@ -42,4 +43,4 @@ Nessun account, nessuna pubblicità, nessun tracciamento. I preferiti restano su
 Dati: opentransportdata.swiss, la piattaforma open data dei trasporti pubblici svizzeri. Takto è un'app indipendente e non è legata ad alcuna impresa di trasporto.
 
 # What's New
-Arrivi: ogni fermata mostra ora anche che cosa arriva, da dove e a che ora, in tempo reale. Comodo per andare a prendere qualcuno e ai capolinea. Passate da partenza ad arrivo in cima al tabellone.
+Arrivi: ogni fermata mostra ora anche che cosa arriva, da dove e a che ora, in tempo reale. Comodo per andare a prendere qualcuno e ai capolinea. Passa da partenza ad arrivo in cima al tabellone.

@@ -5,18 +5,19 @@ Takto : départs en Suisse
 En direct et hors ligne
 
 # Promotional text
-Les départs en temps réel pour chaque arrêt de Suisse, avec retards, changements de voie, affluence et services à bord. Fonctionne hors ligne avec tout l'horaire.
+Départs et arrivées en temps réel pour chaque arrêt de Suisse, avec retards, changements de voie, affluence et services à bord. Aussi hors ligne avec tout l'horaire.
 
 # Keywords
 départs,horaire,tram,bus,train,transports publics,arrêt,Genève,Lausanne,Berne,Fribourg,hors ligne
 
 # Description
-Takto vous montre quand part votre tram, bus, train, bateau ou téléphérique : à chaque arrêt de Suisse, en un coup d'œil.
+Takto vous montre quand part et arrive votre tram, bus, train, bateau ou téléphérique : à chaque arrêt de Suisse, en un coup d'œil.
 
 EN DIRECT ET HORS LIGNE
 • Départs en temps réel avec retards, suppressions et changements de voie
+• Les arrivées aussi : ce qui arrive, d'où et quand, même aux terminus
 • Messages de perturbation pour l'arrêt et la ligne
-• Tout l'horaire suisse sur votre téléphone : sans connexion, Takto affiche quand même chaque départ
+• Tout l'horaire suisse sur votre téléphone : sans connexion, Takto affiche quand même chaque départ et chaque arrivée
 
 POUR LES TRAINS
 • Affluence attendue en 1re et 2e classe

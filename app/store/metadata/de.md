@@ -5,18 +5,19 @@ Takto
 Abfahrten live und offline
 
 # Promotional text
-Echtzeit-Abfahrten für jede Haltestelle der Schweiz, mit Verspätungen, Gleisänderungen, Auslastung und Angebot an Bord. Funktioniert auch offline mit dem ganzen Fahrplan.
+Abfahrten und Ankünfte in Echtzeit für jede Haltestelle der Schweiz, mit Verspätungen, Gleisänderungen, Auslastung und Angebot an Bord. Auch offline mit ganzem Fahrplan.
 
 # Keywords
 Abfahrten,Fahrplan,Tram,Bus,Zug,öV,Haltestelle,Zürich,Bern,Basel,Luzern,offline,live,Verspätung
 
 # Description
-Takto zeigt, wann dein Tram, Bus, Zug, Schiff oder deine Bahn fährt: an jeder Haltestelle der Schweiz, auf einen Blick.
+Takto zeigt, wann dein Tram, Bus, Zug, Schiff oder deine Bahn fährt und ankommt: an jeder Haltestelle der Schweiz, auf einen Blick.
 
 LIVE UND OFFLINE
 • Abfahrten in Echtzeit mit Verspätungen, Ausfällen und Gleisänderungen
+• Auch Ankünfte: was kommt, woher und wann, auch an Endstationen
 • Störungsmeldungen für Haltestelle und Linie
-• Der ganze Schweizer Fahrplan auf dem Telefon: ohne Verbindung zeigt Takto trotzdem jede Abfahrt
+• Der ganze Schweizer Fahrplan auf dem Telefon: ohne Verbindung zeigt Takto trotzdem jede Abfahrt und Ankunft
 
 FÜR ZÜGE
 • Erwartete Auslastung in der 1. und 2. Klasse
