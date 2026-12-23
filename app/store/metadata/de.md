@@ -42,4 +42,4 @@ Kein Konto, keine Werbung, kein Tracking. Favoriten bleiben auf deinem Telefon.
 Daten: opentransportdata.swiss, die Open-Data-Plattform des Schweizer öV. Takto ist eine unabhängige App und gehört zu keinem Transportunternehmen.
 
 # What's New
-Zugformation: Sehen, wo auf dem Perron welcher Wagen hält, mit Klasse, Restaurant, Familienwagen, Velos und Rollstuhlplätzen. Lokomotiven sind so gezeichnet, wie sie am Zug stehen. Der Offline-Fahrplan wird beim ersten Start angeboten und zeigt in den Einstellungen sein Datum. Abfahrten werden beim Öffnen einer Haltestelle und beim Zurückkehren von einer Fahrt neu geladen. Kleine Verbesserungen.
+Ankünfte: Jede Haltestelle zeigt neu auch, was ankommt, woher es kommt und wann es eintrifft, mit Echtzeit. Praktisch zum Abholen und an Endstationen. Oben auf der Tafel zwischen Abfahrt und Ankunft wechseln.

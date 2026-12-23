@@ -42,4 +42,4 @@ No account, no ads, no tracking. Favourites stay on your phone.
 Data: opentransportdata.swiss, the open data platform of Swiss public transport. Takto is an independent app and not affiliated with any transport company.
 
 # What's New
-Train formation: see where each coach stops on the platform, with its class, restaurant, family coach, bicycles and wheelchair spaces. Locomotives are drawn the way they are coupled. The offline timetable is offered at the first start and shows its date in Settings. Departures are fetched afresh when you open a stop or come back from a journey. Small fixes.
+Arrivals: every stop can now also show what arrives, where it comes from and when it gets there, with live times. Handy for meeting someone and at the end of a line. Switch between departures and arrivals at the top of the board.
