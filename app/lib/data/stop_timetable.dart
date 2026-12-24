@@ -192,9 +192,18 @@ class StopTimetable {
     // What leaves on each day: (minute, destination, stops served), copies of a trip once.
     final ids = <(int, String, String), int>{};
     final ways = <String, LinePattern>{}; // stops served -> the pattern most trips run as
+    // The first departure of the morning: what leaves earlier belongs to the night before.
+    final morning = _morning([
+      for (final p in d.patterns)
+        for (final (dep, _) in p.trips) dep,
+    ]);
     final runs = <(int, Uint8List)>[
       for (final p in d.patterns)
-        for (final (dep, days) in p.trips) (ids.putIfAbsent((dep ~/ 60, p.headsign, p.way), () => ids.length), days),
+        for (final (dep, days) in p.trips)
+          if (dep < morning)
+            (ids.putIfAbsent((dep ~/ 60 + 24 * 60, p.headsign, p.way), () => ids.length), _dayBefore(days, count))
+          else
+            (ids.putIfAbsent((dep ~/ 60, p.headsign, p.way), () => ids.length), days),
     ];
     // The most common trip first: its times are shown on the route, not those of a quick late one.
     for (final p in [...d.patterns]..sort((a, b) => _tripDays(b).compareTo(_tripDays(a)))) {
@@ -404,6 +413,30 @@ class StopTimetable {
       special: special,
     );
   }
+}
+
+/// When the day begins at a stop, in seconds: after the first pause of an hour and a half or more in the
+/// small hours, at four where there is none. The feed has the train at 00:21 on some lines as 24:21 of the
+/// evening before and on others (S26) as 00:21 of the new day; a timetable shows both below 23.
+int _morning(List<int> departures) {
+  final early = departures.where((d) => d < 6 * 3600).toSet().toList()..sort();
+  if (early.isEmpty || early.first >= 4 * 3600) return 0;
+  for (var i = 0; i < early.length; i++) {
+    if (early[i] >= 4 * 3600) break;
+    if (i + 1 == early.length || early[i + 1] - early[i] >= 90 * 60) return early[i] + 1;
+  }
+  return 4 * 3600;
+}
+
+/// [days] moved to the day before. The feed does not know the night after its last day ([count] days in
+/// all): it is taken to be like that of the week before.
+Uint8List _dayBefore(Uint8List days, int count) {
+  bool on(int i) => i >= 0 && i >> 3 < days.length && days[i >> 3] & (1 << (i & 7)) != 0;
+  final out = Uint8List((count + 7) >> 3);
+  for (var i = 0; i < count; i++) {
+    if (on(i + 1 < count ? i + 1 : i - 6)) out[i >> 3] |= 1 << (i & 7);
+  }
+  return out;
 }
 
 List<(Stop, int)> _minutes(LinePattern p) => _since(p.stops);

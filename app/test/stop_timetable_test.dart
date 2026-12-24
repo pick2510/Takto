@@ -73,6 +73,38 @@ void main() {
     expect(t.route.map((r) => r.$2), [0, 2, 9]);
   });
 
+  test('after midnight on the new day: below 23, in the column of the evening before', () {
+    final all = on((_) => true);
+    final t = StopTimetable.of(
+      directions([
+        pattern(1, 'End', [
+          for (var h = 5; h < 24; h++) (hm(h, 21), all),
+          (hm(0, 21), all),
+          // Nights to Saturday and Sunday, as the feed has them: on Saturday and Sunday at 00:54.
+          (hm(0, 54), on((d) => d.weekday > 5)),
+        ]),
+      ]).single,
+      start,
+    )!;
+    expect((t.hours.first, t.hours.last), (5, 24));
+    expect([for (var c = 0; c < 3; c++) show(t, c, 24)], ['21 540', '21 54', '21']);
+    expect(t.notes, const [
+      TimetableNote(weekdays: [5]),
+    ]);
+    expect(t.special, isEmpty); // not even the feed's last day, whose night is not in it
+  });
+
+  test('a line through the night starts at four', () {
+    final all = on((_) => true);
+    final t = StopTimetable.of(
+      directions([
+        pattern(1, 'End', [for (var h = 0; h < 24; h++) (hm(h, 30), all)]),
+      ]).single,
+      start,
+    )!;
+    expect((t.hours.first, t.hours.last), (4, 27));
+  });
+
   test('notes: only some weekdays, another destination', () {
     final t = StopTimetable.of(
       directions([
