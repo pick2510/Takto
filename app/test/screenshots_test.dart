@@ -10,6 +10,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,8 @@ import 'package:takto/data/formation.dart';
 import 'package:takto/data/pack_manager.dart';
 import 'package:takto/data/repository.dart';
 import 'package:takto/data/stop_timetable.dart';
+import 'package:takto/ui/adaptive.dart' show CupertinoIcons;
+import 'package:takto/ui/pdf_screen.dart';
 import 'package:takto/data/settings_store.dart';
 import 'package:takto/models.dart';
 import 'package:takto/ui/departures_screen.dart';
@@ -217,6 +220,20 @@ const ic8Formation = Formation(
     ),
   ],
 );
+
+/// Shows a page made earlier: the real renderers are native code.
+class FakePdfSystem extends PdfSystem {
+  (Uint8List, String)? shared;
+
+  @override
+  Future<ui.Image> render(Uint8List pdf) async {
+    final codec = await ui.instantiateImageCodec(File('test/fixtures/timetable_page.png').readAsBytesSync());
+    return (await codec.getNextFrame()).image;
+  }
+
+  @override
+  Future<void> share(Uint8List pdf, String name, Rect? from) async => shared = (pdf, name);
+}
 
 /// PostAuto 217 becomes the 200 in Affoltern, passengers stay seated: the real trips 21717 and 19938.
 const muri = Stop(ref: 'pMuri AG, Bahnhof', name: 'Muri AG, Bahnhof');
@@ -743,12 +760,12 @@ void main() {
     expect(find.textContaining('Continues as', findRichText: true), findsNothing);
   });
   for (final platform in [ios, TargetPlatform.android]) {
-    testWidgets('timetable as PDF: line, direction, share ($platform)', (t) async {
+    testWidgets('timetable as PDF: line, direction, preview, share ($platform)', (t) async {
       final apple = platform == ios;
-      (Uint8List, String)? shared;
-      final real = sharePdf;
-      sharePdf = (bytes, name, from) async => shared = (bytes, name);
-      addTearDown(() => sharePdf = real);
+      final system = FakePdfSystem();
+      final real = pdfSystem;
+      pdfSystem = system;
+      addTearDown(() => pdfSystem = real);
       t.view.physicalSize = const Size(1080, 2340);
       t.view.devicePixelRatio = 2.625;
       addTearDown(t.view.reset);
@@ -777,14 +794,23 @@ void main() {
       );
       await t.runAsync(() async {
         await t.tap(find.text('Richtung Schlieren'));
-        for (var i = 0; i < 50 && shared == null; i++) {
+        for (var i = 0; i < 50 && find.byType(RawImage).evaluate().isEmpty; i++) {
           await t.pump(const Duration(milliseconds: 100));
           await Future<void>.delayed(const Duration(milliseconds: 40));
         }
       });
-      await t.pumpAndSettle();
-      expect(shared!.$2, 'Zürich, Stauffacher - 2 - Schlieren.pdf');
-      expect(String.fromCharCodes(shared!.$1.take(5)), '%PDF-');
+      await t.pump(const Duration(seconds: 1));
+      expect(system.shared, isNull); // shown first, nothing handed over yet
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('screenshots/${apple ? 'ios_' : ''}15_pdf_preview.png'),
+      );
+      // iOS prints from the share sheet.
+      expect(find.byIcon(apple ? CupertinoIcons.printer : Icons.print_outlined), apple ? findsNothing : findsOneWidget);
+      await t.tap(find.byIcon(apple ? CupertinoIcons.share : Icons.share));
+      await t.pump();
+      expect(system.shared!.$2, 'Zürich, Stauffacher - 2 - Schlieren.pdf');
+      expect(String.fromCharCodes(system.shared!.$1.take(5)), '%PDF-');
     });
   }
   testWidgets(

@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:printing/printing.dart';
 
 import '../app.dart';
 import '../data/stop_timetable.dart';
@@ -11,6 +9,7 @@ import '../models.dart';
 import 'trip_screen.dart';
 import 'adaptive.dart';
 import 'glass.dart';
+import 'pdf_screen.dart';
 import 'timetable_pdf.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
@@ -347,11 +346,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
   }
 }
 
-/// Hands over a finished PDF: the system's share sheet, a download in the browser. Replaced in tests.
-Future<void> Function(Uint8List bytes, String name, Rect? from) sharePdf = (bytes, name, from) =>
-    Printing.sharePdf(bytes: bytes, filename: name, bounds: from);
-
-/// "Timetable as PDF": asks for the direction if there are several, then shares the page.
+/// "Timetable as PDF": asks for the direction if there are several, then shows the page.
 class _PdfButton extends StatefulWidget {
   const _PdfButton({required this.stop, required this.line, required this.now, required this.day});
 
@@ -399,16 +394,18 @@ class _PdfButtonState extends State<_PdfButton> {
               },
             );
       if (tt == null || !mounted) return;
-      // On an iPad the share sheet points at the button.
-      final box = context.findRenderObject() as RenderBox?;
-      final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
       final lines = await repo.linesAt([for (final (stop, _) in tt.direction.route) stop]);
       final pdf = await timetablePdf(
         tt,
         created: widget.now,
         lines: {for (final MapEntry(:key, :value) in lines.entries) key: value.length},
       );
-      await sharePdf(pdf, timetableFileName(tt.direction), origin);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PdfScreen(pdf: pdf, direction: tt.direction),
+        ),
+      );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('$e')));
     } finally {
@@ -425,7 +422,7 @@ class _PdfButtonState extends State<_PdfButton> {
         onPressed: _busy ? null : _export,
         icon: _busy
             ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator.adaptive(strokeWidth: 2))
-            : Icon(pickIcon(context, Icons.picture_as_pdf_outlined, CupertinoIcons.share), size: 18),
+            : Icon(pickIcon(context, Icons.picture_as_pdf_outlined, CupertinoIcons.doc_text), size: 18),
         label: Text(t.timetableAsPdf),
       ),
     ),

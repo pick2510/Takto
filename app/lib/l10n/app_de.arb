@@ -172,5 +172,9 @@
   "pdfFooter": "Planmässige Zeiten, ohne Gewähr. Daten: opentransportdata.swiss. Erstellt mit Takto am {date}.",
   "stopsSelected": "{shown} von {all} Halten dargestellt; gestrichelt: ausgelassene Halte.",
   "daysWithout": "Kein Betrieb am: {dates}",
-  "otherTimetableFrom": "Ab {date} gilt ein anderer Fahrplan."
+  "otherTimetableFrom": "Ab {date} gilt ein anderer Fahrplan.",
+  "sharePdf": "Teilen",
+  "printPdf": "Drucken",
+  "downloadPdf": "Herunterladen",
+  "noPdfPreview": "Hier ist keine Vorschau möglich. Oben rechts kannst du das PDF trotzdem exportieren."
 }

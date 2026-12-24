@@ -172,5 +172,9 @@
   "pdfFooter": "Orari previsti, senza garanzia. Dati: opentransportdata.swiss. Creato con Takto il {date}.",
   "stopsSelected": "{shown} fermate su {all} rappresentate; tratteggiato: fermate omesse.",
   "daysWithout": "Nessun servizio nei giorni: {dates}",
-  "otherTimetableFrom": "Dal {date} vale un altro orario."
+  "otherTimetableFrom": "Dal {date} vale un altro orario.",
+  "sharePdf": "Condividi",
+  "printPdf": "Stampa",
+  "downloadPdf": "Scarica",
+  "noPdfPreview": "Anteprima non disponibile qui. Puoi comunque esportare il PDF in alto a destra."
 }

@@ -597,5 +597,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "sharePdf": "Share",
+  "printPdf": "Print",
+  "downloadPdf": "Download",
+  "noPdfPreview": "No preview available here. You can still export the PDF at the top right."
 }

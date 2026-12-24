@@ -1,7 +1,7 @@
 name: Android
 
-# Builds the signed Android app (APK) and, once per version, publishes it as a GitHub release
-# `v<version>` with the APK attached, for direct download, Obtainium and IzzyOnDroid.
+# Builds the signed Android app (APK) and publishes it as the GitHub release `v<version>`, for direct
+# download, Obtainium and IzzyOnDroid. A later build of the same version replaces the APK there.
 #
 # The app releases are never marked "latest": the app finds its offline timetable at
 # releases/latest/download/manifest.json, so "latest" must stay the timetable release.
@@ -95,21 +95,25 @@ jobs:
           if "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -q "CN=Android Debug"; then
             echo "::error::Signed with the debug key"; exit 1
           fi
-      - name: Release, once per version
+      - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
           tag="v$version"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "::notice::$tag is already released; this build is not published"
-            exit 0
-          fi
           apk="$RUNNER_TEMP/Takto-$version.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
-          notes=$(sed -n "/^# What's New/{n;p;}" store/metadata/en.md)
-          gh release create "$tag" "$apk" --target "$GITHUB_SHA" --latest=false \
-            --title "Takto $version" --notes "$notes"
+          # All of "What's New", up to the next heading.
+          sed -n "/^# What's New/,\$p" store/metadata/en.md | sed '1d;/^# /,$d' > "$RUNNER_TEMP/notes.md"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --clobber
+            gh release edit "$tag" --latest=false --notes-file "$RUNNER_TEMP/notes.md"
+            # The tag follows the code the APK was built from.
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          else
+            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --latest=false \
+              --title "Takto $version" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
       - name: Remove key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/defines.json"

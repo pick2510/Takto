@@ -53,6 +53,11 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // The timetable PDF is drawn with pdf.js, loaded when one is opened: from here (web/pdfjs), not from a CDN.
+    // The version is the one the "printing" package names in printing_web.dart.
+    window.dartPdfJsBaseUrl = new URL("pdfjs/", document.baseURI).href;
+  </script>
   <script src="httpvfs/index.js"></script>
   <script src="takto_db.js"></script>
   <script src="flutter_bootstrap.js" async></script>
