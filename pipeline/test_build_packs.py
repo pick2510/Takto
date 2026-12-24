@@ -244,6 +244,19 @@ class BuildPacksTest(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT value FROM meta WHERE key = 'extras'").fetchone(),
                          ("features occupancy",))
 
+    def test_low_floor_as_in_the_planned_copy(self):
+        trips = {"p": ("217", "TUE", "1", "x:plan:1", ("NF",)), "o": ("217", "TUE", "1", "x:1", ("PH", "VN")),
+                 "day": ("217", "WED", "1", "x:2", ("PH",)), "number": ("217", "TUE", "2", "x:3", ("PH",)),
+                 "line": ("9", "TUE", "1", "x:4", ("PH",))}
+        self.assertEqual(build_packs.agree_on_floor(trips, {"TUE": b"\x02", "WED": b"\x04"}), {"o": ("NF", "VN")})
+
+    def test_floor_not_reported(self):
+        days = {"ALL": b"\xff\x03", "ONE": b"\x01"}  # 10 days, 1 day
+        trips = [("zug", "ALL", ("PH", "VN")), ("zug", "ONE", ("NF",)), ("mixed", "ALL", ("PH",)),
+                 ("mixed", "ALL", ("NF",)), ("low", "ALL", ("NF",)), ("none", "ALL", ())]
+        self.assertEqual(build_packs.floor_not_reported(trips, days), {"zug"})  # 10 of 11 days
+        self.assertEqual([build_packs.is_bus(t) for t in (3, 700, 715, 900, 109, 2)], [True] * 3 + [False] * 3)
+
     def test_occupancy_per_stop_and_day(self):
         rows = self.db.execute("SELECT start, day, levels FROM occupancy ORDER BY day").fetchall()
         # 4 x first + second class at each stop: HB 1 and 2, Central unknown and 3, last stop none

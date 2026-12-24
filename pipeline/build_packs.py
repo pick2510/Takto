@@ -190,7 +190,7 @@ def load_routes(zf):
 
 
 def load_trips(zf):
-    """trip_id -> (route_id, service_id, headsign, train number, feature codes)."""
+    """trip_id -> (route_id, service_id, headsign, train number, feature codes, journey id)."""
     return {
         r["trip_id"]: (
             r["route_id"],
@@ -198,9 +198,48 @@ def load_trips(zf):
             (r.get("trip_headsign") or "").strip(),
             (r.get("trip_short_name") or "").strip(),
             tuple(sorted(FEATURE_CODES.intersection((r.get("hints") or "").split()))),
+            (r.get("original_trip_id") or "").strip(),
         )
         for r in open_csv(zf, "trips.txt")
     }
+
+
+def agree_on_floor(trips, services):
+    """Low-floor instead of "no low floor" where the timetable's own copy of a trip says so.
+    trips: {trip id: (line, service id, number, journey, codes)}, where line includes the operator and
+    the destination: PostAuto reuses line and train numbers in other regions. Returns {trip id: codes}
+    for those to change. PostAuto 217 is in the feed twice every day under the same train number: the planned
+    copy (":plan:") has NF, the operator's, which carries the live times, has PH. The buses have
+    a low floor."""
+    planned: dict[tuple, int] = {}
+    for line, service, number, journey, codes in trips.values():
+        if number and ":plan:" in journey and "NF" in codes and service in services:
+            planned[line, number] = planned.get((line, number), 0) | int.from_bytes(services[service], "little")
+    return {
+        trip_id: tuple(sorted({"NF" if c == "PH" else c for c in codes}))
+        for trip_id, (line, service, number, journey, codes) in trips.items()
+        if "PH" in codes and ":plan:" not in journey and service in services
+        and planned.get((line, number), 0) & int.from_bytes(services[service], "little")
+    }
+
+
+def floor_not_reported(trips, services):
+    """Operators whose buses are "no low floor" (PH) on at least 90 % of their trips, counted per day.
+    trips: (operator, service id, codes) of every bus trip. Hardly any operator runs such a fleet;
+    most likely they do not report the floor and PH is the default, so it says nothing (Zug, Solothurn,
+    Kreuzlingen, Vorarlberg). Operators that tell their vehicles apart are far below."""
+    total: dict[str, int] = {}
+    steps: dict[str, int] = {}
+    for operator, service, codes in trips:
+        days = int.from_bytes(services.get(service, b""), "little").bit_count()
+        total[operator] = total.get(operator, 0) + days
+        if "PH" in codes:
+            steps[operator] = steps.get(operator, 0) + days
+    return {o for o, n in steps.items() if n and n >= 0.9 * total[o]}
+
+
+def is_bus(route_type):
+    return route_type == 3 or 700 <= route_type < 800
 
 
 def load_frequencies(zf):
@@ -415,6 +454,18 @@ def build(gtfs_path: str, out_dir: str, base_url: str, occupancy_path: str | Non
         routes = load_routes(zf)
         route_agency = load_route_agencies(zf)
         trips = load_trips(zf)
+        floors = agree_on_floor({k: ((route_agency.get(t[0]), routes[t[0]][0], t[2]), t[1], t[3], t[5], t[4])
+                                 for k, t in trips.items() if t[0] in routes and ("NF" in t[4] or "PH" in t[4])},
+                                services)
+        for k, codes in floors.items():
+            trips[k] = (*trips[k][:4], codes, trips[k][5])
+        log(f"{len(floors)} trips low-floor as in their planned copy")
+        buses = {k: route_agency.get(k, "") for k, r in routes.items() if is_bus(r[3])}
+        silent = floor_not_reported(((buses[t[0]], t[1], t[4]) for t in trips.values() if t[0] in buses), services)
+        for k, t in trips.items():
+            if "PH" in t[4] and buses.get(t[0]) in silent:
+                trips[k] = (*t[:4], tuple(c for c in t[4] if c != "PH"), t[5])
+        log(f"floor not reported by {len(silent)} bus operators: {' '.join(sorted(silent))}")
         freqs = load_frequencies(zf)
         log(f"{len(stops)} stops, {len(routes)} routes, {len(trips)} trips, {n_days} days")
         # Plain dict: bitset -> has any day. Services that never run are dropped.
@@ -428,7 +479,7 @@ def build(gtfs_path: str, out_dir: str, base_url: str, occupancy_path: str | Non
             t = trips.get(trip_id)
             if t is None or len(rows) < 2:
                 continue
-            route_id, service_id, headsign, number, codes = t
+            route_id, service_id, headsign, number, codes, _ = t
             if not active.get(service_id) or route_id not in routes:
                 continue
             rows.sort()
