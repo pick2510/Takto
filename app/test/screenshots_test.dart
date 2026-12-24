@@ -217,6 +217,63 @@ const ic8Formation = Formation(
   ],
 );
 
+/// PostAuto 217 becomes the 200 in Affoltern, passengers stay seated: the real trips 21717 and 19938.
+const muri = Stop(ref: 'pMuri AG, Bahnhof', name: 'Muri AG, Bahnhof');
+final bus217 = Departure(
+  line: '217',
+  mode: TransportMode.bus,
+  operator: '801',
+  destination: 'Affoltern a.A., Bahnhof',
+  planned: at(8, 2),
+  journeyRef: 'j217',
+);
+final bus200 = Departure(
+  line: '200',
+  mode: TransportMode.bus,
+  operator: '801',
+  destination: 'Zürich Enge, Bahnhof/Bederstr.',
+  planned: at(8, 44),
+  journeyRef: 'j200',
+);
+const postAuto = {
+  '217': [
+    ('Muri AG, Bahnhof', 0),
+    ('Muri AG, Kreisel', 1),
+    ('Muri AG, Egg', 2),
+    ('Muri AG, Grindelstrasse', 3),
+    ('Aristau, Birri', 5),
+    ('Merenschwand, Unterrüti', 7),
+    ('Merenschwand, Hinterdorf', 8),
+    ('Merenschwand, Zentrum', 15),
+    ('Merenschwand, Unterdorf', 15),
+    ('Merenschwand, Allmend Gut', 16),
+    ('Rickenbach AG, Zürichstrasse', 17),
+    ('Obfelden, Unterlunnern', 20),
+    ('Obfelden, Gessnerstrasse', 21),
+    ('Obfelden, alte Post', 22),
+    ('Obfelden, Bachstrasse', 23),
+    ('Obfelden, Toussen', 24),
+    ('Obfelden, Hölibachstrasse', 25),
+    ('Affoltern a.A., Moosbach', 27),
+    ('Affoltern a.A., Bahnhof', 30),
+  ],
+  '200': [
+    ('Affoltern a.A., Bahnhof', 0),
+    ('Affoltern a.A., Kronenplatz', 1),
+    ('Affoltern a.A., Blitzgbach', 3),
+    ('Hedingen, Hausacker', 5),
+    ('Hedingen, Güpf', 6),
+    ('Bonstetten, Dorfstrasse', 9),
+    ('Bonstetten-Wettswil, Bahnhof', 12),
+    ('Wettswil a.A., Grund', 13),
+    ('Wettswil a.A., Moosstrasse', 14),
+    ('Wettswil a.A., Industrie', 15),
+    ('Zürich, Sihlcity', 24),
+    ('Zürich, Sihlcity Nord', 26),
+    ('Zürich Enge, Bahnhof/Bederstr.', 30),
+  ],
+};
+
 class FakeRepository implements TransitRepository {
   /// The start of the last departures request (null: now).
   DateTime? lastFrom;
@@ -288,6 +345,21 @@ class FakeRepository implements TransitRepository {
 
   @override
   Future<TripDetails> trip(Departure d, {Stop? at}) async {
+    if (postAuto[d.line] case final stops?) {
+      return TripDetails(
+        source: DataSource.live,
+        calls: [
+          for (final (i, (n, m)) in stops.indexed)
+            TripCall(
+              stop: Stop(ref: 'p$n', name: n),
+              plannedDeparture: i == stops.length - 1 ? null : d.planned.add(Duration(minutes: m)),
+              plannedArrival: i == 0 ? null : d.planned.add(Duration(minutes: m)),
+              estimatedArrival: i == 0 ? null : d.planned.add(Duration(minutes: m + 1)),
+            ),
+        ],
+        continuesAs: d.line == '217' ? bus200 : null,
+      );
+    }
     if (d.mode == TransportMode.train) {
       const stops = [
         ('Zürich HB', 0, '18'),
@@ -504,8 +576,9 @@ void main() {
     TargetPlatform? platform,
     Locale locale = const Locale('en'),
     Offset scroll = Offset.zero,
+    double height = 2340,
   }) async {
-    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.physicalSize = Size(1080, height);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
@@ -614,6 +687,30 @@ void main() {
       platform: ios,
     ),
   );
+  testWidgets(
+    'ios trip that goes on as another line, German',
+    (t) => shot(
+      t,
+      'ios_14_continues',
+      TripScreen(departure: bus217, from: muri, now: now),
+      platform: ios,
+      locale: const Locale('de'),
+      height: 3050, // the whole journey, with the line below its last stop
+    ),
+  );
+  testWidgets('trip that goes on as another line', (t) async {
+    await shot(
+      t,
+      '14_continues',
+      TripScreen(departure: bus217, from: muri, now: now),
+      scroll: const Offset(0, -2000),
+    );
+    // Tapping it opens the next journey, which ends there.
+    await t.tap(find.textContaining('Zürich Enge', findRichText: true));
+    await t.pumpAndSettle();
+    expect(find.text('Hedingen, Güpf'), findsOneWidget);
+    expect(find.textContaining('Continues as', findRichText: true), findsNothing);
+  });
   testWidgets(
     'ios station: occupancy and train features',
     (t) => shot(

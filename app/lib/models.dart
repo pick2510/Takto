@@ -306,9 +306,13 @@ class TripCall {
 }
 
 class TripDetails {
-  const TripDetails({required this.calls, required this.source, this.situations = const []});
+  const TripDetails({required this.calls, required this.source, this.situations = const [], this.continuesAs});
 
   final List<TripCall> calls;
   final DataSource source;
   final List<Situation> situations;
+
+  /// The trip the vehicle goes on as from the last stop, under another line, while passengers stay
+  /// seated (PostAuto 217 becomes the 200 in Affoltern). Only Takto's own server tells; else null.
+  final Departure? continuesAs;
 }

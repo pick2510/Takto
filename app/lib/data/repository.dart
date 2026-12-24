@@ -449,6 +449,7 @@ TripDetails withDelay(TripDetails trip, Departure d) {
   return TripDetails(
     source: trip.source,
     situations: trip.situations,
+    continuesAs: trip.continuesAs,
     calls: [
       for (final c in trip.calls)
         c.estimated != null || c.planned == null || c.planned!.isBefore(from)

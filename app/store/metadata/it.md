@@ -21,6 +21,7 @@ LIVE E OFFLINE
 
 PER I TRENI
 • Affluenza prevista in 1a e 2a classe
+• Composizione del treno con i settori del binario: sai dove si ferma la tua carrozza
 • Servizi a bordo: ristorante, carrozza famiglia, zona silenzio, zona business, biciclette
 
 INTORNO A TE
@@ -31,6 +32,7 @@ INTORNO A TE
 IL VIAGGIO
 • Tutte le fermate di una corsa con gli orari in tempo reale
 • Le linee in coincidenza a ogni fermata
+• Avviso quando il veicolo prosegue con un altro numero e puoi restare a bordo
 
 PENSATA PER L'IPHONE
 • Colori delle linee ben leggibili
@@ -44,4 +46,4 @@ Nessun account, nessuna pubblicità, nessun tracciamento. I preferiti restano su
 Dati: opentransportdata.swiss, la piattaforma open data dei trasporti pubblici svizzeri. Takto è un'app indipendente e non è legata ad alcuna impresa di trasporto.
 
 # What's New
-Novità: gli arrivi in tempo reale. A ogni fermata Takto ora mostra anche quali treni, tram e bus arrivano e da dove vengono. Comodo se vai a prendere qualcuno o se sei a un capolinea. In alto a destra passi dalle partenze agli arrivi.
+Novità: Takto ti dice quando puoi restare a bordo. Alcuni bus, tram e treni proseguono dal capolinea con un altro numero. Ora lo vedi sotto l'ultima fermata della corsa, con l'orario di partenza e la destinazione. Tocca la riga per vedere le fermate successive.

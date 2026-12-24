@@ -540,4 +540,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get arrivalsNeedLive => 'Ankünfte gibt es hier nur mit Echtzeitdaten.';
+
+  @override
+  String continuesAs(String line, String destination) {
+    return 'Fährt weiter als $line nach $destination';
+  }
 }

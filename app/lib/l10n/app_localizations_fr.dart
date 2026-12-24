@@ -540,4 +540,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get arrivalsNeedLive => 'Les arrivées nécessitent ici les données en temps réel.';
+
+  @override
+  String continuesAs(String line, String destination) {
+    return 'Continue comme $line vers $destination';
+  }
 }

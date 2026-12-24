@@ -151,6 +151,16 @@ class _TripScreenState extends State<TripScreen> {
                         ),
                       ),
                     ),
+                  if (trip.continuesAs case final next?)
+                    _ContinuesRow(
+                      next: next,
+                      at: trip.calls.last.stop,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => TripScreen(departure: next, from: trip.calls.last.stop, now: widget.now),
+                        ),
+                      ),
+                    ),
                   if (OnBoardCard.hasContent(widget.departure)) ...[
                     const SizedBox(height: 12),
                     OnBoardCard(departure: widget.departure),
@@ -291,6 +301,102 @@ class _PearlRow extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Below the last stop: the line the vehicle goes on as while you stay seated. Opens that journey.
+class _ContinuesRow extends StatelessWidget {
+  const _ContinuesRow({required this.next, required this.at, required this.onTap});
+
+  final Departure next;
+  final Stop at;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyLarge;
+    // The sentence with the line's badge in the place of its number, wherever the language puts it.
+    const mark = '\u0000';
+    final parts = t.continuesAs(mark, next.destination).split(mark);
+    return Semantics(
+      button: true,
+      label: '${formatClock(next.planned)} ${t.continuesAs(next.line, next.destination)}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 64,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        formatClock(next.planned),
+                        style: style?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                      ),
+                      if (next.delayMinutes > 0)
+                        Text(
+                          '+${next.delayMinutes}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: next.delayMinutes >= 3 ? lateRed(context) : cs.primary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 28,
+                child: Icon(
+                  pickIcon(context, Icons.arrow_downward, CupertinoIcons.arrow_down),
+                  size: 20,
+                  color: cs.primary,
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: parts.first),
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          // On its own, the badge would take the whole line.
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              LineBadge(
+                                line: next.line,
+                                mode: next.mode,
+                                operator: next.operator,
+                                at: at,
+                                compact: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextSpan(text: parts.last),
+                      ],
+                    ),
+                    style: style,
+                  ),
+                ),
+              ),
+              Padding(padding: const EdgeInsets.only(left: 8, right: 16), child: chevron(context)),
+            ],
+          ),
         ),
       ),
     );

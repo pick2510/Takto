@@ -474,5 +474,17 @@
       }
     }
   },
-  "arrivalsNeedLive": "Arrivals need live data here."
+  "arrivalsNeedLive": "Arrivals need live data here.",
+  "continuesAs": "Continues as {line} to {destination}",
+  "@continuesAs": {
+    "description": "Below a journey's last stop: the vehicle goes on under another line number, passengers stay seated",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      }
+    }
+  }
 }

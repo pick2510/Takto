@@ -1017,6 +1017,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Arrivals need live data here.'**
   String get arrivalsNeedLive;
+
+  /// Below a journey's last stop: the vehicle goes on under another line number, passengers stay seated
+  ///
+  /// In en, this message translates to:
+  /// **'Continues as {line} to {destination}'**
+  String continuesAs(String line, String destination);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

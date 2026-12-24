@@ -167,6 +167,28 @@ void main() {
     expect(t.calls.last.estimated, DateTime.utc(2026, 12, 14, 8, 23).toLocal());
   });
 
+  test('trip info: the line the vehicle goes on as', () {
+    expect(parseTripInfo(XmlDocument.parse(_tripInfo)).continuesAs, isNull);
+    // As Takto's server sends it, after everything OJP has.
+    final t = parseTripInfo(
+      XmlDocument.parse(
+        _tripInfo.replaceFirst('</TripInfoResult>', '''
+<TripInfoResultExtension><ContinuesAs>
+<CallAtStop><siri:StopPointRef>ch:1:sloid:91002</siri:StopPointRef>
+<ServiceDeparture><TimetabledTime>2026-12-14T08:27:00Z</TimetabledTime><EstimatedTime>2026-12-14T08:29:00Z</EstimatedTime></ServiceDeparture></CallAtStop>
+<Service><OperatingDayRef>2026-12-14</OperatingDayRef><JourneyRef>next</JourneyRef><Mode><PtMode>bus</PtMode></Mode>
+<PublishedServiceName><Text>31</Text></PublishedServiceName><siri:OperatorRef>ojp:849</siri:OperatorRef>
+<DestinationText><Text>Zollikon</Text></DestinationText></Service>
+</ContinuesAs></TripInfoResultExtension></TripInfoResult>'''),
+      ),
+    );
+    expect(t.calls, hasLength(3));
+    final next = t.continuesAs!;
+    expect((next.line, next.mode, next.destination, next.journeyRef), ('31', TransportMode.bus, 'Zollikon', 'next'));
+    expect(next.planned, DateTime.utc(2026, 12, 14, 8, 27).toLocal());
+    expect(next.delayMinutes, 2);
+  });
+
   test('location search', () {
     final s = parseLocations(XmlDocument.parse(_locations)).single;
     expect(s.ref, 'ch:1:sloid:7000');

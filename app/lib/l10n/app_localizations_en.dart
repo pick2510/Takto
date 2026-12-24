@@ -538,4 +538,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get arrivalsNeedLive => 'Arrivals need live data here.';
+
+  @override
+  String continuesAs(String line, String destination) {
+    return 'Continues as $line to $destination';
+  }
 }

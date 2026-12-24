@@ -153,5 +153,6 @@
   "nowArriving": "ora",
   "arrivalsAt": "Arrivi dalle {when}",
   "noArrivalsHours": "Nessun arrivo nelle prossime {hours} ore",
-  "arrivalsNeedLive": "Qui gli arrivi richiedono i dati in tempo reale."
+  "arrivalsNeedLive": "Qui gli arrivi richiedono i dati in tempo reale.",
+  "continuesAs": "Prosegue come {line} per {destination}"
 }

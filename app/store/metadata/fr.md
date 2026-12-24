@@ -21,6 +21,7 @@ EN DIRECT ET HORS LIGNE
 
 POUR LES TRAINS
 • Affluence attendue en 1re et 2e classe
+• Composition du train avec les secteurs du quai : vous savez où s'arrête votre voiture
 • Services à bord : restaurant, voiture-familles, espace silence, espace affaires, vélos
 
 AUTOUR DE VOUS
@@ -31,6 +32,7 @@ AUTOUR DE VOUS
 LE TRAJET
 • Tous les arrêts d'un trajet avec les horaires en temps réel
 • Lignes en correspondance à chaque arrêt
+• Indication lorsque le véhicule continue sous un autre numéro et que vous pouvez rester à bord
 
 CONÇU POUR L'IPHONE
 • Couleurs de lignes bien lisibles
@@ -44,4 +46,4 @@ Aucun compte, aucune publicité, aucun pistage. Vos favoris restent sur votre t�
 Données : opentransportdata.swiss, la plateforme de données ouvertes des transports publics suisses. Takto est une app indépendante, sans lien avec une entreprise de transport.
 
 # What's New
-Nouveau : les arrivées en temps réel. À chaque arrêt, Takto affiche maintenant aussi les trains, trams et bus qui arrivent, avec leur provenance. Pratique pour aller chercher quelqu'un ou si vous êtes à un terminus. En haut à droite, passez des départs aux arrivées.
+Nouveau : Takto vous indique quand vous pouvez rester à bord. Certains bus, trams et trains continuent après le terminus sous un autre numéro. C'est désormais affiché sous le dernier arrêt du trajet, avec l'heure de départ et la destination. Touchez la ligne pour voir les arrêts suivants.

@@ -21,6 +21,7 @@ LIVE UND OFFLINE
 
 FÜR ZÜGE
 • Erwartete Auslastung in der 1. und 2. Klasse
+• Wagenreihung mit Sektoren: Du siehst, wo dein Wagen hält
 • Angebot an Bord: Restaurant, Familienwagen, Ruhe- und Businesszone, Veloplätze
 
 UM DICH HERUM
@@ -31,6 +32,7 @@ UM DICH HERUM
 DIE FAHRT
 • Alle Halte einer Fahrt in Echtzeit
 • Anschlusslinien an jedem Halt
+• Hinweis, wenn das Fahrzeug unter einer anderen Nummer weiterfährt und du sitzen bleiben kannst
 
 FÜRS IPHONE GEMACHT
 • Klare Linienfarben
@@ -44,4 +46,4 @@ Kein Konto, keine Werbung, kein Tracking. Favoriten bleiben auf deinem Telefon.
 Daten: opentransportdata.swiss, die Open-Data-Plattform des Schweizer öV. Takto ist eine unabhängige App und gehört zu keinem Transportunternehmen.
 
 # What's New
-Neu: Ankünfte in Echtzeit. Takto zeigt dir jetzt an jeder Haltestelle auch, welche Züge, Trams und Busse ankommen und woher sie kommen. Praktisch, wenn du jemanden abholst oder an einer Endstation wartest. Oben rechts wechselst du zwischen Abfahrt und Ankunft.
+Neu: Takto zeigt dir, wann du sitzen bleiben kannst. Manche Busse, Trams und Züge fahren an der Endstation unter einer anderen Nummer weiter. Das steht jetzt unter dem letzten Halt der Fahrt, mit Abfahrtszeit und Ziel. Tippe darauf, um die weiteren Halte zu sehen.

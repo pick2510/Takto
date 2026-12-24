@@ -21,6 +21,7 @@ LIVE AND OFFLINE
 
 FOR TRAINS
 • Expected occupancy in 1st and 2nd class
+• Train formation with platform sectors, so you know where your coach stops
 • What's on board: restaurant, family coach, quiet and business zones, bike spaces
 
 AROUND YOU
@@ -31,6 +32,7 @@ AROUND YOU
 THE JOURNEY
 • All stops of a trip with live times
 • Connecting lines at each stop
+• See when your bus, tram or train carries on under another number and you can stay on board
 
 DESIGNED FOR THE IPHONE
 • Clear line colours
@@ -44,4 +46,4 @@ No account, no ads, no tracking. Favourites stay on your phone.
 Data: opentransportdata.swiss, the open data platform of Swiss public transport. Takto is an independent app and not affiliated with any transport company.
 
 # What's New
-New: live arrivals. Every stop now also shows which trains, trams and buses are arriving and where they come from. Handy when you're meeting someone or waiting at the end of a line. Switch between departures and arrivals at the top right.
+New: Takto tells you when you can stay on board. Some buses, trams and trains carry on from their last stop under a different number. You'll now see this below the last stop of the journey, with the departure time and destination. Tap it to see the stops that follow.
