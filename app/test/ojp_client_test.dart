@@ -168,7 +168,7 @@ void main() {
   });
 
   test('trip info: the line the vehicle goes on as', () {
-    expect(parseTripInfo(XmlDocument.parse(_tripInfo)).continuesAs, isNull);
+    expect(parseTripInfo(XmlDocument.parse(_tripInfo)).continuesAs, isEmpty);
     // As Takto's server sends it, after everything OJP has.
     final t = parseTripInfo(
       XmlDocument.parse(
@@ -183,7 +183,7 @@ void main() {
       ),
     );
     expect(t.calls, hasLength(3));
-    final next = t.continuesAs!;
+    final next = t.continuesAs.single;
     expect((next.line, next.mode, next.destination, next.journeyRef), ('31', TransportMode.bus, 'Zollikon', 'next'));
     expect(next.planned, DateTime.utc(2026, 12, 14, 8, 27).toLocal());
     expect(next.delayMinutes, 2);

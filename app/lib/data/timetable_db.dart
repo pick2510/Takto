@@ -502,43 +502,167 @@ WHERE s.ref IN ($marks) AND ps.board = 1
 
   /// The ways [line] leaves [stop], each with all its trips over the whole timetable period.
   Future<List<LineDirection>> lineDirections(Stop stop, String line) async {
-    // Live data writes "IC 8", the pack "IC8".
-    String plain(String? s) => (s ?? '').replaceAll(' ', '');
-    // pattern -> (departure offset, headsign, agency, type, category, [(trip start, service)])
-    final found = <(int, int), (String, String?, int, String?, List<(int, int)>)>{};
+    final found = await _leaving(stop.ref, line);
+    if (found.isEmpty) return const [];
+    final calls = await _patternCalls({for (final (id, _) in found.keys) id}.toList());
+    final patterns = <LinePattern>[
+      for (final MapEntry(key: (id, dep), value: f) in found.entries)
+        if (calls[id] case final all?)
+          if (all.indexWhere((c) => c.$1.ref == stop.ref && c.$3 == dep) case final i when i >= 0)
+            LinePattern(
+              id: id,
+              headsign: f.headsign,
+              operator: f.agency,
+              mode: modeForRoute(f.type, f.category),
+              stops: [(all[i].$1, dep), for (final c in all.skip(i + 1)) (c.$1, c.$2)],
+              trips: [for (final (start, service) in f.trips) (start + dep, _services[service] ?? Uint8List(0))],
+            ),
+    ];
+    return directionsOf(stop, line, await _joinParts(patterns, line), feedStart: feedStart, feedEnd: feedEnd);
+  }
+
+  /// The feed cuts some trains in two, passengers stay seated: the S24 to Thayngen ends in Schaffhausen,
+  /// where another S24 goes on; the S7 to Luzern goes on from Wolhusen as part of the RE7; the S5 to
+  /// "Neuchâtel | Avenches" is divided in Kerzers. Where a trip ends short of its destination, the stops
+  /// of what leaves for there within 20 minutes are added: under the same line, or for
+  /// trains under any.
+  Future<List<LinePattern>> _joinParts(List<LinePattern> patterns, String line) async {
+    List<String> missing(LinePattern p) => [
+      if (p.second == null)
+        for (final to in p.headsign.split(' | '))
+          if (to.isNotEmpty && to != p.stops.last.$1.name) to,
+    ];
+    var out = patterns;
+    for (var part = 0; part < 2; part++) {
+      final wanted = <String, Set<String>>{}; // stop -> destinations
+      for (final p in out) {
+        final to = missing(p);
+        if (to.isNotEmpty) (wanted[p.stops.last.$1.ref] ??= {}).addAll(to);
+      }
+      if (wanted.isEmpty) break;
+      final next = <String, List<_Part>>{}; // stop>destination
+      for (final MapEntry(key: ref, value: to) in wanted.entries) {
+        for (final (headsign, n) in await _partsTo(ref, line, to)) {
+          (next['$ref>$headsign'] ??= []).add(n);
+        }
+      }
+      out = [
+        for (final p in out) _joined(p, [for (final to in missing(p)) next['${p.stops.last.$1.ref}>$to'] ?? const []]),
+      ];
+    }
+    return out;
+  }
+
+  /// What leaves [ref] for one of [to], each with that destination.
+  Future<List<(String, _Part)>> _partsTo(String ref, String line, Set<String> to) async {
+    final leaving = await _leaving(ref, null, to: to);
+    final calls = await _patternCalls({for (final (id, _) in leaving.keys) id}.toList());
+    return [
+      for (final MapEntry(key: (id, dep), value: f) in leaving.entries)
+        if (calls[id] case final all?)
+          if (all.indexWhere((c) => c.$1.ref == ref && c.$3 == dep) case final i when i >= 0)
+            (
+              f.headsign,
+              _Part(_plain(f.line) == _plain(line), modeForRoute(f.type, f.category), dep, all.sublist(i), f.trips),
+            ),
+    ];
+  }
+
+  /// [p] with the stops of its next part, and of a second one where it is divided.
+  LinePattern _joined(LinePattern p, List<List<_Part>> next) {
+    final ways = [for (final n in next) ?_onward(p, n)];
+    if (ways.isEmpty) return p;
+    return LinePattern(
+      id: p.id,
+      headsign: p.headsign,
+      operator: p.operator,
+      mode: p.mode,
+      stops: [...p.stops, ...ways.first],
+      trips: p.trips,
+      second: ways.length < 2 ? null : [...p.stops, ...ways[1]],
+    );
+  }
+
+  /// The stops after [p]'s last one, on the part that leaves soonest after one of its trips.
+  List<(Stop, int)>? _onward(LinePattern p, List<_Part> next) {
+    final from = p.stops.first.$2, ride = p.stops.last.$2 - from;
+    bool train(TransportMode m) => m == TransportMode.train || m == TransportMode.suburban;
+    final same = next.where((n) => n.sameLine).toList();
+    final other = [
+      if (train(p.mode))
+        for (final n in next)
+          if (!n.sameLine && train(n.mode)) n,
+    ];
+    for (final parts in [same, other]) {
+      for (final (leaves, days) in p.trips) {
+        (int, _Part)? best;
+        for (final n in parts) {
+          for (final (start, service) in n.trips) {
+            final wait = start + n.dep - leaves - ride;
+            if (wait < 0 || wait > 1200 || (best != null && wait >= best.$1)) continue;
+            final runs = _services[service];
+            if (runs != null && _shareDay(days, runs)) best = (wait, n);
+          }
+        }
+        if (best case (final wait, final n)) {
+          return [for (final c in n.calls.skip(1)) (c.$1, from + ride + wait + c.$2 - n.dep)];
+        }
+      }
+    }
+    return null;
+  }
+
+  static bool _shareDay(Uint8List a, Uint8List b) {
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      if (a[i] & b[i] != 0) return true;
+    }
+    return false;
+  }
+
+  // Live data writes "IC 8", the pack "IC8".
+  static String _plain(String? s) => (s ?? '').replaceAll(' ', '');
+
+  /// What leaves [ref] as [line] (null: any line), only to the destinations [to] if given, by pattern and
+  /// departure offset; the calendars are loaded.
+  Future<Map<(int, int), _Leaving>> _leaving(String ref, String? line, {Set<String>? to}) async {
+    final found = <(int, int), _Leaving>{};
     if (webLayout) {
       final rows = await _db.query(
         'SELECT d.data AS data FROM stops s JOIN stop_departures d ON d.id = s.id WHERE s.ref = ?',
-        [stop.ref],
+        [ref],
       );
       for (final e in (rows.isEmpty ? const [] : _unpack(rows.first['data']) as List<Object?>).cast<List<Object?>>()) {
-        if (plain(e[2] as String?) != plain(line)) continue;
+        if (line != null && _plain(e[2] as String?) != _plain(line)) continue;
+        if (to != null && !to.contains(e[5])) continue;
         final trips = <(int, int)>[];
         var start = 0;
         for (final (i, delta) in (e[6] as List).cast<int>().indexed) {
           trips.add((start += delta, (e[7] as List)[i] as int));
         }
         found[(e[0] as int, e[1] as int)] = (
-          e[5] as String? ?? '',
-          e.length > 8 ? e[8] as String? : null,
-          e[4] as int? ?? 3,
-          e[3] as String?,
-          trips,
+          line: e[2] as String? ?? '',
+          headsign: e[5] as String? ?? '',
+          agency: e.length > 8 ? e[8] as String? : null,
+          type: e[4] as int? ?? 3,
+          category: e[3] as String?,
+          trips: trips,
         );
       }
     } else {
       final rows = await _db.query(
         '''
 SELECT ps.pattern_id AS pattern_id, ps.dep AS dep, t.start AS start, t.service_id AS service_id,
-       p.headsign AS headsign, r.agency AS agency, r.type AS type, r.category AS category
+       p.headsign AS headsign, r.agency AS agency, r.type AS type, r.category AS category, r.short_name AS line
 FROM stops s
 JOIN pattern_stops ps ON ps.stop_id = s.id
 JOIN patterns p ON p.id = ps.pattern_id
 JOIN routes r ON r.id = p.route_id
 JOIN trips t ON t.pattern_id = ps.pattern_id
-WHERE s.ref = ? AND REPLACE(r.short_name, ' ', '') = ? AND ps.board = 1
+WHERE s.ref = ? AND ps.board = 1
+  ${line == null ? '' : "AND REPLACE(r.short_name, ' ', '') = ?"}
+  ${to == null ? '' : 'AND p.headsign IN (${List.filled(to.length, '?').join(',')})'}
   AND ps.seq < (SELECT MAX(seq) FROM pattern_stops x WHERE x.pattern_id = ps.pattern_id)''',
-        [stop.ref, plain(line)],
+        [ref, if (line != null) _plain(line), ...?to],
       );
       for (final r in rows) {
         final key = (r['pattern_id'] as int, r['dep'] as int);
@@ -546,42 +670,23 @@ WHERE s.ref = ? AND REPLACE(r.short_name, ' ', '') = ? AND ps.board = 1
             .putIfAbsent(
               key,
               () => (
-                r['headsign'] as String? ?? '',
-                r['agency'] as String?,
-                r['type'] as int? ?? 3,
-                r['category'] as String?,
-                [],
+                line: r['line'] as String? ?? '',
+                headsign: r['headsign'] as String? ?? '',
+                agency: r['agency'] as String?,
+                type: r['type'] as int? ?? 3,
+                category: r['category'] as String?,
+                trips: [],
               ),
             )
-            .$5
+            .trips
             .add((r['start'] as int, r['service_id'] as int));
       }
     }
-    if (found.isEmpty) return const [];
     await _loadServices({
       for (final f in found.values)
-        for (final (_, service) in f.$5) service,
+        for (final (_, service) in f.trips) service,
     });
-    final calls = await _patternCalls({for (final (id, _) in found.keys) id}.toList());
-    return directionsOf(
-      stop,
-      line,
-      [
-        for (final MapEntry(key: (id, dep), value: (headsign, agency, type, category, trips)) in found.entries)
-          if (calls[id] case final all?)
-            if (all.indexWhere((c) => c.$1.ref == stop.ref && c.$3 == dep) case final i when i >= 0)
-              LinePattern(
-                id: id,
-                headsign: headsign,
-                operator: agency,
-                mode: modeForRoute(type, category),
-                stops: [(all[i].$1, dep), for (final c in all.skip(i + 1)) (c.$1, c.$2)],
-                trips: [for (final (start, service) in trips) (start + dep, _services[service] ?? Uint8List(0))],
-              ),
-      ],
-      feedStart: feedStart,
-      feedEnd: feedEnd,
-    );
+    return found;
   }
 
   /// The stops of several patterns with arrival and departure in seconds after the trip's start.
@@ -646,23 +751,76 @@ SELECT s.ref, s.name, s.lat, s.lon, ps.arr, ps.dep FROM pattern_stops ps JOIN st
 WHERE ps.pattern_id = ? ORDER BY ps.seq''',
       [t.patternId],
     );
+    final calls = [for (final r in rows) (_stop(r), r['arr'] as int, r['dep'] as int)];
+    calls.addAll(await _restOf(t, calls));
     return TripDetails(
       source: DataSource.offline,
       calls: [
-        for (final (i, r) in rows.indexed)
+        for (final (i, (stop, arr, dep)) in calls.indexed)
           TripCall(
-            stop: _stop(r),
-            plannedArrival: i == 0 ? null : _at(t.serviceDay, t.tripStart + (r['arr'] as int)),
-            plannedDeparture: i == rows.length - 1 ? null : _at(t.serviceDay, t.tripStart + (r['dep'] as int)),
+            stop: stop,
+            plannedArrival: i == 0 ? null : _at(t.serviceDay, t.tripStart + arr),
+            plannedDeparture: i == calls.length - 1 ? null : _at(t.serviceDay, t.tripStart + dep),
           ),
       ],
     );
   }
 
+  /// The stops after the last of [calls] on a train the feed cuts in two (see [_joinParts]); none where it
+  /// is divided, as the journey is one list.
+  Future<List<(Stop, int, int)>> _restOf(OfflineTripRef t, List<(Stop, int, int)> calls) async {
+    if (calls.isEmpty) return const [];
+    final r = (await _db.query(
+      'SELECT p.headsign AS headsign, r.short_name AS line, r.type AS type, r.category AS category '
+      'FROM patterns p JOIN routes r ON r.id = p.route_id WHERE p.id = ?',
+      [t.patternId],
+    )).first;
+    final to = r['headsign'] as String? ?? '';
+    if (to.isEmpty || to.contains(' | ') || to == calls.last.$1.name) return const [];
+    final running = [
+      for (final n in await _partsTo(calls.last.$1.ref, r['line'] as String? ?? '', {to}))
+        n.$2.running((service) => _runs(service, t.serviceDay)),
+    ];
+    final whole = _onward(
+      LinePattern(
+        id: t.patternId,
+        headsign: to,
+        operator: null,
+        mode: modeForRoute(r['type'] as int? ?? 3, r['category'] as String?),
+        stops: [(calls.first.$1, 0), (calls.last.$1, calls.last.$2)],
+        trips: [(t.tripStart, _everyDay)],
+      ),
+      running,
+    );
+    // Where the two meet, the second part's departure is not known here: the arrival stands for both.
+    return [for (final (stop, at) in whole ?? const <(Stop, int)>[]) (stop, at, at)];
+  }
+
+  static final _everyDay = Uint8List(64)..fillRange(0, 64, 255);
+
   /// Seconds after "noon minus 12 h" of [day], as GTFS defines it; this keeps
   /// DST-change days correct.
   static DateTime _at(DateTime day, int seconds) =>
       DateTime(day.year, day.month, day.day, 12).subtract(const Duration(hours: 12)).add(Duration(seconds: seconds));
+}
+
+/// Trips of one pattern leaving a stop: each as (trip start, service).
+typedef _Leaving = ({String line, String headsign, String? agency, int type, String? category, List<(int, int)> trips});
+
+/// What may take on a train that ends short of its destination: calls as (stop, arrival, departure).
+class _Part {
+  const _Part(this.sameLine, this.mode, this.dep, this.calls, this.trips);
+  final bool sameLine;
+  final TransportMode mode;
+  final int dep;
+  final List<(Stop, int, int)> calls;
+  final List<(int, int)> trips;
+
+  /// Only the trips whose service [runs].
+  _Part running(bool Function(int service) runs) => _Part(sameLine, mode, dep, calls, [
+    for (final t in trips)
+      if (runs(t.$2)) t,
+  ]);
 }
 
 /// An HRDF attribute code as OJP names it: "WR" -> "A__WR", "R" -> "A___R".

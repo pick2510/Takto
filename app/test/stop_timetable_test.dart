@@ -76,7 +76,11 @@ void main() {
   test('notes: only some weekdays, another destination', () {
     final t = StopTimetable.of(
       directions([
-        pattern(1, 'End', [(hm(8, 5), work), (hm(23, 50), on((d) => d.weekday == 5 && d != easter))]),
+        pattern(1, 'End', [
+          for (var h = 10; h < 18; h++) (hm(h, 0), work),
+          (hm(8, 5), work),
+          (hm(23, 50), on((d) => d.weekday == 5 && d != easter)),
+        ]),
         pattern(2, 'Depot', [(hm(23, 55), work)]),
       ]).single,
       start,
@@ -113,8 +117,8 @@ void main() {
     ]);
     expect(t.route.map((r) => r.$1.name), ['Here', 'A', 'B', 'C', 'End']);
     // Drawn below the route: off it after the first stop, back at C.
-    expect(t.detour!.$1, 0);
-    final (from, to, own) = detourParts(t.route, t.detour!.$2).single;
+    expect(t.other!.$1, 0);
+    final (from, to, own) = detourParts(t.route, t.other!.$2).single;
     expect((from, to, own.single.$1.name), (0, 3, 'X'));
     expect(detourParts(t.route, [t.route[0], t.route[3], t.route[1]]), isEmpty); // another order
     expect(t.special, [fair]);
@@ -169,6 +173,77 @@ void main() {
       start,
     )!;
     expect(t.route.last.$2, 30);
+  });
+
+  LinePattern through(int id, String to, List<(String, int)> stops, List<(int, Uint8List)> trips) => LinePattern(
+    id: id,
+    headsign: to,
+    operator: 'op',
+    mode: TransportMode.train,
+    stops: [(here, 0), for (final (s, m) in stops) (at(s), m * 60)],
+    trips: trips,
+  );
+
+  test('two branches: both in the title, a letter for each, the second drawn from the fork', () {
+    final all = on((_) => true);
+    final t = StopTimetable.of(
+      directions([
+        through(1, 'North', [('Fork', 8), ('N', 20), ('North', 30)], [for (var h = 6; h < 22; h++) (hm(h, 8), all)]),
+        through(2, 'East', [('Fork', 8), ('East', 40)], [for (var h = 6; h < 21; h++) (hm(h, 38), all)]),
+        through(3, 'Fork', [('Fork', 8)], [(hm(23, 0), all)]),
+      ]).single,
+      start,
+    )!;
+    expect(t.destination, 'North / East');
+    expect(show(t, 0, 8), '80 381');
+    expect(t.notes.map((n) => n.destination), ['North', 'East', 'Fork']);
+    final (from, to, own) = detourParts(t.route, t.other!.$2).single;
+    expect((t.other!.$1, from, to, own.single.$1.name), (1, 1, null, 'East'));
+  });
+
+  test('where a good part goes further, that is the destination', () {
+    final all = on((_) => true);
+    final t = StopTimetable.of(
+      directions([
+        through(1, 'Town', [('Town', 30)], [for (var h = 6; h < 20; h++) (hm(h, 0), all)]),
+        through(2, 'City', [('Town', 30), ('City', 50)], [for (var h = 6; h < 14; h++) (hm(h, 30), all)]),
+      ]).single,
+      start,
+    )!;
+    expect(t.destination, 'City');
+    expect(show(t, 0, 8), '00 30');
+    expect((t.notes.single.destination, t.other), ('Town', null));
+  });
+
+  test('a train the feed cuts in two runs through to its destination', () async {
+    sqfliteFfiInit();
+    final raw = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    for (final sql in [
+      'CREATE TABLE meta(key TEXT, value TEXT)',
+      'CREATE TABLE stops(id INTEGER PRIMARY KEY, ref TEXT, name TEXT, norm TEXT, lat REAL, lon REAL)',
+      'CREATE TABLE routes(id INTEGER PRIMARY KEY, short_name TEXT, category TEXT, type INTEGER, agency TEXT)',
+      'CREATE TABLE patterns(id INTEGER PRIMARY KEY, route_id INTEGER, headsign TEXT)',
+      'CREATE TABLE pattern_stops(pattern_id INTEGER, seq INTEGER, stop_id INTEGER, arr INTEGER, dep INTEGER, board INTEGER)',
+      'CREATE TABLE trips(pattern_id INTEGER, service_id INTEGER, start INTEGER)',
+      'CREATE TABLE services(id INTEGER PRIMARY KEY, bits BLOB)',
+      "INSERT INTO meta VALUES('schema','2'),('feed_start','20270104'),('feed_end','20270704')",
+      "INSERT INTO stops VALUES(1,'w','Winterthur','',0,0),(2,'s','Schaffhausen','',0,0),(3,'h','Herblingen','',0,0),(4,'t','Thayngen','',0,0)",
+      "INSERT INTO routes VALUES(1,'S24','S',109,'SBB')",
+      "INSERT INTO patterns VALUES(1,1,'Thayngen'),(2,1,'Thayngen'),(3,1,'Winterthur')",
+      'INSERT INTO pattern_stops VALUES(1,0,1,0,0,1),(1,1,2,1620,1620,1),(2,0,2,0,0,1),(2,1,3,300,300,1),(2,2,4,600,600,1),(3,0,2,0,0,1),(3,1,1,1620,1620,1)',
+      // 08:19 to 08:46, on at 08:48; the one an hour later is another train.
+      'INSERT INTO trips VALUES(1,1,29940),(2,1,31680),(2,1,35280),(3,1,31800)',
+    ]) {
+      await raw.execute(sql);
+    }
+    await raw.insert('services', {'id': 1, 'bits': on((_) => true)});
+    final db = await TimetableDb.fromSource(SqfliteSource(raw));
+    final d = (await db.lineDirections(const Stop(ref: 'w', name: 'Winterthur'), 'S24')).single;
+    expect(
+      [for (final (s, m) in StopTimetable.of(d, start)!.route) '${s.name} $m'],
+      ['Winterthur 0', 'Schaffhausen 27', 'Herblingen 34', 'Thayngen 39'],
+    );
+    await db.close();
   });
 
   test('directions: short workings and branches join, the way back does not', () {

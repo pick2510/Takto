@@ -379,7 +379,7 @@ class _PdfButtonState extends State<_PdfButton> {
         messenger.showSnackBar(SnackBar(content: Text(t.noTimetableForLine)));
         return;
       }
-      final names = [for (final tt in tables) tt.direction.destination];
+      final names = [for (final tt in tables) tt.destination];
       final tt = tables.length == 1
           ? tables.single
           : await pickOne(
@@ -388,9 +388,9 @@ class _PdfButtonState extends State<_PdfButton> {
               options: {
                 for (final tt in tables)
                   // Two ways to the same place (a loop line): the next stop tells them apart.
-                  tt: names.where((n) => n == tt.direction.destination).length == 1
-                      ? t.towards(tt.direction.destination)
-                      : t.towardsVia(tt.direction.destination, tt.direction.next.name),
+                  tt: names.where((n) => n == tt.destination).length == 1
+                      ? t.towards(tt.destination)
+                      : t.towardsVia(tt.destination, tt.direction.next.name),
               },
             );
       if (tt == null || !mounted) return;
@@ -403,7 +403,7 @@ class _PdfButtonState extends State<_PdfButton> {
       if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => PdfScreen(pdf: pdf, direction: tt.direction),
+          builder: (_) => PdfScreen(pdf: pdf, timetable: tt),
         ),
       );
     } catch (e) {

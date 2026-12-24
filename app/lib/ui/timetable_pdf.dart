@@ -24,7 +24,7 @@ Future<Uint8List> timetablePdf(
   final regular = pw.Font.ttf(await assets.load('assets/fonts/Roboto-Regular.ttf'));
   final bold = pw.Font.ttf(await assets.load('assets/fonts/Roboto-Bold.ttf'));
   final d = tt.direction;
-  final title = '${d.stop.name}, ${d.line}, ${t.towards(d.destination)}';
+  final title = '${d.stop.name}, ${d.line}, ${t.towards(tt.destination)}';
   final doc = pw.Document(
     title: title,
     creator: 'Takto',
@@ -76,8 +76,8 @@ Future<Uint8List> timetablePdf(
 }
 
 /// "Winterthur, Loki - 7 - Elsau, Melcher.pdf" without what file systems do not take.
-String timetableFileName(LineDirection d) =>
-    '${'${d.stop.name} - ${d.line} - ${d.destination}'.replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ')}.pdf';
+String timetableFileName(StopTimetable tt) =>
+    '${'${tt.direction.stop.name} - ${tt.direction.line} - ${tt.destinations.join(', ')}'.replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ')}.pdf';
 
 PdfColor _color(int argb) => PdfColor.fromInt(argb);
 
@@ -112,7 +112,7 @@ pw.Widget _header(StopTimetable tt) {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Text(d.stop.name, style: const pw.TextStyle(fontSize: 12)),
-            pw.Text(t.towards(d.destination), style: pw.TextStyle(fontSize: 19, fontWeight: pw.FontWeight.bold)),
+            pw.Text(t.towards(tt.destination), style: pw.TextStyle(fontSize: 19, fontWeight: pw.FontWeight.bold)),
             pw.Text(t.timetablePeriod(day.format(tt.from), day.format(tt.to)), style: const pw.TextStyle(fontSize: 9)),
           ],
         ),
@@ -261,33 +261,50 @@ List<pw.Widget> _route(StopTimetable tt, Map<String, int> lines, double width) {
   final room = width - inset - reach;
   final most = room ~/ narrowest + 1;
 
-  var parts = tt.detour == null ? const <(int, int, List<(Stop, int)>)>[] : detourParts(route, tt.detour!.$2);
-  final own = parts.fold(0, (n, p) => n + p.$3.length);
-  // A second way that shares little with the first would fill the row: its note has to do.
-  if (own > 8 || parts.length > 3) parts = const [];
+  var parts = tt.other == null ? const <(int, int?, List<(Stop, int)>)>[] : detourParts(route, tt.other!.$2);
+  // A second way back to the route that shares little with it would fill the row: its note has to do.
+  final detours = parts.where((p) => p.$2 != null);
+  if (detours.fold<int>(0, (n, p) => n + p.$3.length) > 8 || detours.length > 3) parts = const [];
+  // Two branches share the room by their length.
+  final ends = {for (final n in tt.notes) ?n.destination};
+  List<(Stop, int)> own((int, int?, List<(Stop, int)>) part) {
+    final (from, to, stops) = part;
+    if (to != null) return stops;
+    final share = most * stops.length ~/ (route.length + stops.length);
+    if (route.length + stops.length <= most) return stops;
+    final branch = [route[from], ...stops];
+    return [for (final i in selectStops(branch, max: math.max(share, 3), lines: lines, ends: ends).skip(1)) branch[i]];
+  }
+
+  final others = [for (final p in parts) (p.$1, p.$2, own(p))];
   final shown = selectStops(
     route,
-    max: most - (parts.isEmpty ? 0 : own),
+    max: most - others.fold<int>(0, (n, p) => n + p.$3.length),
     lines: lines,
-    ends: {for (final n in tt.notes) ?n.destination},
+    ends: ends,
     keep: {
-      for (final (from, to, _) in parts) ...{
+      for (final (from, to, _) in others) ...{
         from,
-        to,
+        ?to,
         // One of the stops it passes by, or the grey line would go round nothing.
-        if (to > from + 1) from + 1,
+        if (to != null && to > from + 1) from + 1,
       },
     },
   );
+  final total = route.length + parts.fold<int>(0, (n, p) => n + p.$3.length);
 
   // Left to right: (stop, minutes, index on the route, or null on the other way only).
   final row = <(Stop, int, int?)>[
     for (final i in shown) ...[
       (route[i].$1, route[i].$2, i),
-      for (final (from, _, stops) in parts)
-        if (from == i)
+      for (final (from, to, stops) in others)
+        if (from == i && to != null)
           for (final (s, m) in stops) (s, m, null),
     ],
+    // A branch comes after the end of the route.
+    for (final (_, to, stops) in others)
+      if (to == null)
+        for (final (s, m) in stops) (s, m, null),
   ];
   final step = (room / math.max(row.length - 1, 1)).clamp(narrowest, widest);
   double x(int column) => inset + 4 + column * step;
@@ -299,8 +316,10 @@ List<pw.Widget> _route(StopTimetable tt, Map<String, int> lines, double width) {
   final longest = [for (var c = 0; c < row.length; c++) label(c).length].reduce(math.max);
   final labels = (longest * 3.4 + 16).clamp(50.0, 130.0);
   final line = labels + 3, below = labels + 27;
-  final height = parts.isEmpty ? labels + 22 : labels + 34;
-  const grey = PdfColors.grey600;
+  final height = others.isEmpty ? labels + 22 : labels + 34;
+  // A branch is as much the line's route as the other; a detour is only for some trips.
+  final branches = others.any((p) => p.$2 == null);
+  final grey = branches ? PdfColors.grey800 : PdfColors.grey600;
 
   void paint(PdfGraphics g, PdfPoint size) {
     // PDF counts from the bottom.
@@ -315,15 +334,19 @@ List<pw.Widget> _route(StopTimetable tt, Map<String, int> lines, double width) {
       g.strokePath();
     }
     g.setLineDashPattern(const []);
-    for (final (a, b, _) in parts) {
-      final from = x(columnOf[a]!), to = x(columnOf[b]!);
+    for (final (a, b, _) in others) {
+      final from = x(columnOf[a]!), to = b == null ? x(row.length - 1) : x(columnOf[b]!);
       // Down and up between the minutes of neighbouring stops.
       final bend = math.min(step, (to - from) / 2);
       g.setStrokeColor(grey);
       g.moveTo(from, y(line));
       g.curveTo(from + bend * 0.7, y(line), from + bend * 0.3, y(below), from + bend, y(below));
-      g.lineTo(to - bend, y(below));
-      g.curveTo(to - bend * 0.3, y(below), to - bend * 0.7, y(line), to, y(line));
+      if (b == null) {
+        g.lineTo(to, y(below));
+      } else {
+        g.lineTo(to - bend, y(below));
+        g.curveTo(to - bend * 0.3, y(below), to - bend * 0.7, y(line), to, y(line));
+      }
       g.strokePath();
     }
     for (final (c, (_, _, i)) in row.indexed) {
@@ -364,16 +387,24 @@ List<pw.Widget> _route(StopTimetable tt, Map<String, int> lines, double width) {
               ),
             ),
           ],
-          for (final (_, to, _) in parts)
-            pw.Positioned(
-              left: x(columnOf[to]!) - 2,
-              top: below - 4,
-              child: pw.Text(_mark(tt.detour!.$1), style: const pw.TextStyle(fontSize: 7.5, color: grey)),
-            ),
+          if (tt.other?.$1 case final note?)
+            for (final (_, to, _) in others)
+              pw.Positioned(
+                left: to == null ? x(row.length - 1) + 6 : x(columnOf[to]!) - 2,
+                top: below - 4,
+                child: pw.Text(_mark(note), style: pw.TextStyle(fontSize: 7.5, color: grey)),
+              ),
+          // With two branches the first has a letter too.
+          if (branches)
+            if (tt.notes.indexWhere((n) => n.destination == tt.destinations.first) case final note when note >= 0)
+              pw.Positioned(
+                left: x(columnOf[route.length - 1]!) + 6,
+                top: line - 4,
+                child: pw.Text(_mark(note), style: const pw.TextStyle(fontSize: 7.5)),
+              ),
         ],
       ),
     ),
-    if (shown.length < route.length)
-      pw.Text(t.stopsSelected(shown.length, route.length), style: const pw.TextStyle(fontSize: 7)),
+    if (row.length < total) pw.Text(t.stopsSelected(row.length, total), style: const pw.TextStyle(fontSize: 7)),
   ];
 }

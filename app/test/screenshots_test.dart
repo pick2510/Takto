@@ -375,7 +375,7 @@ class FakeRepository implements TransitRepository {
               estimatedArrival: i == 0 ? null : d.planned.add(Duration(minutes: m + 1)),
             ),
         ],
-        continuesAs: d.line == '217' ? bus200 : null,
+        continuesAs: [if (d.line == '217') bus200],
       );
     }
     if (d.mode == TransportMode.train) {

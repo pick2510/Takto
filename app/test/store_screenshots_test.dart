@@ -10,13 +10,17 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:takto/app.dart';
+import 'package:takto/data/stop_timetable.dart';
 import 'package:takto/models.dart';
 import 'package:takto/ui/departures_screen.dart';
+import 'package:takto/ui/pdf_screen.dart';
 import 'package:takto/ui/widgets.dart' show LineColors;
 import 'package:takto/ui/search_screen.dart';
 import 'package:takto/ui/trip_screen.dart';
@@ -109,6 +113,8 @@ class StoreRepository extends s.FakeRepository {
     features: [for (final f in d.features) TrainFeature(f.code, _features[lang]?[f.code] ?? f.text)],
     occupancyFirst: d.occupancyFirst,
     occupancySecond: d.occupancySecond,
+    origin: d.origin,
+    arrival: d.arrival,
   );
 
   @override
@@ -131,8 +137,49 @@ class StoreRepository extends s.FakeRepository {
   @override
   Future<TripDetails> trip(Departure d, {Stop? at}) async {
     final t = await super.trip(d, at: at);
-    return TripDetails(calls: t.calls, source: t.source, situations: [for (final x in t.situations) _situation(x)]);
+    return TripDetails(
+      calls: t.calls,
+      source: t.source,
+      situations: [for (final x in t.situations) _situation(x)],
+      continuesAs: t.continuesAs,
+    );
   }
+}
+
+/// Shows line 5's real timetable in [lang], drawn beforehand: the renderers are native code.
+class _StorePdf extends PdfSystem {
+  const _StorePdf(this.lang);
+
+  final String lang;
+
+  @override
+  Future<ui.Image> render(Uint8List pdf) async {
+    final codec = await ui.instantiateImageCodec(File('test/fixtures/store_timetable_$lang.png').readAsBytesSync());
+    return (await codec.getNextFrame()).image;
+  }
+}
+
+/// Opens [page] on top of another one, as in the app: with the back button.
+class _Opened extends StatefulWidget {
+  const _Opened(this.page);
+
+  final Widget page;
+
+  @override
+  State<_Opened> createState() => _OpenedState();
+}
+
+class _OpenedState extends State<_Opened> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => widget.page)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold();
 }
 
 /// iPhone status bar at 08:00, the sample clock: time on the left, signal, Wi-Fi and battery on the right.
@@ -211,7 +258,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
       final app = await s.app(
-        home,
+        home is HomeShell || home is SearchScreen ? home : _Opened(home),
         brightness: dark ? Brightness.dark : Brightness.light,
         platform: TargetPlatform.iOS,
         locale: Locale(lang),
@@ -230,7 +277,11 @@ void main() {
           ),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // The page is opened after the first frame; pictures on it are decoded for real.
+      for (var i = 0; i < 4; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
     });
     await tester.pumpAndSettle();
     await expectLater(find.byKey(key), matchesGoldenFile('../store/screenshots/$lang/$name.png'));
@@ -251,10 +302,52 @@ void main() {
           TripScreen(departure: StoreRepository(lang).localized(ic8), from: s.hb, now: s.now),
         ),
       );
-      testWidgets('search', (t) => shot(t, lang, '5_search', const SearchScreen(initialQuery: 'zürich st')));
+      testWidgets(
+        'goes on as another line',
+        (t) => shot(
+          t,
+          lang,
+          '5_continues',
+          TripScreen(
+            departure: s.bus217,
+            from: const Stop(ref: 'pObfelden, Unterlunnern', name: 'Obfelden, Unterlunnern'),
+            now: s.now,
+          ),
+        ),
+      );
+      testWidgets('timetable as PDF', (t) async {
+        final real = pdfSystem;
+        pdfSystem = _StorePdf(lang);
+        addTearDown(() => pdfSystem = real);
+        const stop = Stop(ref: 'ch:1:sloid:90933', name: 'Winterthur, Dättnau', lat: 47.47, lon: 8.69);
+        const end = Stop(ref: 'x', name: 'Winterthur, Technorama');
+        final direction = LineDirection(
+          stop: stop,
+          line: '5',
+          feedStart: DateTime(2026, 12, 13),
+          feedEnd: DateTime(2027, 12, 11),
+          patterns: [
+            LinePattern(
+              id: 1,
+              headsign: end.name,
+              operator: 'Stadtbus Winterthur',
+              mode: TransportMode.bus,
+              stops: const [(stop, 0), (end, 2700)],
+              trips: [(8 * 3600, Uint8List(46)..fillRange(0, 46, 255))],
+            ),
+          ],
+        );
+        final timetable = StopTimetable.of(direction, DateTime(2026, 12, 14))!;
+        await shot(t, lang, '6_timetable', PdfScreen(pdf: Uint8List(0), timetable: timetable));
+      });
+      testWidgets(
+        'arrivals',
+        (t) => shot(t, lang, '7_arrivals', DeparturesScreen(stop: s.hb, now: s.now, arrivals: true)),
+      );
+      testWidgets('search', (t) => shot(t, lang, '8_search', const SearchScreen(initialQuery: 'zürich st')));
       testWidgets(
         'dark',
-        (t) => shot(t, lang, '6_dark', DeparturesScreen(stop: s.stauffacher, now: s.now), dark: true),
+        (t) => shot(t, lang, '9_dark', DeparturesScreen(stop: s.stauffacher, now: s.now), dark: true),
       );
     });
   }

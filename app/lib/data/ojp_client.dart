@@ -420,12 +420,15 @@ TripDetails parseTripInfo(XmlDocument doc) {
     calls: _orderedCalls(calls, places),
     source: DataSource.live,
     situations: _serviceSituations(result.el('Service'), sits),
-    continuesAs: _continuesAs(result.el('TripInfoResultExtension/ContinuesAs')),
+    continuesAs: [
+      for (final e in result.el('TripInfoResultExtension')?.all('ContinuesAs') ?? const <XmlElement>[])
+        ?_continuesAs(e),
+    ],
   );
 }
 
-Departure? _continuesAs(XmlElement? e) {
-  final (service, call) = (e?.el('Service'), e?.el('CallAtStop'));
+Departure? _continuesAs(XmlElement e) {
+  final (service, call) = (e.el('Service'), e.el('CallAtStop'));
   return service == null || call == null ? null : _parseService(service, call, const {});
 }
 

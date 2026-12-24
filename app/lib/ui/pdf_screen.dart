@@ -30,10 +30,10 @@ PdfSystem pdfSystem = const PdfSystem();
 
 /// Shows a line's timetable page, to zoom into, and to share or print from the bar.
 class PdfScreen extends StatefulWidget {
-  const PdfScreen({super.key, required this.pdf, required this.direction});
+  const PdfScreen({super.key, required this.pdf, required this.timetable});
 
   final Uint8List pdf;
-  final LineDirection direction;
+  final StopTimetable timetable;
 
   @override
   State<PdfScreen> createState() => _PdfScreenState();
@@ -78,12 +78,12 @@ class _PdfScreenState extends State<PdfScreen> {
   void _share() {
     final box = _shareKey.currentContext?.findRenderObject() as RenderBox?;
     final from = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-    _try(() => pdfSystem.share(widget.pdf, timetableFileName(widget.direction), from));
+    _try(() => pdfSystem.share(widget.pdf, timetableFileName(widget.timetable), from));
   }
 
   @override
   Widget build(BuildContext context) {
-    final d = widget.direction;
+    final d = widget.timetable.direction;
     final page = _page;
     return Scaffold(
       appBar: AppBar(
@@ -95,7 +95,7 @@ class _PdfScreenState extends State<PdfScreen> {
           children: [
             LineBadge(line: d.line, mode: d.mode, operator: d.operator, at: d.stop, compact: true),
             const SizedBox(width: 10),
-            Expanded(child: Text(d.destination, overflow: TextOverflow.ellipsis)),
+            Expanded(child: Text(widget.timetable.destination, overflow: TextOverflow.ellipsis)),
           ],
         ),
         actions: [
@@ -105,7 +105,7 @@ class _PdfScreenState extends State<PdfScreen> {
               tooltip: t.printPdf,
               icon: Icons.print_outlined,
               appleIcon: CupertinoIcons.printer,
-              onPressed: () => _try(() => pdfSystem.print(widget.pdf, timetableFileName(d))),
+              onPressed: () => _try(() => pdfSystem.print(widget.pdf, timetableFileName(widget.timetable))),
             ),
           BarButton(
             key: _shareKey,
@@ -137,7 +137,7 @@ class _PdfScreenState extends State<PdfScreen> {
                       ),
                       child: Semantics(
                         image: true,
-                        label: '${d.stop.name}, ${d.line}, ${t.towards(d.destination)}',
+                        label: '${d.stop.name}, ${d.line}, ${t.towards(widget.timetable.destination)}',
                         child: RawImage(image: page, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
                       ),
                     ),

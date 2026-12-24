@@ -151,7 +151,7 @@ class _TripScreenState extends State<TripScreen> {
                         ),
                       ),
                     ),
-                  if (trip.continuesAs case final next?)
+                  for (final next in trip.continuesAs)
                     _ContinuesRow(
                       next: next,
                       at: trip.calls.last.stop,
