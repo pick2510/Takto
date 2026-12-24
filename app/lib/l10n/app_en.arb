@@ -486,5 +486,116 @@
         "type": "String"
       }
     }
+  },
+  "timetableAsPdf": "Timetable as PDF",
+  "chooseDirection": "Choose a direction",
+  "towards": "Towards {destination}",
+  "@towards": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "towardsVia": "Towards {destination} via {stop}",
+  "@towardsVia": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      },
+      "stop": {
+        "type": "String"
+      }
+    }
+  },
+  "noTimetableForLine": "No timetable found for this line.",
+  "timetablePeriod": "Timetable {from} – {to}",
+  "@timetablePeriod": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "mondayToFriday": "Monday–Friday",
+  "saturday": "Saturday",
+  "sundayAndHolidays": "Sundays and public holidays",
+  "onlyDays": "only {days}",
+  "@onlyDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyTo": "to {destination}",
+  "@onlyTo": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      }
+    }
+  },
+  "daysLikeSunday": "Also run as on Sundays: {dates}",
+  "@daysLikeSunday": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "daysLikeSaturday": "Also run as on Saturdays: {dates}",
+  "@daysLikeSaturday": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "daysSpecial": "Different timetable on: {dates}",
+  "@daysSpecial": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfFooter": "Planned times without guarantee. Data: opentransportdata.swiss. Created with Takto on {date}.",
+  "@pdfFooter": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stopsSelected": "{shown} of {all} stops shown; dashed: stops left out.",
+  "@stopsSelected": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "daysWithout": "No service on: {dates}",
+  "@daysWithout": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "otherTimetableFrom": "A different timetable applies from {date}.",
+  "@otherTimetableFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

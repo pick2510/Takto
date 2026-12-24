@@ -1,0 +1,339 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import '../models.dart';
+
+/// All trips of one stop sequence that leave a stop as one line.
+class LinePattern {
+  const LinePattern({
+    required this.id,
+    required this.headsign,
+    required this.operator,
+    required this.mode,
+    required this.stops,
+    required this.trips,
+  });
+
+  final int id;
+  final String headsign;
+  final String? operator;
+  final TransportMode mode;
+
+  /// From the stop on: each stop with the seconds from the trip's start to the arrival (at the stop
+  /// itself, the departure).
+  final List<(Stop, int)> stops;
+
+  /// Departure at the stop in seconds of the service day, and the calendar (bit i: feed start + i days).
+  final List<(int, Uint8List)> trips;
+}
+
+/// One way a line leaves a stop: what a timetable at the stop shows on one sheet.
+class LineDirection {
+  LineDirection({
+    required this.stop,
+    required this.line,
+    required this.patterns,
+    required this.feedStart,
+    required this.feedEnd,
+  });
+
+  final Stop stop;
+  final String line;
+  final List<LinePattern> patterns;
+  final DateTime feedStart;
+  final DateTime feedEnd;
+
+  String? get operator => patterns.first.operator;
+  TransportMode get mode => patterns.first.mode;
+
+  /// The pattern with the most trips to the usual destination.
+  late final LinePattern main = () {
+    final byHeadsign = <String, int>{};
+    for (final p in patterns) {
+      byHeadsign[p.headsign] = (byHeadsign[p.headsign] ?? 0) + _tripDays(p);
+    }
+    final top = byHeadsign.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    return patterns.where((p) => p.headsign == top).reduce((a, b) => _tripDays(b) > _tripDays(a) ? b : a);
+  }();
+
+  String get destination => main.headsign;
+
+  /// How much runs this way over the year, to list the main directions first.
+  late final int tripDays = patterns.fold(0, (n, p) => n + _tripDays(p));
+
+  /// The stops ahead with the minutes to them.
+  List<(Stop, int)> get route {
+    final from = main.stops.first.$2 ~/ 60;
+    return [for (final (s, t) in main.stops) (s, t ~/ 60 - from)];
+  }
+}
+
+int _tripDays(LinePattern p) => p.trips.fold(0, (n, t) => n + t.$2.fold(0, (m, b) => m + _bits[b]));
+final _bits = [for (var i = 0; i < 256; i++) i.toRadixString(2).replaceAll('0', '').length];
+
+/// Splits a line's patterns into directions: two go the same way when they have the next stop or the
+/// last one in common (short workings, expresses, branches).
+List<LineDirection> directionsOf(
+  Stop stop,
+  String line,
+  List<LinePattern> patterns, {
+  required DateTime feedStart,
+  required DateTime feedEnd,
+}) {
+  final groups = <(Set<String>, List<LinePattern>)>[];
+  for (final p in patterns) {
+    if (p.stops.length < 2 || p.trips.isEmpty) continue;
+    final keys = {'${p.operator}>${p.stops[1].$1.ref}', '${p.operator}|${p.stops.last.$1.ref}'};
+    final same = groups.where((g) => g.$1.any(keys.contains)).toList();
+    final joined = ({...keys, for (final g in same) ...g.$1}, [for (final g in same) ...g.$2, p]);
+    groups
+      ..removeWhere(same.contains)
+      ..add(joined);
+  }
+  return [
+    for (final (_, ps) in groups)
+      LineDirection(stop: stop, line: line, patterns: ps, feedStart: feedStart, feedEnd: feedEnd),
+  ]..sort((a, b) => b.tripDays.compareTo(a.tripDays));
+}
+
+/// A departure in the table: the minute, and what sets it apart from the rest of its column.
+class TimetableEntry {
+  const TimetableEntry(this.minute, {this.note});
+  final int minute;
+
+  /// Index into [StopTimetable.notes]; null for a departure on all the column's days to the usual destination.
+  final int? note;
+}
+
+/// A footnote: the weekdays (1 = Monday) a departure is limited to, or another destination.
+class TimetableNote {
+  const TimetableNote({this.weekdays = const [], this.destination});
+  final List<int> weekdays;
+  final String? destination;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TimetableNote && other.weekdays.join() == weekdays.join() && other.destination == destination;
+  @override
+  int get hashCode => Object.hash(weekdays.join(), destination);
+}
+
+/// The timetable of one [LineDirection] as it hangs at the stop: hour by hour for Monday to Friday,
+/// Saturday, and Sunday with the public holidays.
+class StopTimetable {
+  const StopTimetable({
+    required this.direction,
+    required this.from,
+    required this.to,
+    required this.columns,
+    required this.notes,
+    required this.likeSaturday,
+    required this.likeSunday,
+    required this.special,
+  });
+
+  final LineDirection direction;
+
+  /// The days the table holds for.
+  final DateTime from, to;
+
+  /// Monday-Friday, Saturday, Sunday: hour of the service day (24 = midnight) to its departures.
+  final List<Map<int, List<TimetableEntry>>> columns;
+  final List<TimetableNote> notes;
+
+  /// Days in the period that run as on a Saturday or Sunday (public holidays), and those that run
+  /// like none of the columns.
+  final List<DateTime> likeSaturday, likeSunday, special;
+
+  /// First to last hour with a departure in any column.
+  List<int> get hours {
+    final all = {for (final c in columns) ...c.keys}.toList()..sort();
+    return all.isEmpty ? const [] : [for (var h = all.first; h <= all.last; h++) h];
+  }
+
+  /// The feed knows no day types, only the days each trip runs. The usual Monday, Tuesday... is what
+  /// most of them look like in the weeks from [today] on; the period ends where that stops being so.
+  static StopTimetable? of(LineDirection d, DateTime today) {
+    DateTime day(int i) => DateTime(d.feedStart.year, d.feedStart.month, d.feedStart.day + i);
+    int index(DateTime t) => DateTime.utc(
+      t.year,
+      t.month,
+      t.day,
+    ).difference(DateTime.utc(d.feedStart.year, d.feedStart.month, d.feedStart.day)).inDays;
+
+    final first = index(today) < 0 ? 0 : index(today);
+    final count = index(d.feedEnd) + 1;
+    if (first >= count) return null;
+
+    // What leaves on each day: (minute, destination), copies of a trip once.
+    final usual = d.destination;
+    final ids = <(int, String), int>{};
+    final runs = <(int, Uint8List)>[
+      for (final p in d.patterns)
+        for (final (dep, days) in p.trips) (ids.putIfAbsent((dep ~/ 60, p.headsign), () => ids.length), days),
+    ];
+    final entries = ids.keys.toList();
+    final onDay = <Set<int>>[
+      for (var i = 0; i < count; i++)
+        {
+          for (final (id, days) in runs)
+            if (i >> 3 < days.length && days[i >> 3] & (1 << (i & 7)) != 0) id,
+        },
+    ];
+    final signature = [for (final s in onDay) (s.toList()..sort()).join(',')];
+
+    /// The most common day of each weekday (0 = Monday) in [from, to); on a tie the one with more trips.
+    List<int?> typical(int from, int to) {
+      final out = List<int?>.filled(7, null);
+      for (var w = 0; w < 7; w++) {
+        final seen = <String, (int, int)>{}; // signature -> (days, one of them)
+        for (var i = from; i < to; i++) {
+          if (day(i).weekday - 1 != w) continue;
+          final (n, at) = seen[signature[i]] ?? (0, i);
+          seen[signature[i]] = (n + 1, at);
+        }
+        if (seen.isEmpty) continue;
+        out[w] = seen.values
+            .reduce((a, b) => b.$1 > a.$1 || (b.$1 == a.$1 && onDay[b.$2].length > onDay[a.$2].length) ? b : a)
+            .$2;
+      }
+      return out;
+    }
+
+    bool fits(int i, List<int?> usualDays) {
+      final own = usualDays[day(i).weekday - 1], sunday = usualDays[6];
+      return own != null && signature[i] == signature[own] || sunday != null && signature[i] == signature[sunday];
+    }
+
+    /// The first day of three weeks in a row, from [from] on, in which most days are not as usual.
+    int changeAfter(int from, List<int?> usualDays) {
+      for (var i = from; i < count; i++) {
+        if (fits(i, usualDays)) continue;
+        final to = i + 21 < count ? i + 21 : count;
+        final fit = [
+          for (var k = i; k < to; k++)
+            if (fits(k, usualDays)) k,
+        ].length;
+        if (to - i >= 7 && fit * 2 < to - i) return i;
+      }
+      return count;
+    }
+
+    var end = first + 70 < count ? first + 70 : count;
+    var usualDays = typical(first, end);
+    // A new timetable that starts within these weeks can be the most common one, but today's is what
+    // counts: so when the usual days begin only later and never came before today. (Holidays with
+    // fewer trips differ too, but the usual days were there before them.)
+    bool usualRun(int i) => onDay[i].isNotEmpty && signature[i] == signature[usualDays[day(i).weekday - 1] ?? i];
+    final soon = [
+      for (var i = first; i < end && i < first + 14; i++)
+        if (onDay[i].isNotEmpty) fits(i, usualDays),
+    ];
+    if (soon.where((f) => !f).length * 2 > soon.length) {
+      final before = [for (var i = first - 28 < 0 ? 0 : first - 28; i < first; i++) i].any(usualRun);
+      final begins = [for (var i = first; i < end; i++) i].where(usualRun).firstOrNull;
+      if (!before && begins != null && begins > first) {
+        end = begins;
+        usualDays = typical(first, end);
+      }
+    }
+    var change = changeAfter(first, usualDays);
+    if (change <= first) change = end;
+
+    final notes = <TimetableNote>[];
+    int? noteOf(TimetableNote n) {
+      if (n.weekdays.isEmpty && n.destination == null) return null;
+      final i = notes.indexOf(n);
+      if (i >= 0) return i;
+      notes.add(n);
+      return notes.length - 1;
+    }
+
+    Map<int, List<TimetableEntry>> column(List<int> weekdays) {
+      final on = <int, List<int>>{};
+      for (final w in weekdays) {
+        for (final id in usualDays[w] == null ? const <int>{} : onDay[usualDays[w]!]) {
+          (on[id] ??= []).add(w + 1);
+        }
+      }
+      final out = <int, List<TimetableEntry>>{};
+      final sorted = on.keys.toList()
+        ..sort((a, b) => entries[a].$1 != entries[b].$1 ? entries[a].$1 - entries[b].$1 : a - b);
+      for (final id in sorted) {
+        final (minute, headsign) = entries[id];
+        (out[minute ~/ 60] ??= []).add(
+          TimetableEntry(
+            minute % 60,
+            note: noteOf(
+              TimetableNote(
+                weekdays: on[id]!.length == weekdays.length ? const [] : on[id]!,
+                destination: headsign == usual ? null : headsign,
+              ),
+            ),
+          ),
+        );
+      }
+      return out;
+    }
+
+    final columns = [
+      column([0, 1, 2, 3, 4]),
+      column([5]),
+      column([6]),
+    ];
+    final (likeSaturday, likeSunday, special) = (<DateTime>[], <DateTime>[], <DateTime>[]);
+    for (var i = first; i < change; i++) {
+      final w = day(i).weekday - 1;
+      final own = usualDays[w];
+      if (own != null && signature[i] == signature[own]) continue;
+      bool as(int w) => usualDays[w] != null && signature[i] == signature[usualDays[w]!];
+      (as(6)
+              ? likeSunday
+              : as(5)
+              ? likeSaturday
+              : special)
+          .add(day(i));
+    }
+    return StopTimetable(
+      direction: d,
+      from: day(first),
+      to: day(change - 1),
+      columns: columns,
+      notes: notes,
+      likeSaturday: likeSaturday,
+      likeSunday: likeSunday,
+      special: special,
+    );
+  }
+}
+
+/// Which of [route]'s stops to show when only [max] fit, as indexes in order: the first, the next and
+/// the last, where trips of [ends] stop short, then those with the most [lines] to change to, each
+/// counting for more the longer the stretch without a stop shown around it.
+List<int> selectStops(
+  List<(Stop, int)> route, {
+  required int max,
+  Map<String, int> lines = const {},
+  Set<String> ends = const {},
+}) {
+  final n = route.length;
+  if (n <= max) return [for (var i = 0; i < n; i++) i];
+  final chosen = <int>{0, n - 1, 1};
+  // Asked for in the notes ("to Hauptbahnhof"), as far as they fit.
+  for (var i = 0; i < n && chosen.length < max; i++) {
+    if (ends.contains(route[i].$1.name)) chosen.add(i);
+  }
+  while (chosen.length < max) {
+    var best = -1;
+    var bestScore = -1.0;
+    for (var i = 1; i < n - 1; i++) {
+      if (chosen.contains(i)) continue;
+      final before = chosen.where((c) => c < i).reduce(math.max), after = chosen.where((c) => c > i).reduce(math.min);
+      final gap = math.min(i - before, after - i);
+      final score = (1 + (lines[route[i].$1.ref] ?? 0)) * math.sqrt(gap);
+      if (score > bestScore) (best, bestScore) = (i, score);
+    }
+    chosen.add(best);
+  }
+  return chosen.toList()..sort();
+}

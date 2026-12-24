@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:printing/printing.dart';
 
 import '../app.dart';
+import '../data/stop_timetable.dart';
 import '../models.dart';
 import 'trip_screen.dart';
 import 'adaptive.dart';
 import 'glass.dart';
+import 'timetable_pdf.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -294,6 +298,9 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
               ],
             ),
           ),
+        // One line picked, or the only one here: its timetable to print or send.
+        if (!_arrivals && (_lineFilter ?? (lines.length == 1 ? lines.keys.first : null)) != null)
+          _PdfButton(stop: widget.stop, line: _lineFilter ?? lines.keys.first, now: now, day: _chosen ?? now),
         if (_loading) const LoadingHint(),
         if (deps.isEmpty && b.source != DataSource.none)
           Padding(
@@ -338,6 +345,91 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
       ],
     );
   }
+}
+
+/// Hands over a finished PDF: the system's share sheet, a download in the browser. Replaced in tests.
+Future<void> Function(Uint8List bytes, String name, Rect? from) sharePdf = (bytes, name, from) =>
+    Printing.sharePdf(bytes: bytes, filename: name, bounds: from);
+
+/// "Timetable as PDF": asks for the direction if there are several, then shares the page.
+class _PdfButton extends StatefulWidget {
+  const _PdfButton({required this.stop, required this.line, required this.now, required this.day});
+
+  final Stop stop;
+  final String line;
+  final DateTime now;
+
+  /// The timetable valid from this day on: with a picked date, next semester's for example.
+  final DateTime day;
+
+  @override
+  State<_PdfButton> createState() => _PdfButtonState();
+}
+
+class _PdfButtonState extends State<_PdfButton> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    final repo = AppScope.of(context).repository;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final from = DateTime(widget.day.year, widget.day.month, widget.day.day);
+      final tables = [
+        for (final d in await repo.lineDirections(widget.stop, widget.line))
+          if (StopTimetable.of(d, from) case final tt? when tt.hours.isNotEmpty) tt,
+      ];
+      if (!mounted) return;
+      if (tables.isEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(t.noTimetableForLine)));
+        return;
+      }
+      final names = [for (final tt in tables) tt.direction.destination];
+      final tt = tables.length == 1
+          ? tables.single
+          : await pickOne(
+              context,
+              title: t.chooseDirection,
+              options: {
+                for (final tt in tables)
+                  // Two ways to the same place (a loop line): the next stop tells them apart.
+                  tt: names.where((n) => n == tt.direction.destination).length == 1
+                      ? t.towards(tt.direction.destination)
+                      : t.towardsVia(tt.direction.destination, tt.direction.route[1].$1.name),
+              },
+            );
+      if (tt == null || !mounted) return;
+      // On an iPad the share sheet points at the button.
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+      final lines = await repo.linesAt([for (final (stop, _) in tt.direction.route) stop]);
+      final pdf = await timetablePdf(
+        tt,
+        created: widget.now,
+        lines: {for (final MapEntry(:key, :value) in lines.entries) key: value.length},
+      );
+      await sharePdf(pdf, timetableFileName(tt.direction), origin);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: TextButton.icon(
+        onPressed: _busy ? null : _export,
+        icon: _busy
+            ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator.adaptive(strokeWidth: 2))
+            : Icon(pickIcon(context, Icons.picture_as_pdf_outlined, CupertinoIcons.share), size: 18),
+        label: Text(t.timetableAsPdf),
+      ),
+    ),
+  );
 }
 
 /// "Live" on the left, the departures/arrivals switch on the right, always in the same place.

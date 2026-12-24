@@ -23,6 +23,7 @@ import 'package:takto/app.dart';
 import 'package:takto/data/formation.dart';
 import 'package:takto/data/pack_manager.dart';
 import 'package:takto/data/repository.dart';
+import 'package:takto/data/stop_timetable.dart';
 import 'package:takto/data/settings_store.dart';
 import 'package:takto/models.dart';
 import 'package:takto/ui/departures_screen.dart';
@@ -439,6 +440,36 @@ class FakeRepository implements TransitRepository {
   };
 
   @override
+  Future<List<LineDirection>> lineDirections(Stop stop, String line) async => line != '2'
+      ? const []
+      : [
+          for (final (to, next) in [
+            ('Zürich, Tiefenbrunnen', 'Zürich, Sihlstrasse'),
+            ('Schlieren', 'Zürich, Lochergut'),
+          ])
+            LineDirection(
+              stop: stop,
+              line: line,
+              feedStart: DateTime(2026, 12, 13),
+              feedEnd: DateTime(2027, 2, 28),
+              patterns: [
+                LinePattern(
+                  id: 1,
+                  headsign: to,
+                  operator: '849',
+                  mode: TransportMode.tram,
+                  stops: [
+                    (stop, 0),
+                    (Stop(ref: next, name: next), 120),
+                    (Stop(ref: to, name: to), 900),
+                  ],
+                  trips: [for (var m = 6 * 60; m < 23 * 60; m += 10) (m * 60, Uint8List(12)..fillRange(0, 12, 255))],
+                ),
+              ],
+            ),
+        ];
+
+  @override
   Future<Map<String, List<StopLine>>> linesAt(List<Stop> stops) async => {
     for (final s in stops)
       s.ref: [
@@ -711,6 +742,51 @@ void main() {
     expect(find.text('Hedingen, Güpf'), findsOneWidget);
     expect(find.textContaining('Continues as', findRichText: true), findsNothing);
   });
+  for (final platform in [ios, TargetPlatform.android]) {
+    testWidgets('timetable as PDF: line, direction, share ($platform)', (t) async {
+      final apple = platform == ios;
+      (Uint8List, String)? shared;
+      final real = sharePdf;
+      sharePdf = (bytes, name, from) async => shared = (bytes, name);
+      addTearDown(() => sharePdf = real);
+      t.view.physicalSize = const Size(1080, 2340);
+      t.view.devicePixelRatio = 2.625;
+      addTearDown(t.view.reset);
+      await t.runAsync(() async {
+        await t.pumpWidget(
+          await app(
+            DeparturesScreen(stop: stauffacher, now: now),
+            platform: platform,
+            locale: const Locale('de'),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await t.pumpAndSettle();
+      expect(find.text('Fahrplan als PDF'), findsNothing); // no line picked yet
+      await t.tap(find.widgetWithText(LineBadge, '2').first);
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/${apple ? 'ios_' : ''}15_pdf.png'));
+      await t.tap(find.text('Fahrplan als PDF'));
+      // The spinner turns while the sheet is open: no pumpAndSettle.
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('screenshots/${apple ? 'ios_' : ''}15_pdf_direction.png'),
+      );
+      await t.runAsync(() async {
+        await t.tap(find.text('Richtung Schlieren'));
+        for (var i = 0; i < 50 && shared == null; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+          await Future<void>.delayed(const Duration(milliseconds: 40));
+        }
+      });
+      await t.pumpAndSettle();
+      expect(shared!.$2, 'Zürich, Stauffacher - 2 - Schlieren.pdf');
+      expect(String.fromCharCodes(shared!.$1.take(5)), '%PDF-');
+    });
+  }
   testWidgets(
     'ios station: occupancy and train features',
     (t) => shot(

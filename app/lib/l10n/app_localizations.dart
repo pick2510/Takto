@@ -1023,6 +1023,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continues as {line} to {destination}'**
   String continuesAs(String line, String destination);
+
+  /// No description provided for @timetableAsPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable as PDF'**
+  String get timetableAsPdf;
+
+  /// No description provided for @chooseDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a direction'**
+  String get chooseDirection;
+
+  /// No description provided for @towards.
+  ///
+  /// In en, this message translates to:
+  /// **'Towards {destination}'**
+  String towards(String destination);
+
+  /// No description provided for @towardsVia.
+  ///
+  /// In en, this message translates to:
+  /// **'Towards {destination} via {stop}'**
+  String towardsVia(String destination, String stop);
+
+  /// No description provided for @noTimetableForLine.
+  ///
+  /// In en, this message translates to:
+  /// **'No timetable found for this line.'**
+  String get noTimetableForLine;
+
+  /// No description provided for @timetablePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Timetable {from} – {to}'**
+  String timetablePeriod(String from, String to);
+
+  /// No description provided for @mondayToFriday.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday–Friday'**
+  String get mondayToFriday;
+
+  /// No description provided for @saturday.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get saturday;
+
+  /// No description provided for @sundayAndHolidays.
+  ///
+  /// In en, this message translates to:
+  /// **'Sundays and public holidays'**
+  String get sundayAndHolidays;
+
+  /// No description provided for @onlyDays.
+  ///
+  /// In en, this message translates to:
+  /// **'only {days}'**
+  String onlyDays(String days);
+
+  /// No description provided for @onlyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'to {destination}'**
+  String onlyTo(String destination);
+
+  /// No description provided for @daysLikeSunday.
+  ///
+  /// In en, this message translates to:
+  /// **'Also run as on Sundays: {dates}'**
+  String daysLikeSunday(String dates);
+
+  /// No description provided for @daysLikeSaturday.
+  ///
+  /// In en, this message translates to:
+  /// **'Also run as on Saturdays: {dates}'**
+  String daysLikeSaturday(String dates);
+
+  /// No description provided for @daysSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Different timetable on: {dates}'**
+  String daysSpecial(String dates);
+
+  /// No description provided for @pdfFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned times without guarantee. Data: opentransportdata.swiss. Created with Takto on {date}.'**
+  String pdfFooter(String date);
+
+  /// No description provided for @stopsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {all} stops shown; dashed: stops left out.'**
+  String stopsSelected(int shown, int all);
+
+  /// No description provided for @daysWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'No service on: {dates}'**
+  String daysWithout(String dates);
+
+  /// No description provided for @otherTimetableFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'A different timetable applies from {date}.'**
+  String otherTimetableFrom(String date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

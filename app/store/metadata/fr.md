@@ -38,6 +38,7 @@ CONÇU POUR L'IPHONE
 • Couleurs de lignes bien lisibles
 • Minutes restantes ou heure de passage, d'un simple toucher
 • Choix de la date et de l'heure pour planifier
+• Horaire d'une ligne en PDF, à imprimer ou à partager
 • En français, allemand, italien et anglais
 
 PRIVÉ
@@ -47,3 +48,5 @@ Données : opentransportdata.swiss, la plateforme de données ouvertes des trans
 
 # What's New
 Nouveau : Takto vous indique quand vous pouvez rester à bord. Certains bus, trams et trains continuent après le terminus sous un autre numéro. C'est désormais affiché sous le dernier arrêt du trajet, avec l'heure de départ et la destination. Touchez la ligne pour voir les arrêts suivants.
+
+Autre nouveauté : l'horaire d'une ligne en PDF, à imprimer ou à partager. Choisissez une ligne à l'arrêt et touchez « Horaire en PDF ».

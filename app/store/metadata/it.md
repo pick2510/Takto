@@ -38,6 +38,7 @@ PENSATA PER L'IPHONE
 • Colori delle linee ben leggibili
 • Passa dai minuti all'orario con un tocco
 • Scegli data e ora per pianificare
+• L'orario di una linea in PDF, da stampare o condividere
 • In italiano, tedesco, francese e inglese
 
 PRIVATA
@@ -47,3 +48,5 @@ Dati: opentransportdata.swiss, la piattaforma open data dei trasporti pubblici s
 
 # What's New
 Novità: Takto ti dice quando puoi restare a bordo. Alcuni bus, tram e treni proseguono dal capolinea con un altro numero. Ora lo vedi sotto l'ultima fermata della corsa, con l'orario di partenza e la destinazione. Tocca la riga per vedere le fermate successive.
+
+Altra novità: l'orario di una linea in PDF, da stampare o condividere. Scegli una linea alla fermata e tocca «Orario in PDF».

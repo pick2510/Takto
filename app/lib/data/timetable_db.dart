@@ -9,6 +9,7 @@ import 'package:archive/archive.dart';
 import 'package:sqflite_common/sqlite_api.dart';
 
 import '../models.dart';
+import 'stop_timetable.dart';
 import '../util/text.dart';
 
 const supportedSchema = 2;
@@ -495,6 +496,124 @@ WHERE s.ref IN ($marks) AND ps.board = 1
     }
     for (final l in out.values) {
       l.sort(StopLine.compare);
+    }
+    return out;
+  }
+
+  /// The ways [line] leaves [stop], each with all its trips over the whole timetable period.
+  Future<List<LineDirection>> lineDirections(Stop stop, String line) async {
+    // Live data writes "IC 8", the pack "IC8".
+    String plain(String? s) => (s ?? '').replaceAll(' ', '');
+    // pattern -> (departure offset, headsign, agency, type, category, [(trip start, service)])
+    final found = <(int, int), (String, String?, int, String?, List<(int, int)>)>{};
+    if (webLayout) {
+      final rows = await _db.query(
+        'SELECT d.data AS data FROM stops s JOIN stop_departures d ON d.id = s.id WHERE s.ref = ?',
+        [stop.ref],
+      );
+      for (final e in (rows.isEmpty ? const [] : _unpack(rows.first['data']) as List<Object?>).cast<List<Object?>>()) {
+        if (plain(e[2] as String?) != plain(line)) continue;
+        final trips = <(int, int)>[];
+        var start = 0;
+        for (final (i, delta) in (e[6] as List).cast<int>().indexed) {
+          trips.add((start += delta, (e[7] as List)[i] as int));
+        }
+        found[(e[0] as int, e[1] as int)] = (
+          e[5] as String? ?? '',
+          e.length > 8 ? e[8] as String? : null,
+          e[4] as int? ?? 3,
+          e[3] as String?,
+          trips,
+        );
+      }
+    } else {
+      final rows = await _db.query(
+        '''
+SELECT ps.pattern_id AS pattern_id, ps.dep AS dep, t.start AS start, t.service_id AS service_id,
+       p.headsign AS headsign, r.agency AS agency, r.type AS type, r.category AS category
+FROM stops s
+JOIN pattern_stops ps ON ps.stop_id = s.id
+JOIN patterns p ON p.id = ps.pattern_id
+JOIN routes r ON r.id = p.route_id
+JOIN trips t ON t.pattern_id = ps.pattern_id
+WHERE s.ref = ? AND REPLACE(r.short_name, ' ', '') = ? AND ps.board = 1
+  AND ps.seq < (SELECT MAX(seq) FROM pattern_stops x WHERE x.pattern_id = ps.pattern_id)''',
+        [stop.ref, plain(line)],
+      );
+      for (final r in rows) {
+        final key = (r['pattern_id'] as int, r['dep'] as int);
+        found
+            .putIfAbsent(
+              key,
+              () => (
+                r['headsign'] as String? ?? '',
+                r['agency'] as String?,
+                r['type'] as int? ?? 3,
+                r['category'] as String?,
+                [],
+              ),
+            )
+            .$5
+            .add((r['start'] as int, r['service_id'] as int));
+      }
+    }
+    if (found.isEmpty) return const [];
+    await _loadServices({
+      for (final f in found.values)
+        for (final (_, service) in f.$5) service,
+    });
+    final calls = await _patternCalls({for (final (id, _) in found.keys) id}.toList());
+    return directionsOf(
+      stop,
+      line,
+      [
+        for (final MapEntry(key: (id, dep), value: (headsign, agency, type, category, trips)) in found.entries)
+          if (calls[id] case final all?)
+            if (all.indexWhere((c) => c.$1.ref == stop.ref && c.$3 == dep) case final i when i >= 0)
+              LinePattern(
+                id: id,
+                headsign: headsign,
+                operator: agency,
+                mode: modeForRoute(type, category),
+                stops: [(all[i].$1, dep), for (final c in all.skip(i + 1)) (c.$1, c.$2)],
+                trips: [for (final (start, service) in trips) (start + dep, _services[service] ?? Uint8List(0))],
+              ),
+      ],
+      feedStart: feedStart,
+      feedEnd: feedEnd,
+    );
+  }
+
+  /// The stops of several patterns with arrival and departure in seconds after the trip's start.
+  Future<Map<int, List<(Stop, int, int)>>> _patternCalls(List<int> ids) async {
+    final out = <int, List<(Stop, int, int)>>{};
+    for (var i = 0; i < ids.length; i += 400) {
+      final batch = ids.sublist(i, math.min(i + 400, ids.length));
+      final marks = List.filled(batch.length, '?').join(',');
+      if (webLayout) {
+        for (final r in await _db.query('SELECT id, data FROM pattern_calls WHERE id IN ($marks)', batch)) {
+          out[r['id'] as int] = [
+            for (final c in (_unpack(r['data']) as List).cast<List<Object?>>())
+              (
+                Stop(
+                  ref: c[0] as String,
+                  name: c[1] as String,
+                  lat: (c[2] as num).toDouble(),
+                  lon: (c[3] as num).toDouble(),
+                ),
+                c[4] as int,
+                c[5] as int,
+              ),
+          ];
+        }
+      } else {
+        final rows = await _db.query('''
+SELECT ps.pattern_id AS id, s.ref, s.name, s.lat, s.lon, ps.arr, ps.dep FROM pattern_stops ps
+JOIN stops s ON s.id = ps.stop_id WHERE ps.pattern_id IN ($marks) ORDER BY ps.pattern_id, ps.seq''', batch);
+        for (final r in rows) {
+          (out[r['id'] as int] ??= []).add((_stop(r), r['arr'] as int, r['dep'] as int));
+        }
+      }
     }
     return out;
   }

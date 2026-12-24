@@ -38,6 +38,7 @@ DESIGNED FOR THE IPHONE
 • Clear line colours
 • Switch between minutes and clock times with one tap
 • Pick a date and time to plan ahead
+• A line's timetable as a PDF, to print or share
 • In English, German, French and Italian
 
 PRIVATE
@@ -47,3 +48,5 @@ Data: opentransportdata.swiss, the open data platform of Swiss public transport.
 
 # What's New
 New: Takto tells you when you can stay on board. Some buses, trams and trains carry on from their last stop under a different number. You'll now see this below the last stop of the journey, with the departure time and destination. Tap it to see the stops that follow.
+
+Also new: a line's timetable as a PDF, to print or share. Pick a line at a stop and tap "Timetable as PDF".

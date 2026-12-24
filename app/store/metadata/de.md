@@ -38,6 +38,7 @@ FÜRS IPHONE GEMACHT
 • Klare Linienfarben
 • Mit einem Tipp zwischen Minuten und Uhrzeit wechseln
 • Vorausplanen mit Datum und Uhrzeit
+• Fahrplan einer Linie als PDF, zum Ausdrucken oder Teilen
 • Auf Deutsch, Französisch, Italienisch und Englisch
 
 PRIVAT
@@ -47,3 +48,5 @@ Daten: opentransportdata.swiss, die Open-Data-Plattform des Schweizer öV. Takto
 
 # What's New
 Neu: Takto zeigt dir, wann du sitzen bleiben kannst. Manche Busse, Trams und Züge fahren an der Endstation unter einer anderen Nummer weiter. Das steht jetzt unter dem letzten Halt der Fahrt, mit Abfahrtszeit und Ziel. Tippe darauf, um die weiteren Halte zu sehen.
+
+Ebenfalls neu: der Fahrplan einer Linie als PDF, zum Ausdrucken oder Teilen. Wähle an der Haltestelle eine Linie und tippe auf «Fahrplan als PDF».

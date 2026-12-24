@@ -545,4 +545,82 @@ class AppLocalizationsFr extends AppLocalizations {
   String continuesAs(String line, String destination) {
     return 'Continue comme $line vers $destination';
   }
+
+  @override
+  String get timetableAsPdf => 'Horaire en PDF';
+
+  @override
+  String get chooseDirection => 'Choisir la direction';
+
+  @override
+  String towards(String destination) {
+    return 'Direction $destination';
+  }
+
+  @override
+  String towardsVia(String destination, String stop) {
+    return 'Direction $destination via $stop';
+  }
+
+  @override
+  String get noTimetableForLine => 'Aucun horaire trouvé pour cette ligne.';
+
+  @override
+  String timetablePeriod(String from, String to) {
+    return 'Horaire $from – $to';
+  }
+
+  @override
+  String get mondayToFriday => 'Lundi–vendredi';
+
+  @override
+  String get saturday => 'Samedi';
+
+  @override
+  String get sundayAndHolidays => 'Dimanches et fêtes';
+
+  @override
+  String onlyDays(String days) {
+    return 'seulement $days';
+  }
+
+  @override
+  String onlyTo(String destination) {
+    return 'vers $destination';
+  }
+
+  @override
+  String daysLikeSunday(String dates) {
+    return 'Circulent aussi comme le dimanche : $dates';
+  }
+
+  @override
+  String daysLikeSaturday(String dates) {
+    return 'Circulent aussi comme le samedi : $dates';
+  }
+
+  @override
+  String daysSpecial(String dates) {
+    return 'Horaire différent les : $dates';
+  }
+
+  @override
+  String pdfFooter(String date) {
+    return 'Horaires prévus, sans garantie. Données : opentransportdata.swiss. Créé avec Takto le $date.';
+  }
+
+  @override
+  String stopsSelected(int shown, int all) {
+    return '$shown arrêts sur $all représentés ; en pointillé : arrêts omis.';
+  }
+
+  @override
+  String daysWithout(String dates) {
+    return 'Pas de service les : $dates';
+  }
+
+  @override
+  String otherTimetableFrom(String date) {
+    return 'Un autre horaire est valable dès le $date.';
+  }
 }

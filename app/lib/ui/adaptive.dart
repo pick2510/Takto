@@ -1,5 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show
+        CupertinoActionSheet,
+        CupertinoActionSheetAction,
         CupertinoActivityIndicator,
         CupertinoAlertDialog,
         CupertinoButton,
@@ -91,6 +93,44 @@ class SettingsSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Lets the user pick one of [options]: an action sheet on iOS, a bottom sheet elsewhere. Null when dismissed.
+Future<T?> pickOne<T>(BuildContext context, {required String title, required Map<T, String> options}) {
+  if (isApple(context)) {
+    return showCupertinoModalPopup<T>(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: Text(title),
+        actions: [
+          for (final MapEntry(:key, :value) in options.entries)
+            CupertinoActionSheetAction(onPressed: () => Navigator.pop(context, key), child: Text(value)),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
+          for (final MapEntry(:key, :value) in options.entries)
+            ListTile(title: Text(value), onTap: () => Navigator.pop(context, key)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// A dialog button: iOS dialog action or Material text / filled button.

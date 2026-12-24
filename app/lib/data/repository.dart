@@ -15,6 +15,7 @@ import 'formation.dart';
 import 'ojp_client.dart';
 import 'pack_manager.dart';
 import 'settings_store.dart';
+import 'stop_timetable.dart';
 import 'timetable_db.dart';
 import '../util/text.dart';
 import '../l10n/l10n.dart';
@@ -34,6 +35,9 @@ abstract class TransitRepository {
 
   /// The lines departing from each of [stops], keyed by stop ref; empty without an offline timetable.
   Future<Map<String, List<StopLine>>> linesAt(List<Stop> stops);
+
+  /// The ways [line] leaves [stop] with all their trips, the main ones first; empty without a timetable.
+  Future<List<LineDirection>> lineDirections(Stop stop, String line);
 
   /// The coaches of a train ([Formation.none] for other vehicles, or when nobody publishes them).
   Future<Formation> formation(Departure d);
@@ -302,6 +306,10 @@ class DefaultRepository implements TransitRepository {
     }
     return {for (final s in stops) s.ref: _stopLines[s.ref] ?? const []};
   }
+
+  @override
+  Future<List<LineDirection>> lineDirections(Stop stop, String line) async =>
+      await (await packs.timetable())?.lineDirections(stop, line) ?? const [];
 
   @override
   Future<Formation> formation(Departure d) async {

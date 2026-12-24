@@ -543,4 +543,82 @@ class AppLocalizationsEn extends AppLocalizations {
   String continuesAs(String line, String destination) {
     return 'Continues as $line to $destination';
   }
+
+  @override
+  String get timetableAsPdf => 'Timetable as PDF';
+
+  @override
+  String get chooseDirection => 'Choose a direction';
+
+  @override
+  String towards(String destination) {
+    return 'Towards $destination';
+  }
+
+  @override
+  String towardsVia(String destination, String stop) {
+    return 'Towards $destination via $stop';
+  }
+
+  @override
+  String get noTimetableForLine => 'No timetable found for this line.';
+
+  @override
+  String timetablePeriod(String from, String to) {
+    return 'Timetable $from – $to';
+  }
+
+  @override
+  String get mondayToFriday => 'Monday–Friday';
+
+  @override
+  String get saturday => 'Saturday';
+
+  @override
+  String get sundayAndHolidays => 'Sundays and public holidays';
+
+  @override
+  String onlyDays(String days) {
+    return 'only $days';
+  }
+
+  @override
+  String onlyTo(String destination) {
+    return 'to $destination';
+  }
+
+  @override
+  String daysLikeSunday(String dates) {
+    return 'Also run as on Sundays: $dates';
+  }
+
+  @override
+  String daysLikeSaturday(String dates) {
+    return 'Also run as on Saturdays: $dates';
+  }
+
+  @override
+  String daysSpecial(String dates) {
+    return 'Different timetable on: $dates';
+  }
+
+  @override
+  String pdfFooter(String date) {
+    return 'Planned times without guarantee. Data: opentransportdata.swiss. Created with Takto on $date.';
+  }
+
+  @override
+  String stopsSelected(int shown, int all) {
+    return '$shown of $all stops shown; dashed: stops left out.';
+  }
+
+  @override
+  String daysWithout(String dates) {
+    return 'No service on: $dates';
+  }
+
+  @override
+  String otherTimetableFrom(String date) {
+    return 'A different timetable applies from $date.';
+  }
 }
