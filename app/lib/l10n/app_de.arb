@@ -176,5 +176,7 @@
   "sharePdf": "Teilen",
   "printPdf": "Drucken",
   "downloadPdf": "Herunterladen",
-  "noPdfPreview": "Hier ist keine Vorschau möglich. Oben rechts kannst du das PDF trotzdem exportieren."
+  "noPdfPreview": "Hier ist keine Vorschau möglich. Oben rechts kannst du das PDF trotzdem exportieren.",
+  "viaStops": "über {stops}",
+  "withoutStops": "ohne Halt: {stops}"
 }

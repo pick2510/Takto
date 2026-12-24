@@ -176,5 +176,7 @@
   "sharePdf": "Condividi",
   "printPdf": "Stampa",
   "downloadPdf": "Scarica",
-  "noPdfPreview": "Anteprima non disponibile qui. Puoi comunque esportare il PDF in alto a destra."
+  "noPdfPreview": "Anteprima non disponibile qui. Puoi comunque esportare il PDF in alto a destra.",
+  "viaStops": "via {stops}",
+  "withoutStops": "senza fermata: {stops}"
 }

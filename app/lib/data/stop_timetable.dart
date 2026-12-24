@@ -61,11 +61,8 @@ class LineDirection {
   /// How much runs this way over the year, to list the main directions first.
   late final int tripDays = patterns.fold(0, (n, p) => n + _tripDays(p));
 
-  /// The stops ahead with the minutes to them.
-  List<(Stop, int)> get route {
-    final from = main.stops.first.$2 ~/ 60;
-    return [for (final (s, t) in main.stops) (s, t ~/ 60 - from)];
-  }
+  /// The stop after this one on the usual way.
+  Stop get next => main.stops[1].$1;
 }
 
 int _tripDays(LinePattern p) => p.trips.fold(0, (n, t) => n + t.$2.fold(0, (m, b) => m + _bits[b]));
@@ -105,17 +102,20 @@ class TimetableEntry {
   final int? note;
 }
 
-/// A footnote: the weekdays (1 = Monday) a departure is limited to, or another destination.
+/// A footnote: the weekdays (1 = Monday) a departure is limited to, another destination, or another way
+/// there: the names of the stops it serves in addition ([via]) and of those it leaves out ([skips]).
 class TimetableNote {
-  const TimetableNote({this.weekdays = const [], this.destination});
+  const TimetableNote({this.weekdays = const [], this.destination, this.via = const [], this.skips = const []});
   final List<int> weekdays;
   final String? destination;
+  final List<String> via, skips;
+
+  String get _key => [weekdays.join(','), destination ?? '', via.join('|'), skips.join('|')].join('#');
 
   @override
-  bool operator ==(Object other) =>
-      other is TimetableNote && other.weekdays.join() == weekdays.join() && other.destination == destination;
+  bool operator ==(Object other) => other is TimetableNote && other._key == _key;
   @override
-  int get hashCode => Object.hash(weekdays.join(), destination);
+  int get hashCode => _key.hashCode;
 }
 
 /// The timetable of one [LineDirection] as it hangs at the stop: hour by hour for Monday to Friday,
@@ -123,6 +123,8 @@ class TimetableNote {
 class StopTimetable {
   const StopTimetable({
     required this.direction,
+    required this.route,
+    this.detour,
     required this.from,
     required this.to,
     required this.columns,
@@ -133,6 +135,12 @@ class StopTimetable {
   });
 
   final LineDirection direction;
+
+  /// The stops ahead on the way most of these departures take, with the minutes to them.
+  final List<(Stop, int)> route;
+
+  /// The most common other way to the same place, if there is one: its footnote and its stops.
+  final (int, List<(Stop, int)>)? detour;
 
   /// The days the table holds for.
   final DateTime from, to;
@@ -165,13 +173,19 @@ class StopTimetable {
     final count = index(d.feedEnd) + 1;
     if (first >= count) return null;
 
-    // What leaves on each day: (minute, destination), copies of a trip once.
+    // What leaves on each day: (minute, destination, stops served), copies of a trip once.
     final usual = d.destination;
-    final ids = <(int, String), int>{};
+    final ids = <(int, String, String), int>{};
+    final ways = <String, LinePattern>{}; // stops served -> the pattern most trips run as
     final runs = <(int, Uint8List)>[
       for (final p in d.patterns)
-        for (final (dep, days) in p.trips) (ids.putIfAbsent((dep ~/ 60, p.headsign), () => ids.length), days),
+        if (p.stops.map((s) => s.$1.ref).join('>') case final way)
+          for (final (dep, days) in p.trips) (ids.putIfAbsent((dep ~/ 60, p.headsign, way), () => ids.length), days),
     ];
+    // The most common trip first: its times are shown on the route, not those of a quick late one.
+    for (final p in [...d.patterns]..sort((a, b) => _tripDays(b).compareTo(_tripDays(a)))) {
+      ways.putIfAbsent(p.stops.map((s) => s.$1.ref).join('>'), () => p);
+    }
     final entries = ids.keys.toList();
     final onDay = <Set<int>>[
       for (var i = 0; i < count; i++)
@@ -240,9 +254,19 @@ class StopTimetable {
     var change = changeAfter(first, usualDays);
     if (change <= first) change = end;
 
+    // The usual way: what most departures of a week take to the usual destination.
+    final taken = <String, int>{};
+    for (final u in usualDays.nonNulls) {
+      for (final id in onDay[u]) {
+        final (_, headsign, way) = entries[id];
+        if (headsign == usual) taken[way] = (taken[way] ?? 0) + 1;
+      }
+    }
+    final main = taken.isEmpty ? d.main : ways[taken.entries.reduce((a, b) => b.value > a.value ? b : a).key]!;
+
     final notes = <TimetableNote>[];
     int? noteOf(TimetableNote n) {
-      if (n.weekdays.isEmpty && n.destination == null) return null;
+      if (n == const TimetableNote()) return null;
       final i = notes.indexOf(n);
       if (i >= 0) return i;
       notes.add(n);
@@ -260,7 +284,8 @@ class StopTimetable {
       final sorted = on.keys.toList()
         ..sort((a, b) => entries[a].$1 != entries[b].$1 ? entries[a].$1 - entries[b].$1 : a - b);
       for (final id in sorted) {
-        final (minute, headsign) = entries[id];
+        final (minute, headsign, way) = entries[id];
+        final (via, skips) = _detour(main, ways[way]!);
         (out[minute ~/ 60] ??= []).add(
           TimetableEntry(
             minute % 60,
@@ -268,6 +293,8 @@ class StopTimetable {
               TimetableNote(
                 weekdays: on[id]!.length == weekdays.length ? const [] : on[id]!,
                 destination: headsign == usual ? null : headsign,
+                via: via,
+                skips: skips,
               ),
             ),
           ),
@@ -281,6 +308,24 @@ class StopTimetable {
       column([5]),
       column([6]),
     ];
+    final others = <String, int>{};
+    for (final u in usualDays.nonNulls) {
+      for (final id in onDay[u]) {
+        final (_, headsign, way) = entries[id];
+        if (headsign == usual && !identical(ways[way], main)) {
+          others[way] = (others[way] ?? 0) + 1;
+        }
+      }
+    }
+    (int, List<(Stop, int)>)? detour;
+    if (others.isNotEmpty) {
+      final p = ways[others.entries.reduce((a, b) => b.value > a.value ? b : a).key]!;
+      final (via, skips) = _detour(main, p);
+      final note = notes.indexWhere(
+        (n) => n.destination == null && n.via.join('|') == via.join('|') && n.skips.join('|') == skips.join('|'),
+      );
+      if (note >= 0 && (via.isNotEmpty || skips.isNotEmpty)) detour = (note, _minutes(p));
+    }
     final (likeSaturday, likeSunday, special) = (<DateTime>[], <DateTime>[], <DateTime>[]);
     for (var i = first; i < change; i++) {
       final w = day(i).weekday - 1;
@@ -296,6 +341,8 @@ class StopTimetable {
     }
     return StopTimetable(
       direction: d,
+      route: _minutes(main),
+      detour: detour,
       from: day(first),
       to: day(change - 1),
       columns: columns,
@@ -307,18 +354,60 @@ class StopTimetable {
   }
 }
 
+List<(Stop, int)> _minutes(LinePattern p) => [for (final (s, t) in p.stops) (s, t ~/ 60 - p.stops.first.$2 ~/ 60)];
+
+/// Where [detour] leaves [route] and joins it again, as indexes of [route], with its own stops between
+/// them; empty when it does not follow the route in order.
+List<(int, int, List<(Stop, int)>)> detourParts(List<(Stop, int)> route, List<(Stop, int)> detour) {
+  final at = {for (final (i, (s, _)) in route.indexed) s.ref: i};
+  final parts = <(int, int, List<(Stop, int)>)>[];
+  var last = 0;
+  var own = <(Stop, int)>[];
+  for (final stop in detour.skip(1)) {
+    final i = at[stop.$1.ref];
+    if (i == null) {
+      own.add(stop);
+      continue;
+    }
+    if (i <= last) return const [];
+    if (own.isNotEmpty || i > last + 1) parts.add((last, i, own));
+    (last, own) = (i, []);
+  }
+  return parts;
+}
+
+/// The stops [p] serves off [main]'s way, and those of [main] it leaves out before its own last stop.
+/// Nothing for a branch that ends elsewhere: its destination says enough.
+(List<String>, List<String>) _detour(LinePattern main, LinePattern p) {
+  final end = main.stops.lastIndexWhere((s) => s.$1.ref == p.stops.last.$1.ref);
+  if (end < 0) return (const [], const []);
+  final usual = {for (final (s, _) in main.stops.take(end + 1)) s.ref};
+  final served = {for (final (s, _) in p.stops) s.ref};
+  return (
+    [
+      for (final (s, _) in p.stops)
+        if (!usual.contains(s.ref)) s.name,
+    ],
+    [
+      for (final (s, _) in main.stops.take(end + 1))
+        if (!served.contains(s.ref)) s.name,
+    ],
+  );
+}
+
 /// Which of [route]'s stops to show when only [max] fit, as indexes in order: the first, the next and
-/// the last, where trips of [ends] stop short, then those with the most [lines] to change to, each
+/// the last, those to [keep], where trips of [ends] stop short, then those with the most [lines] to change to, each
 /// counting for more the longer the stretch without a stop shown around it.
 List<int> selectStops(
   List<(Stop, int)> route, {
   required int max,
   Map<String, int> lines = const {},
   Set<String> ends = const {},
+  Set<int> keep = const {},
 }) {
   final n = route.length;
   if (n <= max) return [for (var i = 0; i < n; i++) i];
-  final chosen = <int>{0, n - 1, 1};
+  final chosen = <int>{0, n - 1, 1, ...keep};
   // Asked for in the notes ("to Hauptbahnhof"), as far as they fit.
   for (var i = 0; i < n && chosen.length < max; i++) {
     if (ends.contains(route[i].$1.name)) chosen.add(i);

@@ -176,5 +176,7 @@
   "sharePdf": "Partager",
   "printPdf": "Imprimer",
   "downloadPdf": "Télécharger",
-  "noPdfPreview": "Aperçu indisponible ici. Vous pouvez tout de même exporter le PDF en haut à droite."
+  "noPdfPreview": "Aperçu indisponible ici. Vous pouvez tout de même exporter le PDF en haut à droite.",
+  "viaStops": "via {stops}",
+  "withoutStops": "sans arrêt : {stops}"
 }

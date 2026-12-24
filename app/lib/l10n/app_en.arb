@@ -601,5 +601,21 @@
   "sharePdf": "Share",
   "printPdf": "Print",
   "downloadPdf": "Download",
-  "noPdfPreview": "No preview available here. You can still export the PDF at the top right."
+  "noPdfPreview": "No preview available here. You can still export the PDF at the top right.",
+  "viaStops": "via {stops}",
+  "@viaStops": {
+    "placeholders": {
+      "stops": {
+        "type": "String"
+      }
+    }
+  },
+  "withoutStops": "does not stop at {stops}",
+  "@withoutStops": {
+    "placeholders": {
+      "stops": {
+        "type": "String"
+      }
+    }
+  }
 }

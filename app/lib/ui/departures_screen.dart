@@ -390,11 +390,11 @@ class _PdfButtonState extends State<_PdfButton> {
                   // Two ways to the same place (a loop line): the next stop tells them apart.
                   tt: names.where((n) => n == tt.direction.destination).length == 1
                       ? t.towards(tt.direction.destination)
-                      : t.towardsVia(tt.direction.destination, tt.direction.route[1].$1.name),
+                      : t.towardsVia(tt.direction.destination, tt.direction.next.name),
               },
             );
       if (tt == null || !mounted) return;
-      final lines = await repo.linesAt([for (final (stop, _) in tt.direction.route) stop]);
+      final lines = await repo.linesAt([for (final (stop, _) in tt.route) stop]);
       final pdf = await timetablePdf(
         tt,
         created: widget.now,

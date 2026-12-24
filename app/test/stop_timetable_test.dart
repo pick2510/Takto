@@ -70,7 +70,7 @@ void main() {
     expect(t.likeSunday, [easter]);
     expect([...t.likeSaturday, ...t.special, ...t.notes], isEmpty);
     expect((t.from, t.to), (DateTime(2027, 1, 13), DateTime(2027, 7, 4)));
-    expect(t.direction.route.map((r) => r.$2), [0, 2, 9]);
+    expect(t.route.map((r) => r.$2), [0, 2, 9]);
   });
 
   test('notes: only some weekdays, another destination', () {
@@ -86,6 +86,38 @@ void main() {
       TimetableNote(weekdays: [5]),
       TimetableNote(destination: 'Depot'),
     ]);
+  });
+
+  test('another way there: the stops it adds and leaves out, and days without a stop are special', () {
+    final fair = DateTime(2027, 2, 3);
+    LinePattern way(int id, List<String> stops, List<(int, Uint8List)> trips) => LinePattern(
+      id: id,
+      headsign: 'End',
+      operator: 'op',
+      mode: TransportMode.bus,
+      stops: [(here, 0), for (final (i, s) in stops.indexed) (at(s), 120 * (i + 1))],
+      trips: trips,
+    );
+    final normal = on((d) => weekday(d) && d != easter && d != fair);
+    final t = StopTimetable.of(
+      directions([
+        way(1, ['A', 'B', 'C', 'End'], [(hm(8, 5), normal), (hm(8, 15), work), (hm(8, 45), work)]),
+        way(2, ['X', 'C', 'End'], [(hm(8, 25), work)]),
+        way(3, ['A', 'B', 'End'], [(hm(8, 5), on((d) => d == fair))]), // C is closed that day
+      ]).single,
+      start,
+    )!;
+    expect(show(t, 0, 8), '5 15 250 45');
+    expect(t.notes, const [
+      TimetableNote(via: ['X'], skips: ['A', 'B']),
+    ]);
+    expect(t.route.map((r) => r.$1.name), ['Here', 'A', 'B', 'C', 'End']);
+    // Drawn below the route: off it after the first stop, back at C.
+    expect(t.detour!.$1, 0);
+    final (from, to, own) = detourParts(t.route, t.detour!.$2).single;
+    expect((from, to, own.single.$1.name), (0, 3, 'X'));
+    expect(detourParts(t.route, [t.route[0], t.route[3], t.route[1]]), isEmpty); // another order
+    expect(t.special, [fair]);
   });
 
   test('the period ends where the timetable changes for good; a different week is listed', () {
@@ -118,6 +150,25 @@ void main() {
     ]).single;
     final t = StopTimetable.of(d, DateTime(2027, 2, 8))!;
     expect((show(t, 0, 8), dateList(t.special)), ('5', '08.02.–19.02.'));
+  });
+
+  test('minutes along the route are those of most trips, not of a quicker late one', () {
+    LinePattern timed(int id, int end, List<(int, Uint8List)> trips) => LinePattern(
+      id: id,
+      headsign: 'End',
+      operator: 'op',
+      mode: TransportMode.bus,
+      stops: [(here, 0), (at('A'), 120), (at('End'), end)],
+      trips: trips,
+    );
+    final t = StopTimetable.of(
+      directions([
+        timed(1, 1200, [(hm(23, 0), work)]),
+        timed(2, 1800, [(hm(8, 0), work), (hm(9, 0), work)]),
+      ]).single,
+      start,
+    )!;
+    expect(t.route.last.$2, 30);
   });
 
   test('directions: short workings and branches join, the way back does not', () {
@@ -156,7 +207,7 @@ void main() {
       expect(await db.lineDirections(hb, 'no such line'), isEmpty);
       final t = StopTimetable.of(d.first, DateTime(2026, 12, 7))!;
       got.add(
-        '${d.first.destination} ${d.first.route.map((r) => '${r.$1.name} ${r.$2}')} '
+        '${d.first.destination} ${t.route.map((r) => '${r.$1.name} ${r.$2}')} '
         '${[for (var c = 0; c < 3; c++)
           for (final h in t.hours) '$c/$h: ${show(t, c, h)}']} ${t.special}',
       );

@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../data/stop_timetable.dart';
 import '../l10n/l10n.dart';
+import '../models.dart';
 import 'widgets.dart';
 
 /// The timetable [tt] as one A4 page, laid out like the ones posted at stops.
@@ -172,6 +173,21 @@ pw.Widget _table(StopTimetable tt, double width) {
 /// a, b ... z, aa, ab ...
 String _mark(int i) => i < 26 ? String.fromCharCode(97 + i) : '${_mark(i ~/ 26 - 1)}${_mark(i % 26)}';
 
+String _noteText(StopTimetable tt, TimetableNote n, String Function(List<int>) days) {
+  final town = tt.direction.stop.name.split(',').first;
+  // At most four names: enough to recognise the way.
+  String names(List<String> all) => [
+    for (final s in all.take(4)) s.startsWith('$town, ') ? s.substring(town.length + 2) : s,
+    if (all.length > 4) '…',
+  ].join(', ');
+  return [
+    if (n.weekdays.isNotEmpty) t.onlyDays(days(n.weekdays)),
+    if (n.destination case final to?) t.onlyTo(to),
+    if (n.via.isNotEmpty) t.viaStops(names(n.via)),
+    if (n.skips.isNotEmpty) t.withoutStops(names(n.skips)),
+  ].join('; ');
+}
+
 List<pw.Widget> _notes(StopTimetable tt) {
   const style = pw.TextStyle(fontSize: 8);
   final weekday = DateFormat.E(t.localeName);
@@ -189,11 +205,7 @@ List<pw.Widget> _notes(StopTimetable tt) {
           spacing: 12,
           runSpacing: 2,
           children: [
-            for (final (i, n) in tt.notes.indexed)
-              pw.Text(
-                '${_mark(i)}  ${[if (n.weekdays.isNotEmpty) t.onlyDays(days(n.weekdays)), if (n.destination case final to?) t.onlyTo(to)].join(', ')}',
-                style: style,
-              ),
+            for (final (i, n) in tt.notes.indexed) pw.Text('${_mark(i)}  ${_noteText(tt, n, days)}', style: style),
           ],
         ),
       ),
@@ -234,80 +246,130 @@ String dateList(List<DateTime> days) {
   ].join(', ');
 }
 
-const _step = 21.0, _inset = 10.0;
-
-/// The stops ahead on a line with the minutes to each: always one row, so on a long line a selection.
+/// The stops ahead on a line with the minutes to each: always one row, so on a very long line a
+/// selection. Another way to the same place is a grey line below, with the letter of its note.
 List<pw.Widget> _route(StopTimetable tt, Map<String, int> lines, double width) {
-  final route = tt.direction.route;
+  const inset = 10.0, narrowest = 14.5, widest = 21.0;
+  final route = tt.route;
+  final town = route.first.$1.name.split(',').first;
+  String short(String name) => name.startsWith('$town, ') ? name.substring(town.length + 2) : name;
+  // The slanted names of the last stops reach about 2 points to the right per letter.
+  final reach = [
+    for (var k = 0; k < math.min(3, route.length); k++)
+      short(route[route.length - 1 - k].$1.name).length * 2.0 + 8 - k * narrowest,
+  ].reduce(math.max);
+  final room = width - inset - reach;
+  final most = room ~/ narrowest + 1;
+
+  var parts = tt.detour == null ? const <(int, int, List<(Stop, int)>)>[] : detourParts(route, tt.detour!.$2);
+  final own = parts.fold(0, (n, p) => n + p.$3.length);
+  // A second way that shares little with the first would fill the row: its note has to do.
+  if (own > 8 || parts.length > 3) parts = const [];
   final shown = selectStops(
     route,
-    // Room at the right for the slanted name of the last stop.
-    max: (width - _inset - 45) ~/ _step,
+    max: most - (parts.isEmpty ? 0 : own),
     lines: lines,
     ends: {for (final n in tt.notes) ?n.destination},
+    keep: {
+      for (final (from, to, _) in parts) ...{
+        from,
+        to,
+        // One of the stops it passes by, or the grey line would go round nothing.
+        if (to > from + 1) from + 1,
+      },
+    },
   );
-  final town = route.first.$1.name.split(',').first;
-  String short(int i) {
-    final name = route[i].$1.name;
-    return i > 0 && name.startsWith('$town, ') ? name.substring(town.length + 2) : name;
-  }
+
+  // Left to right: (stop, minutes, index on the route, or null on the other way only).
+  final row = <(Stop, int, int?)>[
+    for (final i in shown) ...[
+      (route[i].$1, route[i].$2, i),
+      for (final (from, _, stops) in parts)
+        if (from == i)
+          for (final (s, m) in stops) (s, m, null),
+    ],
+  ];
+  final step = (room / math.max(row.length - 1, 1)).clamp(narrowest, widest);
+  double x(int column) => inset + 4 + column * step;
+  final columnOf = {for (final (c, (_, _, i)) in row.indexed) ?i: c};
+
+  String label(int column) => column == 0 ? row.first.$1.name : short(row[column].$1.name);
 
   // Height of the slanted names, by the longest: about 4 points a letter, at 60 degrees.
-  final labels = (shown.map((i) => short(i).length).reduce(math.max) * 3.4 + 16).clamp(50.0, 130.0);
+  final longest = [for (var c = 0; c < row.length; c++) label(c).length].reduce(math.max);
+  final labels = (longest * 3.4 + 16).clamp(50.0, 130.0);
+  final line = labels + 3, below = labels + 27;
+  final height = parts.isEmpty ? labels + 22 : labels + 34;
+  const grey = PdfColors.grey600;
+
+  void paint(PdfGraphics g, PdfPoint size) {
+    // PDF counts from the bottom.
+    double y(double top) => size.y - top;
+    g.setLineWidth(1);
+    for (var k = 0; k + 1 < shown.length; k++) {
+      final from = x(columnOf[shown[k]]!), to = x(columnOf[shown[k + 1]]!);
+      g.setStrokeColor(PdfColors.black);
+      // Dashed: stops left out.
+      g.setLineDashPattern(shown[k + 1] == shown[k] + 1 ? const [] : const [1.7, 1.8]);
+      g.drawLine(from, y(line), to, y(line));
+      g.strokePath();
+    }
+    g.setLineDashPattern(const []);
+    for (final (a, b, _) in parts) {
+      final from = x(columnOf[a]!), to = x(columnOf[b]!);
+      // Down and up between the minutes of neighbouring stops.
+      final bend = math.min(step, (to - from) / 2);
+      g.setStrokeColor(grey);
+      g.moveTo(from, y(line));
+      g.curveTo(from + bend * 0.7, y(line), from + bend * 0.3, y(below), from + bend, y(below));
+      g.lineTo(to - bend, y(below));
+      g.curveTo(to - bend * 0.3, y(below), to - bend * 0.7, y(line), to, y(line));
+      g.strokePath();
+    }
+    for (final (c, (_, _, i)) in row.indexed) {
+      g.setFillColor(i == null ? grey : PdfColors.black);
+      g.drawEllipse(x(c), y(i == null ? below : line), 3, 3);
+      g.fillPath();
+    }
+  }
+
   return [
     pw.SizedBox(
       width: width,
-      height: labels + 22,
+      height: height,
       child: pw.Stack(
         overflow: pw.Overflow.visible,
         children: [
-          for (final (x, i) in shown.indexed) ...[
-            if (x + 1 < shown.length)
-              if (shown[x + 1] == i + 1)
-                pw.Positioned(
-                  left: _inset + x * _step + 4,
-                  top: labels + 2.5,
-                  child: pw.Container(width: _step, height: 1, color: PdfColors.black),
-                )
-              else
-                // Stops left out.
-                for (var dash = 0; dash < 4; dash++)
-                  pw.Positioned(
-                    left: _inset + x * _step + 9 + dash * 3.5,
-                    top: labels + 2.5,
-                    child: pw.Container(width: 1.7, height: 1, color: PdfColors.black),
-                  ),
+          pw.CustomPaint(size: PdfPoint(width, height), painter: paint),
+          for (final (c, (_, minutes, i)) in row.indexed) ...[
             pw.Positioned(
-              left: _inset + x * _step + 1,
-              top: labels,
-              child: pw.Container(
-                width: 6,
-                height: 6,
-                decoration: const pw.BoxDecoration(color: PdfColors.black, shape: pw.BoxShape.circle),
-              ),
-            ),
-            pw.Positioned(
-              left: _inset + x * _step - 6,
+              left: x(c) - 10,
               top: labels + 10,
               child: pw.SizedBox(
                 width: 20,
                 child: pw.Text(
-                  '${route[i].$2}',
-                  style: const pw.TextStyle(fontSize: 8),
+                  '$minutes',
+                  style: pw.TextStyle(fontSize: 8, color: i == null ? grey : PdfColors.black),
                   textAlign: pw.TextAlign.center,
                 ),
               ),
             ),
             pw.Positioned(
-              left: _inset + x * _step + 3,
+              left: x(c) - 1,
               top: labels - 13,
               child: pw.Transform.rotate(
                 angle: math.pi / 3,
                 alignment: pw.Alignment.bottomLeft,
-                child: pw.Text(short(i), style: const pw.TextStyle(fontSize: 7.5)),
+                child: pw.Text(label(c), style: pw.TextStyle(fontSize: 7.5, color: i == null ? grey : PdfColors.black)),
               ),
             ),
           ],
+          for (final (_, to, _) in parts)
+            pw.Positioned(
+              left: x(columnOf[to]!) - 2,
+              top: below - 4,
+              child: pw.Text(_mark(tt.detour!.$1), style: const pw.TextStyle(fontSize: 7.5, color: grey)),
+            ),
         ],
       ),
     ),
