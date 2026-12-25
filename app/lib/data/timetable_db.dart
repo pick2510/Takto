@@ -154,24 +154,24 @@ class TimetableDb {
     lon: (r['lon'] as num).toDouble(),
   );
 
-  /// Stops whose normalized name starts with the query, or contains each word of it.
+  /// Stops whose normalized name contains each typed word. Names with the typed words as whole
+  /// words come first ("bahnhof enge": Zürich Enge before Engelberg and Mengen), then those that
+  /// start with the query, then those where a word starts with a typed one; shorter names first.
   Future<List<Stop>> search(String query, {int limit = 30}) async {
     final q = normalizeName(query);
     if (q.isEmpty) return const [];
     if (webLayout) return _searchWords(q, limit);
-    final prefix = await _db.query(
-      'SELECT ref, name, lat, lon FROM stops WHERE norm >= ? AND norm < ? ORDER BY length(norm) LIMIT ?',
-      [q, '$q￿', limit],
-    );
-    final seen = {for (final r in prefix) r['ref']};
     final words = q.split(' ');
-    // Every typed word appears somewhere in the name.
-    final rest = await _db.query(
+    // Short words are more likely still being typed: "zur" means Zürich, not "Zur Au".
+    final whole = words.where((w) => w.length > (words.length == 1 ? 3 : 2)).toList();
+    String count(String test, int n) => List.filled(n, '($test)').join(' + ');
+    final rows = await _db.query(
       'SELECT ref, name, lat, lon FROM stops WHERE ${List.filled(words.length, 'norm LIKE ?').join(' AND ')} '
-      'ORDER BY length(norm) LIMIT ?',
-      [...words.map((w) => '%$w%'), limit],
+      'ORDER BY ${whole.isEmpty ? '' : "${count("' ' || norm || ' ' LIKE ?", whole.length)} DESC, "}'
+      "norm LIKE ? DESC, ${count("' ' || norm LIKE ?", words.length)} DESC, length(norm), norm LIMIT ?",
+      [...words.map((w) => '%$w%'), ...whole.map((w) => '% $w %'), '$q%', ...words.map((w) => '% $w%'), limit],
     );
-    return [...prefix.map(_stop), ...rest.where((r) => !seen.contains(r['ref'])).map(_stop)].take(limit).toList();
+    return rows.map(_stop).toList();
   }
 
   /// Web layout: every typed word starts a word of the name, shortest names

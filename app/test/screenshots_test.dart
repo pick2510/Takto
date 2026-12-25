@@ -449,6 +449,9 @@ class FakeRepository implements TransitRepository {
     'Zürich, Stadtgrenze': ['2', '80'],
     'Zürich, Sternen Oerlikon': ['10', '11', '14', '61', '62', '94'],
     'Zürich, Stockerstrasse': ['66'],
+    // Three-digit lines: only two fit in a row.
+    'Engelberg, Bahnhof': ['300', '301', '302', '303', '304'],
+    'Tiengen (Hochrhein), Bahnhof': ['7340', '7341', '7342', '7345', '7348'],
     // Nearby Stauffacher.
     'Zürich, Bezirksgebäude': ['8'],
     'Zürich, Kaserne': ['2', '3', '31'],
@@ -504,13 +507,19 @@ class FakeRepository implements TransitRepository {
   };
 
   @override
-  Future<List<Stop>> search(String query) async => const [
-    Stop(ref: '1', name: 'Zürich, Stauffacher'),
-    Stop(ref: '2', name: 'Zürich, Stadelhofen'),
-    Stop(ref: '3', name: 'Zürich Stadelhofen, Bahnhof'),
-    Stop(ref: '4', name: 'Zürich, Stadtgrenze'),
-    Stop(ref: '5', name: 'Zürich, Sternen Oerlikon'),
-    Stop(ref: '6', name: 'Zürich, Stockerstrasse'),
+  Future<List<Stop>> search(String query) async => [
+    if (query == 'bahnhof') ...const [
+      Stop(ref: '7', name: 'Engelberg, Bahnhof'),
+      Stop(ref: '8', name: 'Tiengen (Hochrhein), Bahnhof'),
+      Stop(ref: '9', name: 'Engelberg, Bahnhof'),
+    ] else ...const [
+      Stop(ref: '1', name: 'Zürich, Stauffacher'),
+      Stop(ref: '2', name: 'Zürich, Stadelhofen'),
+      Stop(ref: '3', name: 'Zürich Stadelhofen, Bahnhof'),
+      Stop(ref: '4', name: 'Zürich, Stadtgrenze'),
+      Stop(ref: '5', name: 'Zürich, Sternen Oerlikon'),
+      Stop(ref: '6', name: 'Zürich, Stockerstrasse'),
+    ],
   ];
 
   @override
@@ -892,6 +901,29 @@ void main() {
     'ios search',
     (t) => shot(t, 'ios_05_search', const SearchScreen(initialQuery: 'zürich st'), platform: ios),
   );
+  for (final scale in [1.0, 1.6]) {
+    testWidgets('line badges stay within their stop, text size $scale', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await shot(
+        tester,
+        'ios_05_search_bus_${scale == 1 ? 'normal' : 'large'}',
+        const SearchScreen(initialQuery: 'bahnhof'),
+        platform: ios,
+      );
+      final tiles = find.byType(StopTile);
+      expect(tiles, findsNWidgets(3));
+      for (final tile in tiles.evaluate()) {
+        final box = tester.getRect(find.byWidget(tile.widget));
+        final badges = find.descendant(of: find.byWidget(tile.widget), matching: find.byType(LineBadge));
+        expect(badges, findsWidgets);
+        for (final b in badges.evaluate()) {
+          final r = tester.getRect(find.byWidget(b.widget));
+          expect(r.top >= box.top && r.bottom <= box.bottom, isTrue, reason: '$r in $box');
+        }
+      }
+    });
+  }
   testWidgets('ios settings', (t) => shot(t, 'ios_06_settings', const HomeShell(initialTab: 3), platform: ios));
   // Scrolled: the list runs on under the bar and frosts there (iOS scroll edge effect). Tests get the
   // package's uniform-blur fallback (no compiled shader), so the frost ends in a line the iPhone does not show.

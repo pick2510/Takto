@@ -47,6 +47,6 @@ Nessun account, nessuna pubblicità, nessun tracciamento. I preferiti restano su
 Dati: opentransportdata.swiss, la piattaforma open data dei trasporti pubblici svizzeri. Takto è un'app indipendente e non è legata ad alcuna impresa di trasporto.
 
 # What's New
-Novità: Takto ti dice quando puoi restare a bordo. Alcuni bus, tram e treni proseguono dal capolinea con un altro numero. Ora lo vedi sotto l'ultima fermata della corsa, con l'orario di partenza e la destinazione. Tocca la riga per vedere le fermate successive.
+La ricerca mostra ora per prime le fermate che contengono esattamente le tue parole nel nome: con «Bahnhof Enge», Zürich Enge è in cima.
 
-Altra novità: l'orario di una linea in PDF, da stampare o condividere. Scegli una linea alla fermata e tocca «Orario in PDF».
+Corretto anche questo: alle fermate con molte linee di autobus, i numeri delle linee si sovrapponevano nell'elenco.

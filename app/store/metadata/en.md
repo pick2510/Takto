@@ -47,6 +47,6 @@ No account, no ads, no tracking. Favourites stay on your phone.
 Data: opentransportdata.swiss, the open data platform of Swiss public transport. Takto is an independent app and not affiliated with any transport company.
 
 # What's New
-New: Takto tells you when you can stay on board. Some buses, trams and trains carry on from their last stop under a different number. You'll now see this below the last stop of the journey, with the departure time and destination. Tap it to see the stops that follow.
+Search now lists stops first that have your exact words in their name: "Bahnhof Enge" puts Zürich Enge at the top.
 
-Also new: a line's timetable as a PDF, to print or share. Pick a line at a stop and tap "Timetable as PDF".
+Also fixed: at stops with many bus lines, the line numbers overlapped in the list.

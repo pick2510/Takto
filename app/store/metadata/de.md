@@ -47,6 +47,6 @@ Kein Konto, keine Werbung, kein Tracking. Favoriten bleiben auf deinem Telefon.
 Daten: opentransportdata.swiss, die Open-Data-Plattform des Schweizer öV. Takto ist eine unabhängige App und gehört zu keinem Transportunternehmen.
 
 # What's New
-Neu: Takto zeigt dir, wann du sitzen bleiben kannst. Manche Busse, Trams und Züge fahren an der Endstation unter einer anderen Nummer weiter. Das steht jetzt unter dem letzten Halt der Fahrt, mit Abfahrtszeit und Ziel. Tippe darauf, um die weiteren Halte zu sehen.
+Die Suche zeigt jetzt zuerst die Haltestellen, die deine Wörter genau so im Namen haben: Bei «Bahnhof Enge» steht Zürich Enge zuoberst.
 
-Ebenfalls neu: der Fahrplan einer Linie als PDF, zum Ausdrucken oder Teilen. Wähle an der Haltestelle eine Linie und tippe auf «Fahrplan als PDF».
+Ausserdem behoben: Bei Haltestellen mit vielen Buslinien überdeckten sich die Liniennummern in der Liste.

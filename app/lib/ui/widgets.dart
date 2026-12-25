@@ -130,10 +130,13 @@ class LineBadge extends StatelessWidget {
       child: Text(
         line,
         maxLines: 1,
-        style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: compact ? 12 : 15, height: 1.1),
+        style: textStyle(compact: compact).copyWith(color: fg),
       ),
     );
   }
+
+  static TextStyle textStyle({required bool compact}) =>
+      TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 12 : 15, height: 1.1);
 }
 
 IconData modeIcon(TransportMode m) => switch (m) {
@@ -407,28 +410,68 @@ class LineBadges extends StatelessWidget {
   final List<StopLine> lines;
   final Stop at;
 
-  /// About two rows of three: more would push the stop name into a narrow column.
-  static const _max = 6;
+  static const _width = 116.0, _gap = 4.0, _rows = 2;
+
+  /// How many of the lines fit in two rows, with room for the "…" when some are left out.
+  /// Measured, since three short tram numbers fit in a row but only two of "301".
+  int _fitting(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    double measure(String text, TextStyle? style) {
+      final p = TextPainter(
+        text: TextSpan(text: text, style: base.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final width = p.width;
+      p.dispose();
+      return width;
+    }
+
+    // Counts a border for every badge: at worst one line fewer is shown.
+    final widths = [
+      for (final l in lines.take(_rows * 4)) math.max(32.0, measure(l.line, LineBadge.textStyle(compact: true)) + 16),
+    ];
+    final more = measure('…', Theme.of(context).textTheme.labelLarge) + 8;
+    bool fits(Iterable<double> items) {
+      var row = 1;
+      var x = 0.0;
+      for (final w in items) {
+        if (x > 0 && x + _gap + w > _width) {
+          row++;
+          x = 0;
+        }
+        x += (x > 0 ? _gap : 0) + w;
+      }
+      return row <= _rows;
+    }
+
+    for (var n = widths.length; n > 1; n--) {
+      if (fits([...widths.take(n), if (n < lines.length) more])) return n;
+    }
+    return math.min(1, lines.length);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final shown = lines.length > _max ? lines.take(_max - 1) : lines;
+    final shown = lines.take(_fitting(context)).toList();
     // A fixed width, not a maximum: rows size themselves from intrinsic heights, and the stop name
     // must be measured at the width it is laid out at, or a wrapped name overflows.
     return SizedBox(
-      width: 116,
+      width: _width,
       child: Wrap(
         alignment: WrapAlignment.end,
         crossAxisAlignment: WrapCrossAlignment.center, // bus badges carry a border and are taller
-        spacing: 4,
-        runSpacing: 4,
+        spacing: _gap,
+        runSpacing: _gap,
         children: [
           // LineBadge centres its text and so takes all the width it is offered: size it to its content.
           for (final l in shown)
             IntrinsicWidth(
               child: LineBadge(line: l.line, mode: l.mode, operator: l.operator, at: at, compact: true),
             ),
-          if (lines.length > _max)
+          if (lines.length > shown.length)
             Semantics(
               label: t.moreLines(lines.length - shown.length),
               child: ExcludeSemantics(
@@ -457,20 +500,37 @@ class StopTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final distance = stop.distance == null ? null : formatDistance(stop.distance!);
     final end = trailing ?? (onTap != null ? chevron(context) : null);
     return ListTile(
       leading: leading ?? Icon(pickIcon(context, Icons.place_outlined, CupertinoIcons.placemark)),
-      title: Text(stop.name),
-      subtitle: stop.distance == null ? null : Text(formatDistance(stop.distance!)),
-      trailing: lines.isEmpty
-          ? end
+      minVerticalPadding: lines.isEmpty ? null : 6,
+      // The badges belong to the title: a tile grows with its title, but not with what trails it,
+      // and there large text ran into the next stop.
+      title: lines.isEmpty
+          ? Text(stop.name)
           : Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(stop.name),
+                      if (distance != null)
+                        Text(
+                          distance,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
                 LineBadges(lines: lines, at: stop),
-                if (end != null) ...[const SizedBox(width: 8), end],
               ],
             ),
+      subtitle: lines.isEmpty && distance != null ? Text(distance) : null,
+      trailing: end,
       onTap: onTap,
     );
   }

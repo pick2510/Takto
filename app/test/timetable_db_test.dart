@@ -39,6 +39,37 @@ void main() {
         expect(normalizeName('Zürich, Bahnhofplatz/HB'), 'zurich bahnhofplatz hb');
       });
 
+      test('search puts names with the typed words as whole words first', () async {
+        if (db.webLayout) return; // the server ranks for the web
+        final path = '${Directory.systemTemp.createTempSync('takto_search').path}/pack.sqlite';
+        File('test/fixtures/$fixture').copySync(path);
+        final raw = await databaseFactoryFfi.openDatabase(path);
+        for (final (i, name) in [
+          'Mengen, Bahnhof',
+          'Engelberg, Bahnhof',
+          'Zürich Enge, Bahnhof',
+          'Meilen, Zur Au',
+        ].indexed) {
+          await raw.insert('stops', {
+            'id': 9000 + i,
+            'ref': 'x$i',
+            'name': name,
+            'norm': normalizeName(name),
+            'lat': 47.0,
+            'lon': 8.0,
+          });
+        }
+        await raw.close();
+        final own = await TimetableDb.open(path, factory: databaseFactoryFfi);
+        Future<List<String>> names(String q) async => [for (final s in await own.search(q)) s.name];
+        expect(await names('bahnhof enge'), ['Zürich Enge, Bahnhof', 'Engelberg, Bahnhof', 'Mengen, Bahnhof']);
+        expect((await names('enge')).first, 'Zürich Enge, Bahnhof');
+        // Still typing "Zürich".
+        expect((await names('zur')).first, startsWith('Zürich'));
+        expect((await names('zur')).last, 'Meilen, Zur Au');
+        await own.close();
+      });
+
       test('nearby sorts by distance and respects the radius', () async {
         final r = await db.nearby(47.3770, 8.5400, radius: 500);
         expect(r.map((s) => s.ref), [hb, central]);
