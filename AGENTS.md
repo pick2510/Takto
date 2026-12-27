@@ -17,7 +17,7 @@ Start with `README.md` for the architecture.
 | `app/lib/data/settings_store.dart` | Preferences (favourites, recents, minutes/clock, glass look) |
 | `app/lib/ui/` | Screens; `adaptive.dart` (Material vs. Cupertino), `glass.dart` (iOS Liquid Glass) |
 | `app/lib/l10n/` | `app_{en,de,fr,it}.arb` plus generated `app_localizations*.dart` |
-| `app/lib/ui/split_view.dart` | Two columns on iPads and in wide desktop windows; tabs open screens with `SplitView.open` |
+| `app/lib/ui/split_view.dart` | Two columns on iPads and in wide windows (desktop, web); tabs open screens with `SplitView.open` |
 | `app/lib/ui/desktop.dart` | Linux, Windows, Mac: width limit, mouse; `isDesktop` |
 | `app/test/` | Unit tests, OJP fixtures, golden screenshots (`screenshots_test.dart`) |
 | `pipeline/` | Python, stdlib only: GTFS → `switzerland.sqlite.gz` + `manifest.json` |

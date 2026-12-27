@@ -101,6 +101,22 @@ void main() {
     expect(find.text('Choose a stop on the left.'), findsOneWidget);
   });
 
+  testWidgets('the system back button closes the journey, then the stop', (tester) async {
+    await open(tester, const Size(1376, 1032));
+    await tester.tap(find.byType(Card).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DepartureTile).first);
+    await tester.pumpAndSettle();
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(TripScreen), findsNothing);
+    expect(board(), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a stop on the left.'), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isFalse); // nothing left to close: leaves the app
+  });
+
   testWidgets('iPhone on its side: one column', (tester) async {
     await open(tester, const Size(956, 440), display: const Size(440, 956));
     expect(find.text('Choose a stop on the left.'), findsNothing);

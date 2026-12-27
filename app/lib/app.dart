@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoThemeData;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'data/pack_manager.dart';
@@ -129,7 +130,7 @@ class TaktoApp extends StatelessWidget {
         // A new language rebuilds every screen, also those that read [t] without a context.
         final screens = KeyedSubtree(
           key: ValueKey(l.localeName),
-          child: isDesktop ? DesktopFrame(child: child!) : child!,
+          child: isDesktop || kIsWeb ? DesktopFrame(child: child!) : child!,
         );
         final settings = AppScope.of(context).settings;
         return ListenableBuilder(

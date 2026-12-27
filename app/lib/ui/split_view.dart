@@ -7,12 +7,13 @@ import 'adaptive.dart';
 import 'desktop.dart';
 import 'widgets.dart';
 
-/// Whether the screen is large enough for two columns (iPad, computers), however narrow the window
-/// is right now. Phones keep the plain stack of screens.
+/// Whether the screen is large enough for two columns (iPad, computers, also in the browser), however
+/// narrow the window is right now. Phones keep the plain stack of screens.
 bool splitCapable(BuildContext context) {
-  if (kIsWeb) return false; // the browser's back button knows only one stack of screens
   if (isDesktop) return true;
   final display = View.of(context).display;
+  // Browsers give the screen in logical pixels already.
+  if (kIsWeb) return display.size.shortestSide >= 600;
   return Theme.of(context).platform == TargetPlatform.iOS &&
       display.size.shortestSide / display.devicePixelRatio >= 600;
 }
@@ -74,7 +75,8 @@ class _SplitViewState extends State<SplitView> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): _back,
-        const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): _back,
+        // In the browser these keys are its own back button.
+        if (!kIsWeb) const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): _back,
       },
       child: _SplitScope(
         wide: wide,
@@ -94,9 +96,13 @@ class _SplitViewState extends State<SplitView> {
                 data: wide ? column(width - left - 1).removePadding(removeLeft: true) : media,
                 // Pages slide in from the right edge of the column, not from over the tabs.
                 child: ClipRect(
-                  child: Navigator(
-                    key: _detail,
-                    onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const _Bottom()),
+                  // The back button of the browser closes the screen on top here, then leaves the app.
+                  child: NavigatorPopHandler<void>(
+                    onPopWithResult: (_) => _back(),
+                    child: Navigator(
+                      key: _detail,
+                      onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const _Bottom()),
+                    ),
                   ),
                 ),
               ),
