@@ -3,10 +3,15 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart' as ffi;
 
 import '../timetable_db.dart';
 import 'pack_store.dart';
 import 'remote_timetable_io.dart';
+
+/// SQLite of the system on phones and the Mac; the bundled one on Linux and Windows.
+sqflite.DatabaseFactory get _factory =>
+    Platform.isLinux || Platform.isWindows ? ffi.databaseFactoryFfi : sqflite.databaseFactory;
 
 PackStore createPackStore() => FilePackStore(null, getApplicationCacheDirectory);
 
@@ -35,7 +40,7 @@ class FilePackStore implements PackStore {
   Future<TimetableDb?> open() async {
     final f = await _file();
     if (!await f.exists()) return null;
-    return TimetableDb.open(f.path, factory: sqflite.databaseFactory);
+    return TimetableDb.open(f.path, factory: _factory);
   }
 
   @override
@@ -49,7 +54,7 @@ class FilePackStore implements PackStore {
   Future<TimetableDb> commit() async {
     final target = await _file();
     await (await _tmp()).rename(target.path);
-    return TimetableDb.open(target.path, factory: sqflite.databaseFactory);
+    return TimetableDb.open(target.path, factory: _factory);
   }
 
   @override

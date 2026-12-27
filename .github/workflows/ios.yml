@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/ios.yml"]
+    paths: ["app/**", "!app/linux/**", "!app/windows/**", "!app/macos/**", ".github/workflows/ios.yml"]
 
 concurrency:
   group: ios-${{ github.ref }}

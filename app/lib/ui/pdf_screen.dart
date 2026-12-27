@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import '../data/stop_timetable.dart';
 import '../l10n/l10n.dart';
 import 'adaptive.dart';
+import 'desktop.dart';
 import 'glass.dart';
 import 'timetable_pdf.dart';
 import 'widgets.dart';
@@ -109,8 +110,17 @@ class _PdfScreenState extends State<PdfScreen> {
             ),
           BarButton(
             key: _shareKey,
-            tooltip: kIsWeb ? t.downloadPdf : t.sharePdf,
-            icon: kIsWeb ? Icons.download : Icons.share,
+            // Linux and Windows have no share sheet: the page opens in the PDF viewer, to save it there.
+            tooltip: kIsWeb
+                ? t.downloadPdf
+                : opensPdf
+                ? t.openPdf
+                : t.sharePdf,
+            icon: kIsWeb
+                ? Icons.download
+                : opensPdf
+                ? Icons.open_in_new
+                : Icons.share,
             appleIcon: kIsWeb ? CupertinoIcons.arrow_down_to_line : CupertinoIcons.share,
             onPressed: _share,
           ),

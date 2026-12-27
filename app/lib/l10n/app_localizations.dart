@@ -1150,6 +1150,12 @@ abstract class AppLocalizations {
   /// **'Download'**
   String get downloadPdf;
 
+  /// No description provided for @openPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in PDF viewer'**
+  String get openPdf;
+
   /// No description provided for @noPdfPreview.
   ///
   /// In en, this message translates to:

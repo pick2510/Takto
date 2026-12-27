@@ -1,0 +1,230 @@
+name: Desktop
+
+# Builds Takto for Linux (tar.gz and AppImage), Windows (installer) and the Mac (dmg), walks through
+# each app once, and adds the files to the GitHub release `v<version>` next to the Android APK.
+# A system whose build fails is left out; "Re-run failed jobs" adds it later.
+#
+# The Mac app is signed with Apple's cloud-managed Developer ID certificate and notarised, both with
+# the App Store Connect API key of testflight.yml. If Apple refuses the key for that, the app is
+# only signed ad hoc, and the Mac asks for confirmation in the system settings at the first start.
+#
+# Repository variable: OJP_PROXY, as in testflight.yml.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, desktop]
+    paths: ["app/**", "!app/android/**", "!app/ios/**", "!app/web/**", ".github/workflows/desktop.yml", ".github/release.sh"]
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER: 3.50.1
+  OJP_PROXY: ${{ vars.OJP_PROXY }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: app
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04 # an older system, so that the program also starts on older ones
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick xdotool
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", channel: stable, cache: true }
+      - run: flutter pub get
+      - name: Walk through the app
+        run: |
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            flutter test integration_test/app_test.dart -d linux --dart-define=OJP_PROXY="$OJP_PROXY"
+      - name: Build
+        run: |
+          flutter build linux --release --build-number=${{ github.run_number }} --dart-define=OJP_PROXY="$OJP_PROXY"
+          version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
+          linux/packaging/package.sh "$version"
+      - name: Start both packages
+        run: |
+          mkdir -p /tmp/takto_screenshots /tmp/unpacked
+          tar -C /tmp/unpacked -xzf build/Takto-*.tar.gz
+          cat > /tmp/start.sh <<'S'
+          "$@" & pid=$!
+          sleep 20
+          import -window root /tmp/takto_screenshots/$NAME.png
+          kill -0 $pid && kill $pid
+          S
+          NAME=package_tar xvfb-run -a -s "-screen 0 800x1000x24" bash -e /tmp/start.sh /tmp/unpacked/Takto-*/takto
+          NAME=package_appimage APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 800x1000x24" bash -e /tmp/start.sh build/Takto-*.AppImage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots-linux, path: /tmp/takto_screenshots }
+      - uses: actions/upload-artifact@v4
+        with: { name: package-linux, path: "app/build/Takto-*", if-no-files-found: error, compression-level: 0 }
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", channel: stable, cache: true }
+      - run: flutter pub get
+      - name: Walk through the app
+        run: flutter test integration_test/app_test.dart -d windows --dart-define=OJP_PROXY="$OJP_PROXY"
+      - name: Build
+        run: flutter build windows --release --build-number=${{ github.run_number }} --dart-define=OJP_PROXY="$OJP_PROXY"
+      # The C++ runtime next to the program: not every Windows has it.
+      - name: Installer
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          foreach ($f in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "$($crt.FullName)\$f" build\windows\x64\runner\Release -ErrorAction Stop
+          }
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version: ([0-9.]+)').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersion=$version" windows\installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Install and start it
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem build\Takto-*-setup.exe
+          Start-Process $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Takto\takto.exe" -PassThru
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $dir = "$env:TEMP\takto_screenshots"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $bmp.Save("$dir\package_windows.png")
+          Copy-Item $dir build\takto_screenshots -Recurse -Force
+          if ($p.HasExited) { throw "The installed app has stopped: $($p.ExitCode)" }
+          Stop-Process $p
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots-windows, path: app/build/takto_screenshots }
+      - uses: actions/upload-artifact@v4
+        with: { name: package-windows, path: "app/build/Takto-*", if-no-files-found: error, compression-level: 0 }
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+    steps:
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", channel: stable, cache: true }
+      - run: flutter pub get
+      - name: Walk through the app
+        run: flutter test integration_test/app_test.dart -d macos --dart-define=OJP_PROXY="$OJP_PROXY"
+      # Signed ad hoc, which keeps the entitlements (sandbox, network, location) for the export below.
+      - name: Archive
+        run: |
+          flutter build macos --config-only --release \
+            --build-number=${{ github.run_number }} --dart-define=OJP_PROXY="$OJP_PROXY"
+          xcodebuild archive -workspace macos/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=macOS' \
+            -archivePath "$RUNNER_TEMP/Takto.xcarchive" \
+            CODE_SIGN_IDENTITY=- ENABLE_HARDENED_RUNTIME=YES > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { tail -60 "$RUNNER_TEMP/archive.log"; exit 1; }
+          cp -R "$RUNNER_TEMP/Takto.xcarchive/Products/Applications/Takto.app" "$RUNNER_TEMP/Takto.app"
+      - name: Sign for downloads
+        id: sign
+        continue-on-error: true
+        env:
+          P8: ${{ secrets.APPSTORE_API_KEY }}
+        run: |
+          [ -n "$P8" ] || { echo "No API key"; exit 1; }
+          echo "$P8" > "$RUNNER_TEMP/AuthKey.p8"
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>developer-id</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Takto.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+          app="$RUNNER_TEMP/export/Takto.app"
+          codesign --verify --deep --strict "$app"
+          codesign -d --entitlements - "$app" 2>/dev/null | grep -q app-sandbox
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Takto.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/Takto.zip" --wait --timeout 30m \
+            --key "$RUNNER_TEMP/AuthKey.p8" --key-id "$KEY_ID" --issuer "$ISSUER_ID" | tee "$RUNNER_TEMP/notary.txt"
+          grep -q "status: Accepted" "$RUNNER_TEMP/notary.txt"
+          xcrun stapler staple "$app"
+          spctl --assess --type execute -v "$app"
+          rm -rf "$RUNNER_TEMP/Takto.app"
+          cp -R "$app" "$RUNNER_TEMP/Takto.app"
+      - name: Remove API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+      - if: steps.sign.outcome != 'success'
+        run: echo "::warning::The Mac app is not signed by Apple (see the step \"Sign for downloads\")"
+      - name: Disk image
+        run: |
+          version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
+          codesign -d --entitlements - "$RUNNER_TEMP/Takto.app"
+          mkdir "$RUNNER_TEMP/dmg"
+          cp -R "$RUNNER_TEMP/Takto.app" "$RUNNER_TEMP/dmg/"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          mkdir -p build
+          hdiutil create -volname Takto -srcfolder "$RUNNER_TEMP/dmg" -format UDZO -ov "build/Takto-$version-macos.dmg"
+      - name: Start it
+        run: |
+          mkdir -p build/takto_screenshots
+          cp ~/Library/Containers/io.strebel.takto/Data/tmp/takto_screenshots/*.png build/takto_screenshots/ || true
+          hdiutil attach -mountpoint "$RUNNER_TEMP/mnt" build/Takto-*.dmg
+          cp -R "$RUNNER_TEMP/mnt/Takto.app" /Applications/
+          hdiutil detach "$RUNNER_TEMP/mnt"
+          open /Applications/Takto.app
+          sleep 20
+          screencapture -x build/takto_screenshots/package_macos.png || true
+          pgrep -x Takto
+          lipo -archs /Applications/Takto.app/Contents/MacOS/Takto
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots-macos, path: app/build/takto_screenshots }
+      - uses: actions/upload-artifact@v4
+        with: { name: package-macos, path: "app/build/Takto-*", if-no-files-found: error, compression-level: 0 }
+
+  release:
+    needs: [linux, windows, macos]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { pattern: "package-*", merge-multiple: true, path: packages }
+      - name: Release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l packages
+          .github/release.sh "$PWD"/packages/Takto-*

@@ -6,6 +6,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show LiquidGlass
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'ui/desktop.dart';
 import 'ui/widgets.dart';
 import 'data/pack_manager.dart';
 import 'data/repository.dart';
@@ -34,13 +35,15 @@ Future<void> main() async {
   }
 }
 
-/// Wi-Fi or cable: a 30 MB timetable update costs no mobile data.
+/// Wi-Fi or cable: a 30 MB timetable update costs no mobile data. A computer may not say what it is
+/// connected with (Linux without NetworkManager); only a mobile connection holds it back.
 Future<bool> _onWifi() async {
   try {
     final kinds = await Connectivity().checkConnectivity();
+    if (isDesktop) return !kinds.contains(ConnectivityResult.mobile);
     return kinds.contains(ConnectivityResult.wifi) || kinds.contains(ConnectivityResult.ethernet);
   } catch (_) {
-    return false;
+    return isDesktop;
   }
 }
 

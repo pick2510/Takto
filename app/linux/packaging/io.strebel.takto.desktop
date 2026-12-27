@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Takto
+Comment=Departures for Swiss public transport
+Comment[de]=Abfahrten im Schweizer öffentlichen Verkehr
+Comment[fr]=Départs des transports publics suisses
+Comment[it]=Partenze dei trasporti pubblici svizzeri
+Exec=takto
+Icon=io.strebel.takto
+Terminal=false
+Categories=Utility;Maps;
+Keywords=timetable;Fahrplan;horaire;orario;
+StartupWMClass=io.strebel.takto

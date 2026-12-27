@@ -633,6 +633,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get downloadPdf => 'Scarica';
 
   @override
+  String get openPdf => 'Apri nel lettore PDF';
+
+  @override
   String get noPdfPreview => 'Anteprima non disponibile qui. Puoi comunque esportare il PDF in alto a destra.';
 
   @override

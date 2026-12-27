@@ -634,6 +634,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get downloadPdf => 'Télécharger';
 
   @override
+  String get openPdf => 'Ouvrir dans le lecteur PDF';
+
+  @override
   String get noPdfPreview => 'Aperçu indisponible ici. Vous pouvez tout de même exporter le PDF en haut à droite.';
 
   @override

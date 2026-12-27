@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/testflight.yml"]
+    paths: ["app/**", "!app/linux/**", "!app/windows/**", "!app/macos/**", ".github/workflows/testflight.yml"]
 
 concurrency:
   group: testflight

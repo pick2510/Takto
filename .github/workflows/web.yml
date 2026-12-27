@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["app/**", "pipeline/make_web_db.py", ".github/workflows/web.yml"]
+    paths: ["app/**", "!app/linux/**", "!app/windows/**", "!app/macos/**", "pipeline/make_web_db.py", ".github/workflows/web.yml"]
   workflow_run:
     workflows: ["Timetable pack"]
     types: [completed]

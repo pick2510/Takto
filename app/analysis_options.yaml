@@ -7,3 +7,6 @@ analyzer:
     - ios/**
     - web/**
     - lib/l10n/app_localizations*.dart # generated from the .arb files
+    - windows/**
+    - macos/**
+    - linux/**

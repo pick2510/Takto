@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/android.yml"]
+    paths: ["app/**", "!app/linux/**", "!app/windows/**", "!app/macos/**", ".github/workflows/android.yml"]
 
 concurrency:
   group: android
@@ -100,20 +100,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
-          tag="v$version"
           apk="$RUNNER_TEMP/Takto-$version.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
-          # All of "What's New", up to the next heading.
-          sed -n "/^# What's New/,\$p" store/metadata/en.md | sed '1d;/^# /,$d' > "$RUNNER_TEMP/notes.md"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$apk" --clobber
-            gh release edit "$tag" --latest=false --notes-file "$RUNNER_TEMP/notes.md"
-            # The tag follows the code the APK was built from.
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          else
-            gh release create "$tag" "$apk" --target "$GITHUB_SHA" --latest=false \
-              --title "Takto $version" --notes-file "$RUNNER_TEMP/notes.md"
-          fi
+          ../.github/release.sh "$apk"
       - name: Remove key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/defines.json"

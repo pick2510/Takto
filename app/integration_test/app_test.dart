@@ -4,12 +4,19 @@
 //
 //   flutter drive --driver=test_driver/integration_test.dart \
 //                 --target=integration_test/app_test.dart -d <device>
+//
+// On Linux, Windows and the Mac: flutter test integration_test/app_test.dart -d <linux|windows|macos>;
+// the screenshots are written to the folder it prints.
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart' show OffsetLayer;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:takto/l10n/l10n.dart' show t;
 import 'package:takto/main.dart';
+import 'package:takto/ui/desktop.dart';
 import 'package:takto/ui/widgets.dart';
 
 void main() {
@@ -45,10 +52,22 @@ void main() {
       surfaceConverted = true;
     }
     await t.pump(const Duration(milliseconds: 300));
+    if (isDesktop) {
+      // The plugin takes no screenshots there: draw the window's content into a picture.
+      final view = binding.renderViews.first;
+      // ignore: invalid_use_of_protected_member
+      final image = await (view.layer! as OffsetLayer).toImage(view.paintBounds);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      final file = File('${Directory.systemTemp.path}/takto_screenshots/$name.png');
+      await file.create(recursive: true);
+      await file.writeAsBytes(png!.buffer.asUint8List());
+      debugPrint('screenshot: ${file.path}');
+      return;
+    }
     await binding.takeScreenshot(name);
   }
 
-  testWidgets('walk through the app', (t) async {
+  testWidgets('walk through the app', (tester) async {
     final (app, packs) = await buildApp();
     if (packs.db == null) {
       await packs.checkForUpdate();
@@ -56,40 +75,59 @@ void main() {
       await packs.install();
       expect(packs.db, isNotNull, reason: packs.error);
     }
-    await t.pumpWidget(app);
-    await t.pump(const Duration(seconds: 1));
-    await shot(t, '01_start');
+    await tester.pumpWidget(app);
+    await tester.pump(const Duration(seconds: 1));
+    await shot(tester, '01_start');
 
     // Search a stop and open it.
-    await t.tap(find.text('Search'));
-    await t.pump(const Duration(milliseconds: 500));
-    await t.enterText(find.byType(EditableText), 'stauffacher');
-    await waitFor(t, find.text('Zürich, Stauffacher'));
-    await shot(t, '02_search');
-    await t.tap(find.text('Zürich, Stauffacher').first);
-    await t.pump(const Duration(seconds: 1));
-    await waitFor(t, find.byType(DepartureTile));
-    await shot(t, '03_departures');
+    await tester.tap(find.text('Search'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(find.byType(EditableText), 'stauffacher');
+    await waitFor(tester, find.text('Zürich, Stauffacher'));
+    await shot(tester, '02_search');
+    await tester.tap(find.text('Zürich, Stauffacher').first);
+    await tester.pump(const Duration(seconds: 1));
+    await waitFor(tester, find.byType(DepartureTile));
+    await shot(tester, '03_departures');
 
     // A journey.
-    await t.pump(const Duration(seconds: 1));
-    await t.tap(find.byType(DepartureTile).first);
-    await waitFor(t, find.text('Zürich, Stauffacher'));
-    await t.pump(const Duration(seconds: 1));
-    await shot(t, '04_journey');
-    await back(t);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byType(DepartureTile).first);
+    await waitFor(tester, find.text('Zürich, Stauffacher'));
+    await tester.pump(const Duration(seconds: 1));
+    await shot(tester, '04_journey');
+    await back(tester);
 
     // Make it a favourite, then back to the start.
     final star = byTooltip('Add to favorites');
-    if (star.evaluate().isNotEmpty) await t.tap(star.first);
-    await back(t);
-    await t.tap(find.text('Favorites'));
-    await waitFor(t, find.byType(Card));
-    await t.pump(const Duration(seconds: 1));
-    await shot(t, '05_favorites');
+    if (star.evaluate().isNotEmpty) await tester.tap(star.first);
+    await back(tester);
+    await tester.tap(find.text('Favorites'));
+    await waitFor(tester, find.byType(Card));
+    await tester.pump(const Duration(seconds: 1));
+    await shot(tester, '05_favorites');
 
-    await t.tap(find.text('Settings'));
-    await t.pump(const Duration(seconds: 1));
-    await shot(t, '06_settings');
+    await tester.tap(find.text('Settings'));
+    await tester.pump(const Duration(seconds: 1));
+    await shot(tester, '06_settings');
+
+    // The timetable of a line as a PDF: drawn by another library on each desktop system.
+    if (!isDesktop) return;
+    await tester.tap(find.text('Favorites'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Zürich, Stauffacher').hitTestable().first);
+    await waitFor(tester, find.byType(DepartureTile).hitTestable());
+    await tester.tap(
+      find.descendant(of: find.byType(DepartureTile).hitTestable().first, matching: find.byType(LineBadge)),
+    );
+    await waitFor(tester, find.text(t.timetableAsPdf));
+    await tester.tap(find.text(t.timetableAsPdf));
+    final direction = find.textContaining(RegExp('^${RegExp.escape(t.towards('').trim())} '));
+    await waitFor(tester, find.text(t.chooseDirection));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(direction.hitTestable().last);
+    await waitFor(tester, find.byType(RawImage));
+    await tester.pump(const Duration(seconds: 1));
+    await shot(tester, '07_pdf');
   });
 }

@@ -7,6 +7,7 @@ import 'data/pack_manager.dart';
 import 'data/repository.dart';
 import 'data/settings_store.dart';
 import 'ui/adaptive.dart';
+import 'ui/desktop.dart';
 import 'ui/glass.dart';
 import 'ui/favorites_screen.dart';
 import 'ui/nearby_screen.dart';
@@ -109,11 +110,14 @@ class TaktoApp extends StatelessWidget {
   const TaktoApp({super.key, this.initialTab = 0});
 
   final int initialTab;
+  static final _navigator = GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Takto',
+      navigatorKey: _navigator,
+      scrollBehavior: isDesktop ? const DesktopScrollBehavior() : null,
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
       supportedLocales: AppLocalizations.supportedLocales,
@@ -124,7 +128,10 @@ class TaktoApp extends StatelessWidget {
         final l = AppLocalizations.of(context);
         setLocalizations(l);
         // A new language rebuilds every screen, also those that read [t] without a context.
-        final screens = KeyedSubtree(key: ValueKey(l.localeName), child: child!);
+        final screens = KeyedSubtree(
+          key: ValueKey(l.localeName),
+          child: isDesktop ? DesktopFrame(navigator: _navigator, child: child!) : child!,
+        );
         final settings = AppScope.of(context).settings;
         return ListenableBuilder(
           listenable: settings,
