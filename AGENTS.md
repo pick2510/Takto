@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for coding agents working on **Takto**: a Flutter app (Android, iOS, web) that shows
+Notes for coding agents working on **Takto**: a Flutter app (Android, iOS, web, Linux, Windows, Mac) that shows
 departures for Swiss public transport. Live data comes from OJP 2.0 (opentransportdata.swiss).
 Without a connection, the app uses an offline timetable pack built from the national GTFS feed.
 Start with `README.md` for the architecture.
@@ -17,11 +17,12 @@ Start with `README.md` for the architecture.
 | `app/lib/data/settings_store.dart` | Preferences (favourites, recents, minutes/clock, glass look) |
 | `app/lib/ui/` | Screens; `adaptive.dart` (Material vs. Cupertino), `glass.dart` (iOS Liquid Glass) |
 | `app/lib/l10n/` | `app_{en,de,fr,it}.arb` plus generated `app_localizations*.dart` |
+| `app/lib/ui/desktop.dart` | Linux, Windows, Mac: width limit, mouse, Escape; `isDesktop` |
 | `app/test/` | Unit tests, OJP fixtures, golden screenshots (`screenshots_test.dart`) |
 | `pipeline/` | Python, stdlib only: GTFS → `switzerland.sqlite.gz` + `manifest.json` |
 | `proxy/` | Cloudflare Worker between app and OJP: holds the key, caches answers for all users (`npm test`) |
 | `server/` | Submodule from the private repo `pick2510/takto-server` (`git submodule update --init`): own live server (GTFS + GTFS-RT + GTFS-SA → OJP answers), behind the worker (`python3 -m unittest server/test_server.py`). Commit there first, then the new pointer here. |
-| `.github/workflows/` | `timetable.yml` (pack), `testflight.yml`, `ios.yml`, `web.yml` (GitHub Pages) |
+| `.github/workflows/` | `timetable.yml` (pack), `testflight.yml`, `ios.yml`, `web.yml` (GitHub Pages), `android.yml` and `desktop.yml` (both into the GitHub release `v<version>` through `.github/release.sh`) |
 
 ## Commands
 

@@ -1,6 +1,6 @@
 # Takto
 
-Departures for Swiss public transport on Android, iOS and the web. Takto started as a
+Departures for Swiss public transport on Android, iOS, the web, Linux, Windows and the Mac. Takto started as a
 successor to the abandoned Wemlin departures app (2.9.15, Netcetera); it is an independent project.
 It shows departures for any stop in Switzerland:
 
@@ -22,9 +22,10 @@ What the original app could do and how it maps to this one: [docs/FEATURES.md](d
 
 | Path | What |
 |---|---|
-| `app/` | Flutter app (Android + iOS) |
+| `app/` | Flutter app (Android, iOS, web, Linux, Windows, Mac) |
 | `pipeline/` | Python (stdlib only): national GTFS → compact SQLite pack + `manifest.json` |
 | `.github/workflows/timetable.yml` | Checks daily for a new GTFS feed; only then builds and publishes the pack as a GitHub release |
+| `.github/workflows/desktop.yml` | Builds the Linux (tar.gz, AppImage), Windows (installer) and Mac (dmg) apps into the GitHub release `v<version>`, next to the APK |
 | `docs/` | Feature inventory of the original app, screenshots |
 
 ## How it works
@@ -104,7 +105,8 @@ flutter drive --driver=test_driver/integration_test.dart \
 ```
 
 This walks through the real app, downloading the timetable if needed, and saves screenshots to
-`app/build/device_screenshots/`.
+`app/build/device_screenshots/`. On Linux, Windows and the Mac, run
+`flutter test integration_test/app_test.dart -d <linux|windows|macos>` instead.
 
 ## Line colours
 

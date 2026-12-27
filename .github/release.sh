@@ -12,6 +12,18 @@ tag="v$version"
 notes=$(mktemp)
 # All of "What's New", up to the next heading.
 sed -n "/^# What's New/,\$p" store/metadata/en.md | sed '1d;/^# /,$d' > "$notes"
+cat >> "$notes" <<EOF
+
+### Downloads
+
+| | File | |
+|---|---|---|
+| Android | \`Takto-$version.apk\` | |
+| Windows | \`Takto-$version-windows-x64-setup.exe\` | Windows warns about an unknown publisher: *More info → Run anyway*. |
+| Mac | \`Takto-$version-macos.dmg\` | If the Mac refuses to open it: *System Settings → Privacy & Security → Open Anyway*. |
+| Linux | \`Takto-$version-linux-x86_64.AppImage\` | Make it executable, then start it. |
+| Linux | \`Takto-$version-linux-x86_64.tar.gz\` | Unpack it and start \`takto\` in the folder. Needs GTK 3. |
+EOF
 if ! gh release view "$tag" >/dev/null 2>&1; then
   if gh release create "$tag" "$@" --target "$GITHUB_SHA" --latest=false \
     --title "Takto $version" --notes-file "$notes"; then

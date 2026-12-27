@@ -2,6 +2,8 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <algorithm>
+
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -31,6 +33,22 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
+
+  // On a small or enlarged screen the window would reach below the taskbar.
+  MONITORINFO monitor = {sizeof(MONITORINFO)};
+  RECT frame;
+  if (::GetWindowRect(window.GetHandle(), &frame) &&
+      ::GetMonitorInfo(::MonitorFromWindow(window.GetHandle(),
+                                           MONITOR_DEFAULTTONEAREST),
+                       &monitor)) {
+    const RECT& work = monitor.rcWork;
+    const LONG height =
+        (std::min)(frame.bottom - frame.top, work.bottom - work.top);
+    const LONG top = (std::min)(frame.top, work.bottom - height);
+    ::SetWindowPos(window.GetHandle(), nullptr, frame.left, top,
+                   frame.right - frame.left, height,
+                   SWP_NOZORDER | SWP_NOACTIVATE);
+  }
 
   ::MSG msg;
   while (::GetMessage(&msg, nullptr, 0, 0)) {

@@ -4,9 +4,14 @@ name: Desktop
 # each app once, and adds the files to the GitHub release `v<version>` next to the Android APK.
 # A system whose build fails is left out; "Re-run failed jobs" adds it later.
 #
-# The Mac app is signed with Apple's cloud-managed Developer ID certificate and notarised, both with
-# the App Store Connect API key of testflight.yml. If Apple refuses the key for that, the app is
-# only signed ad hoc, and the Mac asks for confirmation in the system settings at the first start.
+# The Mac app is signed for downloads (Developer ID) and notarised with the App Store Connect API key
+# of testflight.yml. The certificate comes from the secrets below, or, if the API key has the Admin
+# role and access to it, from Apple's cloud. With neither, the app is only signed ad hoc, and the Mac
+# wants it allowed in the system settings before the first start.
+#
+# Repository secrets (optional):
+#   DEVELOPER_ID_P12           the "Developer ID Application" certificate with its key, base64-encoded
+#   DEVELOPER_ID_P12_PASSWORD  its password
 #
 # Repository variable: OJP_PROXY, as in testflight.yml.
 on:
@@ -39,7 +44,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           sudo apt-get update -q
-          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick xdotool
+          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick desktop-file-utils file
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "${{ env.FLUTTER }}", channel: stable, cache: true }
       - run: flutter pub get
@@ -151,8 +156,23 @@ jobs:
         continue-on-error: true
         env:
           P8: ${{ secrets.APPSTORE_API_KEY }}
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
         run: |
           [ -n "$P8" ] || { echo "No API key"; exit 1; }
+          if [ -n "$P12" ]; then
+            keychain="$RUNNER_TEMP/sign.keychain-db"
+            pass=$(uuidgen)
+            security create-keychain -p "$pass" "$keychain"
+            security set-keychain-settings -lut 7200 "$keychain"
+            security unlock-keychain -p "$pass" "$keychain"
+            echo "$P12" | base64 -d > "$RUNNER_TEMP/id.p12"
+            security import "$RUNNER_TEMP/id.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+            rm "$RUNNER_TEMP/id.p12"
+            security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" >/dev/null
+            security list-keychains -d user -s "$keychain" login.keychain-db
+            security find-identity -v -p codesigning "$keychain" | grep -c "Developer ID Application"
+          fi
           echo "$P8" > "$RUNNER_TEMP/AuthKey.p8"
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -179,9 +199,11 @@ jobs:
           spctl --assess --type execute -v "$app"
           rm -rf "$RUNNER_TEMP/Takto.app"
           cp -R "$app" "$RUNNER_TEMP/Takto.app"
-      - name: Remove API key
+      - name: Remove keys
         if: always()
-        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+        run: |
+          rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/id.p12"
+          security delete-keychain "$RUNNER_TEMP/sign.keychain-db" 2>/dev/null || true
       - if: steps.sign.outcome != 'success'
         run: echo "::warning::The Mac app is not signed by Apple (see the step \"Sign for downloads\")"
       - name: Disk image
