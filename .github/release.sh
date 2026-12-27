@@ -21,7 +21,7 @@ cat >> "$notes" <<EOF
 | Android | \`Takto-$version.apk\` | |
 | Windows | \`Takto-$version-windows-x64-setup.exe\` | Windows warns about an unknown publisher: *More info → Run anyway*. |
 | Mac | \`Takto-$version-macos.dmg\` | If the Mac refuses to open it: *System Settings → Privacy & Security → Open Anyway*. |
-| Linux | \`Takto-$version-linux-x86_64.AppImage\` | Make it executable, then start it. |
+| Linux | \`Takto-$version-linux-x86_64.AppImage\` | Make it executable, then start it. Updates itself with AppImageUpdate or Gear Lever. |
 | Linux | \`Takto-$version-linux-x86_64.tar.gz\` | Unpack it and start \`takto\` in the folder. Needs GTK 3. |
 EOF
 if ! gh release view "$tag" >/dev/null 2>&1; then

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'ui/desktop.dart';
+import 'ui/system_theme.dart';
 import 'ui/widgets.dart';
 import 'data/pack_manager.dart';
 import 'data/repository.dart';
@@ -50,6 +51,7 @@ Future<bool> _onWifi() async {
 /// The app with its data sources, as started on a device. Also used by the
 /// integration test.
 Future<(Widget, PackManager)> buildApp() async {
+  await SystemTheme.load();
   await LineColors.load(rootBundle);
   final settings = await SettingsStore.load();
   final packs = PackManager();

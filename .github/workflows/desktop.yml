@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           sudo apt-get update -q
-          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick desktop-file-utils file
+          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb imagemagick desktop-file-utils file zsync
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "${{ env.FLUTTER }}", channel: stable, cache: true }
       - run: flutter pub get
@@ -250,3 +250,16 @@ jobs:
         run: |
           ls -l packages
           .github/release.sh "$PWD"/packages/Takto-*
+      # The address every AppImage asks for updates (app/linux/packaging/package.sh). The file points to
+      # the AppImage in the release above. Never "latest", like the app releases.
+      - name: AppImage update
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file=$(ls packages/Takto-*.AppImage.zsync) || { echo "No AppImage in this build"; exit 0; }
+          mv "$file" Takto-linux-x86_64.AppImage.zsync
+          gh release view appimage >/dev/null 2>&1 || gh release create appimage --latest=false \
+            --title "AppImage updates" \
+            --notes "Tells the Linux AppImage where its newest version is. Nothing to download here: the app is in the releases \"Takto …\"."
+          gh release upload appimage Takto-linux-x86_64.AppImage.zsync --clobber

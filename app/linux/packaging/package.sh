@@ -1,5 +1,6 @@
 #!/bin/bash
-# Packs build/linux/x64/release/bundle as a tar.gz and an AppImage in build/. Run in app/:
+# Packs build/linux/x64/release/bundle as a tar.gz and an AppImage in build/, with the .zsync file that
+# lets AppImageUpdate, Gear Lever and others load only what changed. Needs zsync. Run in app/:
 #   linux/packaging/package.sh 1.0.6
 set -euo pipefail
 version=$1
@@ -34,5 +35,13 @@ get https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetoo
 get https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
   2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d "$work/runtime"
 chmod +x "$work/appimagetool"
-ARCH=x86_64 VERSION=$version "$work/appimagetool" --appimage-extract-and-run --no-appstream \
-  --runtime-file "$work/runtime" "$appdir" "build/Takto-$version-linux-x86_64.AppImage"
+# Every AppImage looks for the newest version at one fixed address: the release `appimage`, which holds
+# only the .zsync file (desktop.yml). The usual "gh-releases-zsync|...|latest" doesn't work here, as the
+# latest release is always the offline timetable.
+releases=https://github.com/pick2510/Takto/releases/download
+image="Takto-$version-linux-x86_64.AppImage"
+build="$PWD/build"
+cd "$work" # appimagetool leaves a .zsync file of its own here
+ARCH=x86_64 VERSION=$version ./appimagetool --appimage-extract-and-run --no-appstream \
+  --runtime-file runtime -u "zsync|$releases/appimage/Takto-linux-x86_64.AppImage.zsync" "$appdir" "$build/$image"
+zsyncmake -u "$releases/v$version/$image" -f "$image" -o "$build/$image.zsync" "$build/$image"

@@ -19,6 +19,8 @@ Start with `README.md` for the architecture.
 | `app/lib/l10n/` | `app_{en,de,fr,it}.arb` plus generated `app_localizations*.dart` |
 | `app/lib/ui/split_view.dart` | Two columns on iPads and in wide windows (desktop, web); tabs open screens with `SplitView.open` |
 | `app/lib/ui/desktop.dart` | Linux, Windows, Mac: width limit, mouse; `isDesktop` |
+| `app/linux/runner/system_theme.cc` | Light or dark on Linux (portal, then the GTK theme's colours), handed to `app/lib/ui/system_theme.dart` |
+| `app/linux/packaging/` | tar.gz and AppImage; AppImages find updates through the `.zsync` file in the GitHub release `appimage` (don't delete it) |
 | `app/test/` | Unit tests, OJP fixtures, golden screenshots (`screenshots_test.dart`) |
 | `pipeline/` | Python, stdlib only: GTFS → `switzerland.sqlite.gz` + `manifest.json` |
 | `proxy/` | Cloudflare Worker between app and OJP: holds the key, caches answers for all users (`npm test`) |

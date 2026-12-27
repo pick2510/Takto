@@ -15,6 +15,7 @@ import 'ui/nearby_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/settings_screen.dart';
 import 'ui/split_view.dart';
+import 'ui/system_theme.dart';
 import 'l10n/l10n.dart';
 
 /// Makes the app's services available to every screen.
@@ -115,32 +116,36 @@ class TaktoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Takto',
-      scrollBehavior: isDesktop ? const DesktopScrollBehavior() : null,
-      debugShowCheckedModeBanner: false,
-      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-      supportedLocales: AppLocalizations.supportedLocales,
-      // The device language if the app has it (de_CH -> de), otherwise English.
-      localeResolutionCallback: (locale, supported) =>
-          supported.firstWhere((l) => l.languageCode == locale?.languageCode, orElse: () => const Locale('en')),
-      builder: (context, child) {
-        final l = AppLocalizations.of(context);
-        setLocalizations(l);
-        // A new language rebuilds every screen, also those that read [t] without a context.
-        final screens = KeyedSubtree(
-          key: ValueKey(l.localeName),
-          child: isDesktop || kIsWeb ? DesktopFrame(child: child!) : child!,
-        );
-        final settings = AppScope.of(context).settings;
-        return ListenableBuilder(
-          listenable: settings,
-          builder: (context, _) => glassAppearance(look: settings.glassLook, child: screens),
-        );
-      },
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      home: HomeShell(initialTab: initialTab),
+    return ValueListenableBuilder(
+      valueListenable: SystemTheme.mode,
+      builder: (context, themeMode, _) => MaterialApp(
+        title: 'Takto',
+        scrollBehavior: isDesktop ? const DesktopScrollBehavior() : null,
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        supportedLocales: AppLocalizations.supportedLocales,
+        // The device language if the app has it (de_CH -> de), otherwise English.
+        localeResolutionCallback: (locale, supported) =>
+            supported.firstWhere((l) => l.languageCode == locale?.languageCode, orElse: () => const Locale('en')),
+        builder: (context, child) {
+          final l = AppLocalizations.of(context);
+          setLocalizations(l);
+          // A new language rebuilds every screen, also those that read [t] without a context.
+          final screens = KeyedSubtree(
+            key: ValueKey(l.localeName),
+            child: isDesktop || kIsWeb ? DesktopFrame(child: child!) : child!,
+          );
+          final settings = AppScope.of(context).settings;
+          return ListenableBuilder(
+            listenable: settings,
+            builder: (context, _) => glassAppearance(look: settings.glassLook, child: screens),
+          );
+        },
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: themeMode,
+        home: HomeShell(initialTab: initialTab),
+      ),
     );
   }
 }
