@@ -59,6 +59,9 @@ def main(out, whats_new):
         # deliver orders screenshots by file name: 1_favourites, 2_departures, ...
         for png in sorted((HERE / "screenshots" / lang).glob("*.png")):
             shutil.copy(png, s / png.name)
+        # The iPad's pictures are told apart by their size, not by their name.
+        for png in sorted((HERE / "screenshots" / lang / "ipad").glob("*.png")):
+            shutil.copy(png, s / f"ipad_{png.name}")
     print(f"store listing for {', '.join(LOCALES.values())} written to {out}")
 
 

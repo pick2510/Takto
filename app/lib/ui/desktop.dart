@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The app as a program on Linux, Windows or the Mac.
@@ -24,36 +23,27 @@ class DesktopScrollBehavior extends MaterialScrollBehavior {
   Set<PointerDeviceKind> get dragDevices => {...super.dragDevices, PointerDeviceKind.mouse};
 }
 
-/// Keeps the screens, made for a phone, at a readable width in a wide window, and goes back with
-/// Escape or Alt+Left.
+/// Keeps the two columns at a readable width in a very wide window.
 class DesktopFrame extends StatelessWidget {
-  const DesktopFrame({super.key, required this.navigator, required this.child});
+  const DesktopFrame({super.key, required this.child});
 
-  final GlobalKey<NavigatorState> navigator;
   final Widget child;
 
-  static const maxWidth = 720.0;
+  static const maxWidth = 1280.0;
 
   @override
   Widget build(BuildContext context) {
-    void back() => navigator.currentState?.maybePop();
     final media = MediaQuery.of(context);
     final width = math.min(media.size.width, maxWidth);
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): back,
-        const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): back,
-      },
-      child: ColoredBox(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        child: Center(
-          child: SizedBox(
-            width: width,
-            child: ClipRect(
-              child: MediaQuery(
-                data: media.copyWith(size: Size(width, media.size.height)),
-                child: child,
-              ),
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: SizedBox(
+          width: width,
+          child: ClipRect(
+            child: MediaQuery(
+              data: media.copyWith(size: Size(width, media.size.height)),
+              child: child,
             ),
           ),
         ),

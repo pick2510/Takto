@@ -17,7 +17,7 @@ LIVE UND OFFLINE
 • Abfahrten in Echtzeit mit Verspätungen, Ausfällen und Gleisänderungen
 • Ankünfte in Echtzeit mit Herkunft, auch an Endstationen
 • Störungsmeldungen für Haltestelle und Linie
-• Der ganze Schweizer Fahrplan auf dem Telefon: Takto zeigt Abfahrten und Ankünfte auch ohne Verbindung
+• Der ganze Schweizer Fahrplan auf dem Gerät: Takto zeigt Abfahrten und Ankünfte auch ohne Verbindung
 
 FÜR ZÜGE
 • Erwartete Auslastung in der 1. und 2. Klasse
@@ -34,7 +34,8 @@ DIE FAHRT
 • Anschlusslinien an jedem Halt
 • Hinweis, wenn das Fahrzeug unter einer anderen Nummer weiterfährt und du sitzen bleiben kannst
 
-FÜRS IPHONE GEMACHT
+FÜR IPHONE UND IPAD GEMACHT
+• Auf dem iPad zwei Spalten: links deine Haltestellen, rechts Abfahrten und Fahrt
 • Klare Linienfarben
 • Mit einem Tipp zwischen Minuten und Uhrzeit wechseln
 • Vorausplanen mit Datum und Uhrzeit
@@ -42,11 +43,9 @@ FÜRS IPHONE GEMACHT
 • Auf Deutsch, Französisch, Italienisch und Englisch
 
 PRIVAT
-Kein Konto, keine Werbung, kein Tracking. Favoriten bleiben auf deinem Telefon.
+Kein Konto, keine Werbung, kein Tracking. Favoriten bleiben auf deinem Gerät.
 
 Daten: opentransportdata.swiss, die Open-Data-Plattform des Schweizer öV. Takto ist eine unabhängige App und gehört zu keinem Transportunternehmen.
 
 # What's New
-Die Suche zeigt jetzt zuerst die Haltestellen, die deine Wörter genau so im Namen haben: Bei «Bahnhof Enge» steht Zürich Enge zuoberst.
-
-Ausserdem behoben: Bei Haltestellen mit vielen Buslinien überdeckten sich die Liniennummern in der Liste.
+Neu auf dem iPad: links deine Favoriten, die Suche und die Haltestellen in der Nähe, rechts die Abfahrten, die Fahrt oder der Fahrplan als PDF. Das geht im Hoch- und im Querformat und auch, wenn du den Bildschirm mit einer anderen App teilst.

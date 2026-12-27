@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/settings_store.dart' show GlassLook;
 import '../l10n/l10n.dart';
 import 'adaptive.dart';
+import 'split_view.dart';
 
 /// A glass surface in [shape] (a capsule by default) around [child].
 class Glass extends StatelessWidget {
@@ -181,7 +182,7 @@ class GlassCircleButton extends StatelessWidget {
 /// The back button of pushed screens on Apple platforms: a glass circle with a
 /// chevron. Null elsewhere, so the AppBar adds its own.
 Widget? glassBackButton(BuildContext context) {
-  if (!isApple(context) || !(ModalRoute.of(context)?.canPop ?? false)) return null;
+  if (!isApple(context) || !(ModalRoute.of(context)?.canPop ?? false) || !SplitView.showsBack(context)) return null;
   return Center(
     child: GlassCircleButton(
       icon: CupertinoIcons.chevron_left,

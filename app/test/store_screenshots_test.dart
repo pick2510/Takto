@@ -1,9 +1,9 @@
-// App Store screenshots: iPhone 6.9" (1320 × 2868 px), in the four languages, from the sample data of
+// App Store screenshots: iPhone 6.9" (1320 × 2868 px) and iPad 13" (2752 × 2064 px), in the four languages, from the sample data of
 // screenshots_test.dart. Skipped in normal test runs (dart_test.yaml); to render them:
 //
 //   flutter test test/store_screenshots_test.dart --run-skipped --update-goldens
 //
-// Output: store/screenshots/<language>/*.png. Roboto stands in for Apple's system font, which tests
+// Output: store/screenshots/<language>/*.png, for the iPad in ipad/ there. Roboto stands in for Apple's system font, which tests
 // cannot load.
 @Tags(['store'])
 library;
@@ -20,7 +20,9 @@ import 'package:takto/app.dart';
 import 'package:takto/data/stop_timetable.dart';
 import 'package:takto/models.dart';
 import 'package:takto/ui/departures_screen.dart';
+import 'package:takto/ui/favorites_screen.dart';
 import 'package:takto/ui/pdf_screen.dart';
+import 'package:takto/ui/split_view.dart';
 import 'package:takto/ui/widgets.dart' show LineColors;
 import 'package:takto/ui/search_screen.dart';
 import 'package:takto/ui/trip_screen.dart';
@@ -184,23 +186,30 @@ class _OpenedState extends State<_Opened> {
 
 /// iPhone status bar at 08:00, the sample clock: time on the left, signal, Wi-Fi and battery on the right.
 class _StatusBar extends StatelessWidget {
-  const _StatusBar({required this.dark});
+  const _StatusBar({required this.dark, this.ipad = false});
 
   final bool dark;
+  final bool ipad;
 
   @override
   Widget build(BuildContext context) {
     final c = dark ? Colors.white : Colors.black;
     return SizedBox(
-      height: 62,
+      height: ipad ? 32 : 62,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(52, 21, 36, 0),
+        padding: ipad ? const EdgeInsets.fromLTRB(24, 9, 20, 0) : const EdgeInsets.fromLTRB(52, 21, 36, 0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               '08:00',
-              style: TextStyle(fontFamily: 'Roboto', fontSize: 17, fontWeight: FontWeight.w600, color: c, height: 1.2),
+              style: TextStyle(
+                fontFamily: 'Roboto',
+                fontSize: ipad ? 13 : 17,
+                fontWeight: FontWeight.w600,
+                color: c,
+                height: 1.2,
+              ),
             ),
             const Spacer(),
             Padding(
@@ -287,6 +296,69 @@ void main() {
     await expectLater(find.byKey(key), matchesGoldenFile('../store/screenshots/$lang/$name.png'));
   }
 
+  /// iPad 13" on its side: 1376 × 1032 points at 2×. [pages] are opened beside the tabs, one after the other.
+  Future<void> ipad(
+    WidgetTester tester,
+    String lang,
+    String name, {
+    int tab = 0,
+    String? search,
+    List<Widget> pages = const [],
+    bool dark = false,
+  }) async {
+    tester.view.physicalSize = const Size(2752, 2064);
+    tester.view.devicePixelRatio = 2;
+    tester.view.display.size = const Size(2752, 2064);
+    tester.view.display.devicePixelRatio = 2;
+    tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
+    tester.view.viewPadding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.view.display.reset);
+    await tester.runAsync(() async {
+      final app = await s.app(
+        HomeShell(initialTab: tab, now: s.now),
+        brightness: dark ? Brightness.dark : Brightness.light,
+        platform: TargetPlatform.iOS,
+        locale: Locale(lang),
+        repository: StoreRepository(lang),
+      );
+      await tester.pumpWidget(
+        Directionality(
+          key: key,
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              app,
+              _StatusBar(dark: dark, ipad: true),
+            ],
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      if (search != null) {
+        await tester.enterText(find.byType(EditableText), search);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 400));
+        FocusManager.instance.primaryFocus?.unfocus();
+      }
+      for (final (i, page) in pages.indexed) {
+        if (i == 0) {
+          final left = find.byType(tab == 2 ? SearchScreen : FavoritesScreen);
+          SplitView.open(tester.element(left), (_) => page);
+        } else {
+          final top = tester.element(find.byWidget(pages[i - 1]));
+          Navigator.of(top).push(MaterialPageRoute<void>(builder: (_) => page));
+        }
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 400));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      }
+    });
+    await tester.pumpAndSettle();
+    await expectLater(find.byKey(key), matchesGoldenFile('../store/screenshots/$lang/ipad/$name.png'));
+  }
+
   final ic8 = s.hbDeps.firstWhere((d) => d.line == 'IC8');
   for (final lang in ['en', 'de', 'fr', 'it']) {
     group(lang, () {
@@ -339,7 +411,59 @@ void main() {
         );
         final timetable = StopTimetable.of(direction, DateTime(2026, 12, 14))!;
         await shot(t, lang, '6_timetable', PdfScreen(pdf: Uint8List(0), timetable: timetable));
+        await t.pumpWidget(const SizedBox());
+        await ipad(
+          t,
+          lang,
+          '4_timetable',
+          pages: [
+            DeparturesScreen(stop: s.hb, now: s.now),
+            PdfScreen(pdf: Uint8List(0), timetable: timetable),
+          ],
+        );
       });
+      testWidgets(
+        'iPad: tram stop',
+        (t) => ipad(
+          t,
+          lang,
+          '1_departures',
+          pages: [DeparturesScreen(stop: s.stauffacher, now: s.now)],
+        ),
+      );
+      testWidgets(
+        'iPad: station',
+        (t) => ipad(
+          t,
+          lang,
+          '2_station',
+          tab: 2,
+          search: 'zürich',
+          pages: [DeparturesScreen(stop: s.hb, now: s.now)],
+        ),
+      );
+      testWidgets(
+        'iPad: journey',
+        (t) => ipad(
+          t,
+          lang,
+          '3_journey',
+          pages: [
+            DeparturesScreen(stop: s.hb, now: s.now),
+            TripScreen(departure: StoreRepository(lang).localized(ic8), from: s.hb, now: s.now),
+          ],
+        ),
+      );
+      testWidgets(
+        'iPad: dark',
+        (t) => ipad(
+          t,
+          lang,
+          '5_dark',
+          pages: [DeparturesScreen(stop: s.stauffacher, now: s.now)],
+          dark: true,
+        ),
+      );
       testWidgets(
         'arrivals',
         (t) => shot(t, lang, '7_arrivals', DeparturesScreen(stop: s.hb, now: s.now, arrivals: true)),

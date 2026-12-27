@@ -602,6 +602,7 @@
   "printPdf": "Print",
   "downloadPdf": "Download",
   "openPdf": "Open in PDF viewer",
+  "chooseStop": "Choose a stop on the left.",
   "noPdfPreview": "No preview available here. You can still export the PDF at the top right.",
   "viaStops": "via {stops}",
   "@viaStops": {

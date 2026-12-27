@@ -7,6 +7,7 @@ import '../models.dart';
 import 'adaptive.dart';
 import 'departures_screen.dart';
 import 'glass.dart';
+import 'split_view.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -102,7 +103,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _open(Stop s) {
     FocusScope.of(context).unfocus();
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: s)));
+    SplitView.open(context, (_) => DeparturesScreen(stop: s));
   }
 
   @override

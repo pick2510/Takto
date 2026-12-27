@@ -11,6 +11,7 @@ import 'adaptive.dart';
 import 'glass.dart';
 import 'pdf_screen.dart';
 import 'timetable_pdf.dart';
+import 'split_view.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -193,6 +194,7 @@ class _DeparturesScreenState extends State<DeparturesScreen> {
           extendBodyBehindAppBar: extendBehindBar(context),
           appBar: AppBar(
             leading: glassBackButton(context),
+            automaticallyImplyLeading: SplitView.showsBack(context),
             leadingWidth: glassLeadingWidth(context),
             centerTitle: isApple(context) ? true : null,
             titleSpacing: isApple(context) ? 0 : null,
@@ -545,6 +547,7 @@ class _AroundRow extends StatelessWidget {
                 // Replaces this board, so going back returns to where you came from.
                 onPressed: () => Navigator.of(context).pushReplacement(
                   MaterialPageRoute(
+                    settings: ModalRoute.of(context)?.settings,
                     builder: (_) => DeparturesScreen(stop: s, at: at, after: after, arrivals: arrivals),
                   ),
                 ),

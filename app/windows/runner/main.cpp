@@ -28,7 +28,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(80, 40);
-  Win32Window::Size size(480, 860);
+  Win32Window::Size size(1040, 760);
   if (!window.Create(L"Takto", origin, size)) {
     return EXIT_FAILURE;
   }
@@ -42,11 +42,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                                            MONITOR_DEFAULTTONEAREST),
                        &monitor)) {
     const RECT& work = monitor.rcWork;
+    const LONG width =
+        (std::min)(frame.right - frame.left, work.right - work.left);
     const LONG height =
         (std::min)(frame.bottom - frame.top, work.bottom - work.top);
+    const LONG left = (std::min)(frame.left, work.right - width);
     const LONG top = (std::min)(frame.top, work.bottom - height);
-    ::SetWindowPos(window.GetHandle(), nullptr, frame.left, top,
-                   frame.right - frame.left, height,
+    ::SetWindowPos(window.GetHandle(), nullptr, left, top, width, height,
                    SWP_NOZORDER | SWP_NOACTIVATE);
   }
 

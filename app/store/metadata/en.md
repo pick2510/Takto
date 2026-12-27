@@ -17,7 +17,7 @@ LIVE AND OFFLINE
 • Real-time departures with delays, cancellations and platform changes
 • Real-time arrivals and where they come from, even at the end of the line
 • Service alerts for the stop and the line
-• The full Swiss timetable on your phone: Takto shows departures and arrivals even without a connection
+• The full Swiss timetable on your device: Takto shows departures and arrivals even without a connection
 
 FOR TRAINS
 • Expected occupancy in 1st and 2nd class
@@ -34,7 +34,8 @@ THE JOURNEY
 • Connecting lines at each stop
 • See when your bus, tram or train carries on under another number and you can stay on board
 
-DESIGNED FOR THE IPHONE
+DESIGNED FOR IPHONE AND IPAD
+• Two columns on the iPad: your stops on the left, departures and journey on the right
 • Clear line colours
 • Switch between minutes and clock times with one tap
 • Pick a date and time to plan ahead
@@ -42,11 +43,9 @@ DESIGNED FOR THE IPHONE
 • In English, German, French and Italian
 
 PRIVATE
-No account, no ads, no tracking. Favourites stay on your phone.
+No account, no ads, no tracking. Favourites stay on your device.
 
 Data: opentransportdata.swiss, the open data platform of Swiss public transport. Takto is an independent app and not affiliated with any transport company.
 
 # What's New
-Search now lists stops first that have your exact words in their name: "Bahnhof Enge" puts Zürich Enge at the top.
-
-Also fixed: at stops with many bus lines, the line numbers overlapped in the list.
+New on the iPad: your favourites, search and nearby stops on the left, and the departures, the journey or the PDF timetable on the right. It works upright and sideways, and also when you share the screen with another app.

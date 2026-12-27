@@ -177,6 +177,7 @@
   "printPdf": "Stampa",
   "downloadPdf": "Scarica",
   "openPdf": "Apri nel lettore PDF",
+  "chooseStop": "Scegli una fermata a sinistra.",
   "noPdfPreview": "Anteprima non disponibile qui. Puoi comunque esportare il PDF in alto a destra.",
   "viaStops": "via {stops}",
   "withoutStops": "senza fermata: {stops}"

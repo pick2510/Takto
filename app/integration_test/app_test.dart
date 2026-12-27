@@ -101,7 +101,8 @@ void main() {
     // Make it a favourite, then back to the start.
     final star = byTooltip('Add to favorites');
     if (star.evaluate().isNotEmpty) await tester.tap(star.first);
-    await back(tester);
+    // On an iPad the board stays open beside the tabs.
+    if (byTooltip('Back').hitTestable().evaluate().isNotEmpty) await back(tester);
     await tester.tap(find.text('Favorites'));
     await waitFor(tester, find.byType(Card));
     await tester.pump(const Duration(seconds: 1));

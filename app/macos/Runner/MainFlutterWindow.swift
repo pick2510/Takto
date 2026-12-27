@@ -5,8 +5,10 @@ class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     var windowFrame = self.frame
-    // Not taller than the screen between menu bar and Dock.
+    // Not larger than the screen between menu bar and Dock.
     if let visible = NSScreen.main?.visibleFrame {
+      windowFrame.size.width = min(windowFrame.width, visible.width)
+      windowFrame.origin.x = max(visible.minX, min(windowFrame.minX, visible.maxX - windowFrame.width))
       windowFrame.size.height = min(windowFrame.height, visible.height)
       windowFrame.origin.y = max(visible.minY, min(windowFrame.minY, visible.maxY - windowFrame.height))
     }

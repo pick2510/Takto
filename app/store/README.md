@@ -1,11 +1,12 @@
 # App Store listing
 
-Material for the App Store Connect page of Takto (iPhone only).
+Material for the App Store Connect page of Takto (iPhone and iPad).
 
 | Field | Where |
 |---|---|
 | Name, subtitle, promotional text, keywords, description, "What's New" | `metadata/<language>.md`, one section each |
 | Screenshots, 6.9" iPhone (1320 × 2868) | `screenshots/<language>/`, in order |
+| Screenshots, 13" iPad on its side (2752 × 2064) | `screenshots/<language>/ipad/`, in order |
 | Privacy policy URL | https://pick2510.github.io/Takto/privacy.html (from `web/privacy.html`) |
 | Support URL | https://github.com/pick2510/Takto |
 | Category | Navigation (secondary: Travel) |

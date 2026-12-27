@@ -17,7 +17,7 @@ EN DIRECT ET HORS LIGNE
 • Départs en temps réel avec retards, suppressions et changements de voie
 • Arrivées en temps réel avec leur provenance, même aux terminus
 • Messages de perturbation pour l'arrêt et la ligne
-• Tout l'horaire suisse sur votre téléphone : Takto affiche les départs et les arrivées même sans connexion
+• Tout l'horaire suisse sur votre appareil : Takto affiche les départs et les arrivées même sans connexion
 
 POUR LES TRAINS
 • Affluence attendue en 1re et 2e classe
@@ -34,7 +34,8 @@ LE TRAJET
 • Lignes en correspondance à chaque arrêt
 • Indication lorsque le véhicule continue sous un autre numéro et que vous pouvez rester à bord
 
-CONÇU POUR L'IPHONE
+CONÇU POUR L'IPHONE ET L'IPAD
+• Deux colonnes sur l'iPad : vos arrêts à gauche, les départs et le trajet à droite
 • Couleurs de lignes bien lisibles
 • Minutes restantes ou heure de passage, d'un simple toucher
 • Choix de la date et de l'heure pour planifier
@@ -42,11 +43,9 @@ CONÇU POUR L'IPHONE
 • En français, allemand, italien et anglais
 
 PRIVÉ
-Aucun compte, aucune publicité, aucun pistage. Vos favoris restent sur votre téléphone.
+Aucun compte, aucune publicité, aucun pistage. Vos favoris restent sur votre appareil.
 
 Données : opentransportdata.swiss, la plateforme de données ouvertes des transports publics suisses. Takto est une app indépendante, sans lien avec une entreprise de transport.
 
 # What's New
-La recherche affiche désormais en premier les arrêts dont le nom contient exactement vos mots : avec « Bahnhof Enge », Zürich Enge arrive en tête.
-
-Également corrigé : aux arrêts desservis par de nombreuses lignes de bus, les numéros de ligne se chevauchaient dans la liste.
+Nouveau sur iPad : à gauche vos favoris, la recherche et les arrêts à proximité, à droite les départs, le trajet ou l'horaire en PDF. En mode portrait comme en mode paysage, et aussi quand vous partagez l'écran avec une autre app.

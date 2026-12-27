@@ -1,8 +1,8 @@
 name: iOS
 
-# Builds the iPhone app on a macOS runner (free for public repositories):
+# Builds the iPhone and iPad app on a macOS runner (free for public repositories):
 #  - an unsigned .ipa, to be signed and installed with your own Apple ID
-#  - a walkthrough in the iPhone simulator, with screenshots
+#  - a walkthrough in the iPhone and iPad simulators, with screenshots
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: app
@@ -61,6 +61,17 @@ jobs:
         run: |
           flutter drive --driver=test_driver/integration_test.dart \
                         --target=integration_test/app_test.dart -d "$UDID"
+      - name: Walk through the app on an iPad
+        run: |
+          mkdir -p build/iphone && mv build/device_screenshots/* build/iphone/
+          xcrun simctl shutdown "$UDID"
+          IPAD=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPad Pro 13"))] | last | .udid')
+          xcrun simctl boot "$IPAD"
+          xcrun simctl bootstatus "$IPAD" -b
+          flutter drive --driver=test_driver/integration_test.dart \
+                        --target=integration_test/app_test.dart -d "$IPAD"
+          mkdir -p build/device_screenshots/ipad && mv build/device_screenshots/*.png build/device_screenshots/ipad/
+          mv build/iphone/* build/device_screenshots/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

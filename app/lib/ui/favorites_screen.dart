@@ -8,6 +8,7 @@ import '../models.dart';
 import 'departures_screen.dart';
 import 'adaptive.dart';
 import 'glass.dart';
+import 'split_view.dart';
 import 'widgets.dart';
 import '../l10n/l10n.dart';
 
@@ -195,7 +196,7 @@ class _FavoriteCard extends StatelessWidget {
               side: BorderSide(color: theme.colorScheme.outlineVariant),
             ),
       child: InkWell(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: stop))),
+        onTap: () => SplitView.open(context, (_) => DeparturesScreen(stop: stop)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(

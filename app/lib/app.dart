@@ -13,6 +13,7 @@ import 'ui/favorites_screen.dart';
 import 'ui/nearby_screen.dart';
 import 'ui/search_screen.dart';
 import 'ui/settings_screen.dart';
+import 'ui/split_view.dart';
 import 'l10n/l10n.dart';
 
 /// Makes the app's services available to every screen.
@@ -110,13 +111,11 @@ class TaktoApp extends StatelessWidget {
   const TaktoApp({super.key, this.initialTab = 0});
 
   final int initialTab;
-  static final _navigator = GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Takto',
-      navigatorKey: _navigator,
       scrollBehavior: isDesktop ? const DesktopScrollBehavior() : null,
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
@@ -130,7 +129,7 @@ class TaktoApp extends StatelessWidget {
         // A new language rebuilds every screen, also those that read [t] without a context.
         final screens = KeyedSubtree(
           key: ValueKey(l.localeName),
-          child: isDesktop ? DesktopFrame(navigator: _navigator, child: child!) : child!,
+          child: isDesktop ? DesktopFrame(child: child!) : child!,
         );
         final settings = AppScope.of(context).settings;
         return ListenableBuilder(
@@ -216,6 +215,11 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final tabs = _Tabs(this);
+    return splitCapable(context) ? SplitView(tabs: tabs) : tabs;
+  }
+
+  Widget _buildTabs(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
@@ -263,4 +267,14 @@ class _HomeShellState extends State<HomeShell> {
             ),
     );
   }
+}
+
+/// The tabs with their bar. A widget of its own, so that its context is the column it is in.
+class _Tabs extends StatelessWidget {
+  const _Tabs(this.shell);
+
+  final _HomeShellState shell;
+
+  @override
+  Widget build(BuildContext context) => shell._buildTabs(context);
 }

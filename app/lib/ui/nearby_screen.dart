@@ -7,6 +7,7 @@ import '../app.dart';
 import '../data/timetable_db.dart' show distanceMetres;
 import '../models.dart';
 import 'departures_screen.dart';
+import 'split_view.dart';
 import 'widgets.dart';
 import 'adaptive.dart';
 import 'glass.dart';
@@ -129,7 +130,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     if (mounted && lines.isNotEmpty) setState(() => _lines = lines);
   }
 
-  void _open(Stop s) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DeparturesScreen(stop: s)));
+  void _open(Stop s) => SplitView.open(context, (_) => DeparturesScreen(stop: s));
 
   @override
   Widget build(BuildContext context) {
