@@ -20,6 +20,7 @@ No account, login or sample files are needed. After launch:
 - Tap the clock to show the board for another date or time.
 - "Nearby" asks for location permission and lists stops around the user. Outside Switzerland it finds none; use search instead.
 - Without a network connection, boards come from the offline timetable that the app downloads on first start.
+- On an iPad, the tabs (Favourites, Nearby, Search, Settings) are on the left and the opened stop, journey or PDF timetable is on the right. In a narrow window it is one column, as on the iPhone.
 
 **4. External services**
 - opentransportdata.swiss (the official open data platform of Swiss public transport): live departures and journeys via its OJP 2.0 API, and the national GTFS timetable.

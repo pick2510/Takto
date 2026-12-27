@@ -5,7 +5,7 @@ Takto: partenze in Svizzera
 Live e offline, ogni fermata
 
 # Promotional text
-Partenze e arrivi in tempo reale per ogni fermata della Svizzera, con ritardi, cambi di binario, affluenza e servizi a bordo. Funziona anche offline con tutto l'orario.
+Partenze e arrivi in tempo reale a ogni fermata svizzera, con ritardi, cambi di binario e affluenza. Anche offline. Ora su iPhone e iPad.
 
 # Keywords
 partenze,orario,tram,bus,treno,trasporti pubblici,fermata,Lugano,Bellinzona,Locarno,offline,live

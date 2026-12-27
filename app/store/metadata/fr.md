@@ -5,7 +5,7 @@ Takto : départs en Suisse
 En direct et hors ligne
 
 # Promotional text
-Départs et arrivées en temps réel à chaque arrêt de Suisse, avec retards, changements de voie, affluence et services à bord. Aussi hors ligne, avec l'horaire complet.
+Départs et arrivées en direct à chaque arrêt de Suisse, avec retards, changements de voie et affluence. Même hors ligne. Désormais sur iPhone et iPad.
 
 # Keywords
 départs,horaire,tram,bus,train,transports publics,arrêt,Genève,Lausanne,Berne,Fribourg,hors ligne

@@ -5,7 +5,7 @@ Takto
 Abfahrten live und offline
 
 # Promotional text
-Abfahrten und Ankünfte live an jeder Haltestelle der Schweiz, mit Verspätungen, Gleisänderungen, Auslastung und Angebot an Bord. Auch offline, mit dem ganzen Fahrplan.
+Abfahrten und Ankünfte live an jeder Haltestelle der Schweiz, mit Verspätungen, Gleisänderungen und Auslastung. Auch offline. Jetzt auf iPhone und iPad.
 
 # Keywords
 Abfahrten,Fahrplan,Tram,Bus,Zug,öV,Haltestelle,Zürich,Bern,Basel,Luzern,offline,live,Verspätung
