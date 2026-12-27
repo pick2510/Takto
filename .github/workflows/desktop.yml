@@ -17,7 +17,7 @@ name: Desktop
 on:
   workflow_dispatch:
   push:
-    branches: [main, desktop]
+    branches: [main]
     paths: ["app/**", "!app/android/**", "!app/ios/**", "!app/web/**", ".github/workflows/desktop.yml", ".github/release.sh"]
 
 concurrency:
