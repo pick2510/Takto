@@ -206,6 +206,19 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/sign.keychain-db" 2>/dev/null || true
       - if: steps.sign.outcome != 'success'
         run: echo "::warning::The Mac app is not signed by Apple (see the step \"Sign for downloads\")"
+      # The hardened runtime turns on library validation, which only loads frameworks with the app's
+      # Team ID. Ad hoc signatures have none, so on a user's Mac dyld refuses FlutterMacOS.framework
+      # and the app quits at launch (the runners don't enforce it, so "Start it" can't catch this).
+      - name: Sign ad hoc without hardened runtime
+        if: steps.sign.outcome != 'success'
+        run: |
+          app="$RUNNER_TEMP/Takto.app"
+          codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/takto.entitlements"
+          for f in "$app"/Contents/Frameworks/*.framework; do codesign --force --sign - "$f"; done
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/takto.entitlements" "$app"
+          codesign --verify --deep --strict "$app"
+          codesign -d --entitlements - "$app" 2>/dev/null | grep -q app-sandbox
+          if codesign -dv "$app" 2>&1 | grep -q 'flags=.*runtime'; then echo "still hardened"; exit 1; fi
       - name: Disk image
         run: |
           version=$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)
